@@ -33,6 +33,7 @@ type ProductModelProps = {
 function ProductModel({ modelPath, productColor, rotationY, zoom }: ProductModelProps) {
   const [scene, setScene] = useState<THREE.Group | null>(null)
   const [modelRadius, setModelRadius] = useState(1)
+  const [modelHeight, setModelHeight] = useState(1)
   const { camera } = useThree()
 
   useEffect(() => {
@@ -45,20 +46,27 @@ function ProductModel({ modelPath, productColor, rotationY, zoom }: ProductModel
         if (!mounted) return
         const clonedScene = gltf.scene.clone(true)
 
-        const box = new THREE.Box3().setFromObject(clonedScene)
-        const center = box.getCenter(new THREE.Vector3())
-        const size = box.getSize(new THREE.Vector3())
+        const initialBox = new THREE.Box3().setFromObject(clonedScene)
+        const size = initialBox.getSize(new THREE.Vector3())
         const maxDimension = Math.max(size.x, size.y, size.z) || 1
 
         const normalizedSize = 2.4
         const scale = normalizedSize / maxDimension
-
-        clonedScene.position.sub(center)
         clonedScene.scale.setScalar(scale)
 
-        const sphere = box.getBoundingSphere(new THREE.Sphere())
-        const normalizedRadius = Math.max(0.4, sphere.radius * scale)
-        setModelRadius(normalizedRadius)
+        const scaledBox = new THREE.Box3().setFromObject(clonedScene)
+        const scaledCenter = scaledBox.getCenter(new THREE.Vector3())
+        const minY = scaledBox.min.y
+
+        // Keep model centered in X/Z while ensuring it sits on top of the ground plane (y = 0).
+        clonedScene.position.set(-scaledCenter.x, -minY, -scaledCenter.z)
+
+        const normalizedBox = new THREE.Box3().setFromObject(clonedScene)
+        const normalizedSizeVec = normalizedBox.getSize(new THREE.Vector3())
+        const normalizedSphere = normalizedBox.getBoundingSphere(new THREE.Sphere())
+
+        setModelHeight(Math.max(0.4, normalizedSizeVec.y))
+        setModelRadius(Math.max(0.4, normalizedSphere.radius))
 
         setScene(clonedScene)
       },
@@ -104,12 +112,12 @@ function ProductModel({ modelPath, productColor, rotationY, zoom }: ProductModel
     const fitWidthDistance = fitHeightDistance / camera.aspect
     const distance = Math.max(fitHeightDistance, fitWidthDistance)
 
-    camera.position.set(0, modelRadius * 0.25, distance)
+    camera.position.set(0, modelHeight * 0.55, distance)
     camera.near = Math.max(0.01, distance / 100)
     camera.far = distance * 100
-    camera.lookAt(0, 0, 0)
+    camera.lookAt(0, modelHeight * 0.4, 0)
     camera.updateProjectionMatrix()
-  }, [scene, camera, modelRadius])
+  }, [scene, camera, modelRadius, modelHeight])
 
   const rotation = useMemo<[number, number, number]>(
     () => [0, (rotationY * Math.PI) / 180, 0],
@@ -120,7 +128,7 @@ function ProductModel({ modelPath, productColor, rotationY, zoom }: ProductModel
 
   return (
     <group rotation={rotation} scale={zoom}>
-      <primitive object={scene} position={[0, -1, 0]} />
+      <primitive object={scene} />
     </group>
   )
 }
@@ -140,7 +148,7 @@ export function MockupCanvas({ productColor, labelImage, modelPath }: MockupCanv
         <directionalLight intensity={1.1} position={[3, 4, 2]} />
         <directionalLight intensity={0.4} position={[-4, 2, -3]} />
 
-        <gridHelper args={[24, 24, "#d9dde5", "#e8ebf1"]} position={[0, -1.02, 0]} />
+        <gridHelper args={[24, 24, "#d9dde5", "#e8ebf1"]} position={[0, -0.001, 0]} />
 
         <Suspense fallback={null}>
           <ProductModel
