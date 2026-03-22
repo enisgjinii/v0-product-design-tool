@@ -30,6 +30,7 @@ type ProductModelProps = {
     targetY: number
     minDistance: number
     maxDistance: number
+    cameraPosition: [number, number, number]
   }) => void
 }
 
@@ -81,13 +82,6 @@ function ProductModel({ modelPath, rotationY, zoom, onModelFit }: ProductModelPr
         setModelHeight(nextModelHeight)
         setModelRadius(nextModelRadius)
 
-        const targetY = Math.max(0.2, nextModelHeight * 0.5)
-        onModelFit({
-          targetY,
-          minDistance: nextModelRadius * 0.9,
-          maxDistance: nextModelRadius * 5.5,
-        })
-
         setScene(clonedScene)
       },
       undefined,
@@ -110,13 +104,27 @@ function ProductModel({ modelPath, rotationY, zoom, onModelFit }: ProductModelPr
     const fitHeightDistance = (modelRadius * 1.8) / Math.tan(fov / 2)
     const fitWidthDistance = fitHeightDistance / camera.aspect
     const distance = Math.max(fitHeightDistance, fitWidthDistance)
+    const targetY = Math.max(0.2, modelHeight * 0.5)
 
-    camera.position.set(0, modelHeight * 0.62, distance * 1.05)
+    // Pacdora-like default camera angle (slightly elevated 3/4 view).
+    const azimuth = THREE.MathUtils.degToRad(28)
+    const cameraX = Math.sin(azimuth) * distance * 0.98
+    const cameraZ = Math.cos(azimuth) * distance * 0.98
+    const cameraY = Math.max(modelHeight * 0.62, distance * 0.34)
+
+    camera.position.set(cameraX, cameraY, cameraZ)
     camera.near = Math.max(0.01, distance / 100)
     camera.far = distance * 100
-    camera.lookAt(0, modelHeight * 0.5, 0)
+    camera.lookAt(0, targetY, 0)
     camera.updateProjectionMatrix()
-  }, [scene, camera, modelRadius, modelHeight])
+
+    onModelFit({
+      targetY,
+      minDistance: modelRadius * 0.9,
+      maxDistance: modelRadius * 5.5,
+      cameraPosition: [cameraX, cameraY, cameraZ],
+    })
+  }, [scene, camera, modelRadius, modelHeight, onModelFit])
 
   const rotation = useMemo<[number, number, number]>(
     () => [0, (rotationY * Math.PI) / 180, 0],
@@ -139,15 +147,20 @@ export function MockupCanvas({ labelImage, modelPath }: MockupCanvasProps) {
   const [minDistance, setMinDistance] = useState(0.8)
   const [maxDistance, setMaxDistance] = useState(6)
   const controlsRef = useRef<ElementRef<typeof OrbitControls> | null>(null)
+  const defaultCameraPositionRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 1.25, 4.5))
+  const defaultTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.5, 0))
 
   const handleModelFit = useCallback((fit: {
     targetY: number
     minDistance: number
     maxDistance: number
+    cameraPosition: [number, number, number]
   }) => {
     setTargetY(fit.targetY)
     setMinDistance(fit.minDistance)
     setMaxDistance(fit.maxDistance)
+    defaultTargetRef.current.set(0, fit.targetY, 0)
+    defaultCameraPositionRef.current.set(...fit.cameraPosition)
   }, [])
 
   useEffect(() => {
@@ -269,6 +282,13 @@ export function MockupCanvas({ labelImage, modelPath }: MockupCanvasProps) {
           onClick={() => {
             setZoom(1)
             setRotation(0)
+
+            const controls = controlsRef.current
+            if (!controls) return
+
+            controls.object.position.copy(defaultCameraPositionRef.current)
+            controls.target.copy(defaultTargetRef.current)
+            controls.update()
           }}
         >
           <Maximize2 className="h-4 w-4" />

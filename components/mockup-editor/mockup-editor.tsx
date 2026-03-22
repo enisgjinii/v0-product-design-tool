@@ -117,7 +117,7 @@ export function MockupEditor() {
         modelPath={selectedModelPath}
       />
 
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-20 flex items-center gap-2 p-4">
+      <div className="pointer-events-none absolute left-0 top-0 z-20 flex items-start gap-2 p-4">
         <div className="pointer-events-auto">
           <EditorSidebar activeTab={activeTab} onTabChange={setActiveTab} />
         </div>
