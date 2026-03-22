@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Search } from "lucide-react"
 import { MODEL_OPTIONS } from "./models-catalog"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Select,
   SelectContent,
@@ -128,16 +127,13 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
   }, [modelOptions, selectedModelPath, categoryValue, onSelectModel])
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] max-h-[calc(100vh-4rem)] min-h-0 w-[calc(100vw-1.5rem)] max-w-[26rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:h-[calc(100vh-5rem)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="flex max-h-[calc(100vh-3rem)] min-h-0 w-[calc(100vw-1.5rem)] max-w-[26rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <div className="px-4 pb-3 pt-4">
         <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Models</h2>
-        <p className="mt-0.5 text-xs text-slate-500">
-          {categories.length} categories · {modelOptions.length} models
-        </p>
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
-        <div className="space-y-3 px-4 pb-4">
+      <div className="max-h-[calc(100vh-9rem)] overflow-y-auto px-4 pb-4">
+        <div className="space-y-3">
 
           {/* Search */}
           <div className="relative">
@@ -229,7 +225,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
             </div>
           )}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   )
 }

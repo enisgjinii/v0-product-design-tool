@@ -7,8 +7,15 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { OrbitControls as ThreeOrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import {
+  Box,
+  Hand,
+  Pause,
+  Play,
+  MousePointer2,
+  Redo2,
   RotateCcw,
   RotateCw,
+  Undo2,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -20,6 +27,8 @@ import { Card } from "@/components/ui/card"
 export interface MockupExportHandle {
   captureScene(width: number, height: number, mimeType: string): Promise<string>
   getCanvas(): HTMLCanvasElement | null
+  restoreExportSize(): void
+  setExportSize(width: number, height: number): void
   startAnimation(type: string): void
   stopAnimation(): void
   setOpaqueBackground(hexColor: string): void
@@ -64,6 +73,27 @@ type CameraDefaults = {
   target: THREE.Vector3
 }
 
+type CameraSnapshot = {
+  position: THREE.Vector3
+  target: THREE.Vector3
+}
+
+type CameraTransition = {
+  durationMs: number
+  fromPosition: THREE.Vector3
+  fromTarget: THREE.Vector3
+  onComplete?: () => void
+  startTime: number
+  toPosition: THREE.Vector3
+  toTarget: THREE.Vector3
+}
+
+type ExportRenderState = {
+  aspect: number
+  pixelRatio: number
+  size: THREE.Vector2
+}
+
 type ClearSpec = {
   alpha: number
   hex: string
@@ -81,6 +111,18 @@ type SceneLayout = {
   receiverSize: number
 }
 
+type InteractionMode = "pan" | "rotate"
+
+type CameraViewId = "front" | "front-left" | "front-right" | "saved" | "top-left" | "top-right"
+
+const CAMERA_VIEW_OPTIONS: Array<{ id: Exclude<CameraViewId, "saved">; label: string }> = [
+  { id: "front", label: "Front" },
+  { id: "front-right", label: "Front Right" },
+  { id: "front-left", label: "Front Left" },
+  { id: "top-left", label: "Top Left" },
+  { id: "top-right", label: "Top Right" },
+]
+
 const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string] }> = {
   studio: { color: "#f6f7fb", floor: ["#d9dde5", "#e8ebf1"] },
   dark: { color: "#111827", floor: ["#374151", "#1f2937"] },
@@ -93,6 +135,7 @@ const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string
 }
 
 const CAMERA_FOV = 42
+const CAMERA_HISTORY_LIMIT = 50
 const MODEL_FLOOR_OFFSET = 0.001
 const SHADOW_Y = 0
 
@@ -130,6 +173,50 @@ function isLightHexColor(hex: string) {
   const luminance = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
 
   return luminance >= 0.82
+}
+
+function getGridColors(backgroundHex: string) {
+  if (isLightHexColor(backgroundHex)) {
+    return {
+      major: "#C9CED6",
+      minor: "#DDE2E8",
+    }
+  }
+
+  return {
+    major: mixHexColors(backgroundHex, "#FFFFFF", 0.34),
+    minor: mixHexColors(backgroundHex, "#FFFFFF", 0.18),
+  }
+}
+
+function cloneCameraSnapshot(snapshot: CameraSnapshot): CameraSnapshot {
+  return {
+    position: snapshot.position.clone(),
+    target: snapshot.target.clone(),
+  }
+}
+
+function cloneCameraSnapshots(snapshots: CameraSnapshot[]) {
+  return snapshots.map(cloneCameraSnapshot)
+}
+
+function areCameraSnapshotsEqual(a: CameraSnapshot | null, b: CameraSnapshot | null) {
+  if (!a || !b) return false
+  return a.position.distanceToSquared(b.position) < 0.000001 && a.target.distanceToSquared(b.target) < 0.000001
+}
+
+function buildCameraViewSnapshot(defaults: CameraDefaults, viewId: Exclude<CameraViewId, "saved">) {
+  const distance = defaults.position.distanceTo(defaults.target)
+  const direction = new THREE.Vector3(
+    viewId === "front-left" || viewId === "top-left" ? -0.92 : viewId === "front-right" || viewId === "top-right" ? 0.92 : 0,
+    viewId === "top-left" || viewId === "top-right" ? 0.95 : viewId === "front" ? 0.16 : 0.24,
+    1
+  ).normalize()
+
+  return {
+    position: defaults.target.clone().add(direction.multiplyScalar(distance)),
+    target: defaults.target.clone(),
+  } satisfies CameraSnapshot
 }
 
 function getBackgroundPreset(
@@ -336,23 +423,36 @@ function applyRendererClearColor(renderer: THREE.WebGLRenderer, spec: ClearSpec)
 
 function SceneContents({
   animationActiveRef,
+  autoRotate,
+  cameraTransitionRef,
   controlsRef,
+  gridColors,
+  interactionMode,
   layout,
   lightRef,
   model,
+  onControlsInteractionEnd,
+  onControlsInteractionStart,
   rotationRef,
   shadowReceiverRef,
   zoomRef,
 }: {
   animationActiveRef: React.RefObject<{ type: string; startTime: number } | null>
+  autoRotate: boolean
+  cameraTransitionRef: React.RefObject<CameraTransition | null>
   controlsRef: React.RefObject<ThreeOrbitControls | null>
+  gridColors: { major: string; minor: string }
+  interactionMode: InteractionMode
   layout: SceneLayout | null
   lightRef: React.RefObject<THREE.DirectionalLight | null>
   model: THREE.Object3D | null
+  onControlsInteractionEnd: () => void
+  onControlsInteractionStart: () => void
   rotationRef: React.RefObject<number>
   shadowReceiverRef: React.RefObject<THREE.Mesh | null>
   zoomRef: React.RefObject<number>
 }) {
+  const gridRef = useRef<THREE.GridHelper | null>(null)
   const rotationGroupRef = useRef<THREE.Group | null>(null)
   const zoomGroupRef = useRef<THREE.Group | null>(null)
   const lightTargetRef = useRef(new THREE.Object3D())
@@ -454,23 +554,68 @@ function SceneContents({
       shadowReceiver.visible = true
     }
 
+    const cameraTransition = cameraTransitionRef.current
+    if (cameraTransition && controls) {
+      const progress = clamp((performance.now() - cameraTransition.startTime) / cameraTransition.durationMs, 0, 1)
+      const easedProgress = 1 - Math.pow(1 - progress, 3)
+
+      camera.position.lerpVectors(cameraTransition.fromPosition, cameraTransition.toPosition, easedProgress)
+      controls.target.lerpVectors(cameraTransition.fromTarget, cameraTransition.toTarget, easedProgress)
+      camera.updateProjectionMatrix()
+
+      if (progress >= 1) {
+        camera.position.copy(cameraTransition.toPosition)
+        controls.target.copy(cameraTransition.toTarget)
+        cameraTransitionRef.current = null
+        controls.enabled = true
+        cameraTransition.onComplete?.()
+      }
+    }
+
     controls?.update()
   })
 
   useEffect(() => {
     const controls = new ThreeOrbitControls(camera, gl.domElement)
-    controls.enablePan = false
     controls.enableDamping = true
     controls.dampingFactor = 0.08
     controls.minPolarAngle = 0.35
     controls.maxPolarAngle = 1.45
+    controls.addEventListener("start", onControlsInteractionStart)
+    controls.addEventListener("end", onControlsInteractionEnd)
     controlsRef.current = controls
 
     return () => {
+      controls.removeEventListener("start", onControlsInteractionStart)
+      controls.removeEventListener("end", onControlsInteractionEnd)
       controls.dispose()
       controlsRef.current = null
     }
-  }, [camera, controlsRef, gl.domElement])
+  }, [camera, controlsRef, gl.domElement, onControlsInteractionEnd, onControlsInteractionStart])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls) return
+
+    const isRotateMode = interactionMode === "rotate"
+
+    controls.enableRotate = isRotateMode
+    controls.enablePan = !isRotateMode
+    controls.mouseButtons.LEFT = isRotateMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN
+    controls.mouseButtons.RIGHT = isRotateMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE
+    controls.touches.ONE = isRotateMode ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN
+    controls.touches.TWO = isRotateMode ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE
+    controls.update()
+  }, [interactionMode])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls) return
+
+    controls.autoRotate = autoRotate
+    controls.autoRotateSpeed = 1.1
+    controls.update()
+  }, [autoRotate, controlsRef])
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -481,6 +626,18 @@ function SceneContents({
     controls.maxDistance = layout.cameraMaxDistance
     controls.update()
   }, [controlsRef, layout])
+
+  useEffect(() => {
+    const grid = gridRef.current
+    if (!grid) return
+
+    const materials = Array.isArray(grid.material) ? grid.material : [grid.material]
+    materials.forEach((material) => {
+      material.transparent = true
+      material.opacity = 0.72
+      material.needsUpdate = true
+    })
+  }, [])
 
   return (
     <>
@@ -498,6 +655,11 @@ function SceneContents({
         target={lightTargetRef.current}
       />
       <directionalLight intensity={0.42} position={[-3, 2, -2]} />
+      <gridHelper
+        args={[24, 24, gridColors.major, gridColors.minor]}
+        position={[0, -0.002, 0]}
+        ref={gridRef}
+      />
       <group ref={zoomGroupRef}>
         <mesh
           receiveShadow
@@ -554,11 +716,24 @@ export function MockupCanvas({
     target: new THREE.Vector3(0, 0.5, 0),
   })
   const animationActiveRef = useRef<{ type: string; startTime: number } | null>(null)
+  const cameraTransitionRef = useRef<CameraTransition | null>(null)
+  const cameraHistoryRef = useRef<CameraSnapshot[]>([])
+  const cameraRedoRef = useRef<CameraSnapshot[]>([])
+  const cameraInteractionStartRef = useRef<CameraSnapshot | null>(null)
   const currentClearSpecRef = useRef<ClearSpec>(toColor4(BACKGROUND_PRESETS.studio.color))
+  const exportRenderStateRef = useRef<ExportRenderState | null>(null)
   const overriddenClearSpecRef = useRef<ClearSpec | null>(null)
+  const savedViewRef = useRef<CameraSnapshot | null>(null)
   const savedClearSpecRef = useRef<ClearSpec | null>(null)
   const zoomRef = useRef(zoom)
   const rotationRef = useRef(rotation)
+  const [autoRotate, setAutoRotate] = useState(false)
+  const [canRedoView, setCanRedoView] = useState(false)
+  const [canUndoView, setCanUndoView] = useState(false)
+  const [hasSavedView, setHasSavedView] = useState(false)
+  const [interactionMode, setInteractionMode] = useState<InteractionMode>("rotate")
+  const [isCameraTransitioning, setIsCameraTransitioning] = useState(false)
+  const [isViewsPanelOpen, setIsViewsPanelOpen] = useState(false)
   const [viewportSize, setViewportSize] = useState({ height: 1, width: 1 })
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [sceneReady, setSceneReady] = useState(false)
@@ -573,6 +748,10 @@ export function MockupCanvas({
         customGradientEnd
       ),
     [customBackgroundColor, customGradientEnd, customGradientStart, selectedBackground]
+  )
+  const gridColors = useMemo(
+    () => getGridColors(backgroundPreset.color),
+    [backgroundPreset.color]
   )
 
   const clearSpec = useMemo(() => {
@@ -596,11 +775,136 @@ export function MockupCanvas({
     return computeSceneLayout(modelInstance, aspectRatio || 1)
   }, [modelInstance, viewportSize.height, viewportSize.width])
 
+  const syncViewHistoryState = useCallback(() => {
+    setCanUndoView(cameraHistoryRef.current.length > 1)
+    setCanRedoView(cameraRedoRef.current.length > 0)
+  }, [])
+
+  const replaceCameraHistory = useCallback(
+    (history: CameraSnapshot[], redo: CameraSnapshot[]) => {
+      cameraHistoryRef.current = cloneCameraSnapshots(history)
+      cameraRedoRef.current = cloneCameraSnapshots(redo)
+      syncViewHistoryState()
+    },
+    [syncViewHistoryState]
+  )
+
+  const readCurrentCameraSnapshot = useCallback(() => {
+    const camera = cameraRef.current
+    const controls = controlsRef.current
+    if (!camera || !controls) return null
+
+    return {
+      position: camera.position.clone(),
+      target: controls.target.clone(),
+    } satisfies CameraSnapshot
+  }, [])
+
+  const applyCameraSnapshotInstant = useCallback((snapshot: CameraSnapshot) => {
+    const camera = cameraRef.current
+    const controls = controlsRef.current
+    if (!camera || !controls) return
+
+    camera.position.copy(snapshot.position)
+    controls.target.copy(snapshot.target)
+    camera.updateProjectionMatrix()
+    controls.update()
+  }, [])
+
+  const initializeCameraHistory = useCallback(
+    (snapshot: CameraSnapshot) => {
+      replaceCameraHistory([snapshot], [])
+    },
+    [replaceCameraHistory]
+  )
+
+  const pushCameraHistory = useCallback(
+    (snapshot: CameraSnapshot) => {
+      const lastSnapshot = cameraHistoryRef.current.at(-1) ?? null
+      if (areCameraSnapshotsEqual(lastSnapshot, snapshot)) return
+
+      const nextHistory = [...cameraHistoryRef.current, cloneCameraSnapshot(snapshot)].slice(-CAMERA_HISTORY_LIMIT)
+      replaceCameraHistory(nextHistory, [])
+    },
+    [replaceCameraHistory]
+  )
+
+  const animateToCameraSnapshot = useCallback(
+    (snapshot: CameraSnapshot, recordHistory = true) => {
+      const controls = controlsRef.current
+      const currentSnapshot = readCurrentCameraSnapshot()
+
+      if (
+        !controls ||
+        !currentSnapshot ||
+        cameraTransitionRef.current ||
+        areCameraSnapshotsEqual(currentSnapshot, snapshot)
+      ) {
+        return
+      }
+
+      controls.enabled = false
+      setAutoRotate(false)
+      setIsCameraTransitioning(true)
+      cameraTransitionRef.current = {
+        durationMs: 520,
+        fromPosition: currentSnapshot.position.clone(),
+        fromTarget: currentSnapshot.target.clone(),
+        onComplete: () => {
+          setIsCameraTransitioning(false)
+          if (recordHistory) {
+            pushCameraHistory(snapshot)
+          }
+        },
+        startTime: performance.now(),
+        toPosition: snapshot.position.clone(),
+        toTarget: snapshot.target.clone(),
+      }
+    },
+    [pushCameraHistory, readCurrentCameraSnapshot]
+  )
+
   const applyClearSpec = useCallback((spec: ClearSpec) => {
     currentClearSpecRef.current = spec
     if (glRef.current) {
       applyRendererClearColor(glRef.current, spec)
     }
+  }, [])
+
+  const setExportSize = useCallback((width: number, height: number) => {
+    const renderer = glRef.current
+    const camera = cameraRef.current
+    if (!renderer || !camera) return
+
+    if (!exportRenderStateRef.current) {
+      exportRenderStateRef.current = {
+        aspect: camera.aspect,
+        pixelRatio: renderer.getPixelRatio(),
+        size: renderer.getSize(new THREE.Vector2()),
+      }
+    }
+
+    renderer.setPixelRatio(1)
+    renderer.setSize(width, height, false)
+    camera.aspect = width / Math.max(height, 1)
+    camera.updateProjectionMatrix()
+    controlsRef.current?.update()
+    renderer.render(sceneRef.current!, camera)
+  }, [])
+
+  const restoreExportSize = useCallback(() => {
+    const renderer = glRef.current
+    const camera = cameraRef.current
+    const exportState = exportRenderStateRef.current
+    if (!renderer || !camera || !exportState) return
+
+    renderer.setPixelRatio(exportState.pixelRatio)
+    renderer.setSize(exportState.size.x, exportState.size.y, false)
+    camera.aspect = exportState.aspect
+    camera.updateProjectionMatrix()
+    controlsRef.current?.update()
+    renderer.render(sceneRef.current!, camera)
+    exportRenderStateRef.current = null
   }, [])
 
   const disposeCurrentModel = useCallback(() => {
@@ -704,7 +1008,30 @@ export function MockupCanvas({
       controls.maxDistance = layout.cameraMaxDistance
       controls.update()
     }
+
+    initializeCameraHistory(defaultCameraStateRef.current)
+    cameraInteractionStartRef.current = null
+    savedViewRef.current = null
+    setHasSavedView(false)
+    setAutoRotate(false)
+    setIsViewsPanelOpen(false)
   }, [layout, viewportSize.height, viewportSize.width])
+
+  const handleControlsInteractionStart = useCallback(() => {
+    if (cameraTransitionRef.current) return
+    cameraInteractionStartRef.current = readCurrentCameraSnapshot()
+  }, [readCurrentCameraSnapshot])
+
+  const handleControlsInteractionEnd = useCallback(() => {
+    const startSnapshot = cameraInteractionStartRef.current
+    const endSnapshot = readCurrentCameraSnapshot()
+    cameraInteractionStartRef.current = null
+
+    if (!startSnapshot || !endSnapshot || cameraTransitionRef.current) return
+    if (areCameraSnapshotsEqual(startSnapshot, endSnapshot)) return
+
+    pushCameraHistory(endSnapshot)
+  }, [pushCameraHistory, readCurrentCameraSnapshot])
 
   useEffect(() => {
     zoomRef.current = zoom
@@ -723,31 +1050,17 @@ export function MockupCanvas({
         const scene = sceneRef.current
         const camera = cameraRef.current
         if (!renderer || !scene || !camera) throw new Error("Not ready")
+        setExportSize(width, height)
 
-        const originalSize = renderer.getSize(new THREE.Vector2())
-        const originalPixelRatio = renderer.getPixelRatio()
-        const originalAspect = camera.aspect
-
-        renderer.setPixelRatio(1)
-        renderer.setSize(width, height, false)
-        camera.aspect = width / Math.max(height, 1)
-        camera.updateProjectionMatrix()
-        controlsRef.current?.update()
-        renderer.render(scene, camera)
-
-        const quality = mimeType === "image/jpeg" ? 0.95 : undefined
+        const quality = mimeType === "image/jpeg" || mimeType === "image/webp" ? 1 : undefined
         const data = renderer.domElement.toDataURL(mimeType, quality)
-
-        renderer.setPixelRatio(originalPixelRatio)
-        renderer.setSize(originalSize.x, originalSize.y, false)
-        camera.aspect = originalAspect
-        camera.updateProjectionMatrix()
-        controlsRef.current?.update()
-        renderer.render(scene, camera)
+        restoreExportSize()
 
         return data
       },
       getCanvas: () => glRef.current?.domElement ?? null,
+      restoreExportSize,
+      setExportSize,
       restoreBackground: () => {
         const saved = savedClearSpecRef.current
         overriddenClearSpecRef.current = null
@@ -773,21 +1086,89 @@ export function MockupCanvas({
     return () => {
       exportRef.current = null
     }
-  }, [applyClearSpec, clearSpec, exportRef])
+  }, [applyClearSpec, clearSpec, exportRef, restoreExportSize, setExportSize])
 
   useEffect(() => () => disposeCurrentModel(), [disposeCurrentModel])
 
   const handleResetCamera = useCallback(() => {
-    const camera = cameraRef.current
-    const controls = controlsRef.current
-    if (!camera || !controls) return
-
     const defaults = defaultCameraStateRef.current
-    camera.position.copy(defaults.position)
-    controls.target.copy(defaults.target)
-    camera.updateProjectionMatrix()
-    controls.update()
-  }, [])
+    animateToCameraSnapshot(defaults, true)
+  }, [animateToCameraSnapshot])
+
+  const handleUndoCamera = useCallback(() => {
+    if (cameraTransitionRef.current || cameraHistoryRef.current.length < 2) return
+
+    const currentSnapshot = cameraHistoryRef.current[cameraHistoryRef.current.length - 1]
+    const previousSnapshot = cameraHistoryRef.current[cameraHistoryRef.current.length - 2]
+    if (!currentSnapshot || !previousSnapshot) return
+
+    replaceCameraHistory(
+      cameraHistoryRef.current.slice(0, -1),
+      [...cameraRedoRef.current, cloneCameraSnapshot(currentSnapshot)]
+    )
+    animateToCameraSnapshot(previousSnapshot, false)
+  }, [animateToCameraSnapshot, replaceCameraHistory])
+
+  const handleRedoCamera = useCallback(() => {
+    if (cameraTransitionRef.current) return
+
+    const nextSnapshot = cameraRedoRef.current[cameraRedoRef.current.length - 1]
+    if (!nextSnapshot) return
+
+    replaceCameraHistory(
+      [...cameraHistoryRef.current, cloneCameraSnapshot(nextSnapshot)].slice(-CAMERA_HISTORY_LIMIT),
+      cameraRedoRef.current.slice(0, -1)
+    )
+    animateToCameraSnapshot(nextSnapshot, false)
+  }, [animateToCameraSnapshot, replaceCameraHistory])
+
+  const handleApplyCameraView = useCallback(
+    (viewId: CameraViewId) => {
+      const snapshot =
+        viewId === "saved"
+          ? savedViewRef.current
+          : buildCameraViewSnapshot(defaultCameraStateRef.current, viewId)
+
+      if (!snapshot) return
+      animateToCameraSnapshot(snapshot, true)
+    },
+    [animateToCameraSnapshot]
+  )
+
+  const handleSaveCurrentView = useCallback(() => {
+    const snapshot = readCurrentCameraSnapshot()
+    if (!snapshot) return
+
+    savedViewRef.current = cloneCameraSnapshot(snapshot)
+    setHasSavedView(true)
+  }, [readCurrentCameraSnapshot])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const isModifierPressed = event.metaKey || event.ctrlKey
+      if (!isModifierPressed) return
+
+      if (event.key.toLowerCase() === "z" && event.shiftKey) {
+        event.preventDefault()
+        handleRedoCamera()
+        return
+      }
+
+      if (event.key.toLowerCase() === "y") {
+        event.preventDefault()
+        handleRedoCamera()
+        return
+      }
+
+      if (event.key.toLowerCase() === "z") {
+        event.preventDefault()
+        handleUndoCamera()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [handleRedoCamera, handleUndoCamera])
 
   const gradientBackdrop =
     selectedBackground === "custom-gradient" && customGradientStart && customGradientEnd
@@ -837,10 +1218,16 @@ export function MockupCanvas({
       >
         <SceneContents
           animationActiveRef={animationActiveRef}
+          autoRotate={autoRotate}
+          cameraTransitionRef={cameraTransitionRef}
           controlsRef={controlsRef}
+          gridColors={gridColors}
+          interactionMode={interactionMode}
           layout={layout}
           lightRef={lightRef}
           model={modelInstance}
+          onControlsInteractionEnd={handleControlsInteractionEnd}
+          onControlsInteractionStart={handleControlsInteractionStart}
           rotationRef={rotationRef}
           shadowReceiverRef={shadowReceiverRef}
           zoomRef={zoomRef}
@@ -861,49 +1248,141 @@ export function MockupCanvas({
         </Badge>
       )}
 
-      <Card className="absolute bottom-4 left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-6 sm:w-auto sm:-translate-x-0 sm:translate-y-0 sm:gap-1.5 sm:p-1.5">
+      <Card
+        className={[
+          "absolute bottom-20 left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[18rem] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-[0_18px_48px_rgba(15,23,42,0.12)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[5.25rem] sm:top-1/2 sm:w-64 sm:-translate-x-0 sm:-translate-y-1/2",
+          isViewsPanelOpen
+            ? "pointer-events-auto translate-y-0 opacity-100"
+            : "pointer-events-none translate-y-2 opacity-0",
+        ].join(" ")}
+      >
+        <div
+          className={[
+            "space-y-3 transition-all duration-200",
+            isViewsPanelOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
+          ].join(" ")}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-slate-950">Camera Views</p>
+              <p className="text-xs text-slate-500">Jump to a clean angle</p>
+            </div>
+            <Button
+              className="h-8 rounded-lg border border-slate-200 px-2 text-xs text-slate-600 shadow-none hover:bg-slate-100 hover:text-slate-950"
+              onClick={() => setIsViewsPanelOpen(false)}
+              variant="ghost"
+            >
+              Close
+            </Button>
+          </div>
+
+          {hasSavedView ? (
+            <button
+              type="button"
+              onClick={() => handleApplyCameraView("saved")}
+              className="flex w-full items-center justify-center rounded-xl border border-slate-950 bg-slate-950 px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-900"
+            >
+              Saved View
+            </button>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-2">
+            {CAMERA_VIEW_OPTIONS.map((view) => (
+              <button
+                key={view.id}
+                type="button"
+                onClick={() => handleApplyCameraView(view.id)}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-white hover:text-slate-950"
+              >
+                {view.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveCurrentView}
+            className="flex w-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+          >
+            Save Current View
+          </button>
+        </div>
+      </Card>
+
+      <Card className="absolute bottom-4 left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-1.5 sm:p-1.5">
         <Button
-          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          onClick={() => onRotationChange(rotation - 15)}
+          className={
+            interactionMode === "rotate"
+              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+          }
+          onClick={() => setInteractionMode("rotate")}
           size="icon"
+          title="Rotate tool"
           variant="ghost"
         >
-          <RotateCcw className="h-4 w-4" />
+          <MousePointer2 className="h-4 w-4" />
         </Button>
         <Button
-          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          onClick={() => onRotationChange(rotation + 15)}
+          className={
+            interactionMode === "pan"
+              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+          }
+          onClick={() => setInteractionMode("pan")}
           size="icon"
+          title="Hand tool"
           variant="ghost"
         >
-          <RotateCw className="h-4 w-4" />
+          <Hand className="h-4 w-4" />
+        </Button>
+        <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
+        <Button
+          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
+          disabled={!canUndoView || isCameraTransitioning}
+          onClick={handleUndoCamera}
+          size="icon"
+          title="Undo camera view"
+          variant="ghost"
+        >
+          <Undo2 className="h-4 w-4" />
         </Button>
         <Button
-          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          onClick={() => onZoomChange(Math.min(2, zoom + 0.1))}
+          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
+          disabled={!canRedoView || isCameraTransitioning}
+          onClick={handleRedoCamera}
           size="icon"
+          title="Redo camera view"
           variant="ghost"
         >
-          <ZoomIn className="h-4 w-4" />
+          <Redo2 className="h-4 w-4" />
+        </Button>
+        <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
+        <Button
+          className={
+            autoRotate
+              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+          }
+          onClick={() => setAutoRotate((current) => !current)}
+          size="icon"
+          title="Auto rotate"
+          variant="ghost"
+        >
+          {autoRotate ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
         </Button>
         <Button
-          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          onClick={() => onZoomChange(Math.max(0.5, zoom - 0.1))}
+          className={
+            isViewsPanelOpen
+              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+          }
+          onClick={() => setIsViewsPanelOpen((current) => !current)}
           size="icon"
+          title="Open camera views"
           variant="ghost"
         >
-          <ZoomOut className="h-4 w-4" />
-        </Button>
-        <Button
-          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          onClick={() => {
-            onResetView()
-            handleResetCamera()
-          }}
-          size="icon"
-          variant="ghost"
-        >
-          <Maximize2 className="h-4 w-4" />
+          <Box className="h-4 w-4" />
         </Button>
       </Card>
     </div>

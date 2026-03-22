@@ -336,49 +336,79 @@ export function MockupEditor() {
         exportRef={exportHandleRef}
       />
 
-      <div className="pointer-events-none absolute left-4 top-4 z-20 sm:left-6 sm:top-6">
-        <div
-          className={[
-            "pointer-events-auto gap-2.5",
-            isMobile
-              ? "flex w-[calc(100vw-2rem)] max-w-[28rem] flex-col"
-              : "flex items-start",
-          ].join(" ")}
-        >
-          <EditorSidebar
-            activeTab={activeTab}
-            onTabChange={(tab) => {
-              updateSession((prev) => ({ ...prev, activeTab: tab }))
-              setIsPanelOpen(true)
-            }}
-          />
-          <div className="relative flex items-start">
-            {isPanelOpen ? (
-              <>
-                {renderPanel()}
+      {isMobile ? (
+        <div className="pointer-events-none absolute left-4 top-4 z-20 w-[calc(100vw-2rem)] max-w-[28rem]">
+          <div className="pointer-events-auto flex flex-col gap-2.5">
+            <EditorSidebar
+              activeTab={activeTab}
+              onTabChange={(tab) => {
+                updateSession((prev) => ({ ...prev, activeTab: tab }))
+                setIsPanelOpen(true)
+              }}
+            />
+            <div className="relative flex items-start">
+              {isPanelOpen ? (
+                <>
+                  {renderPanel()}
+                  <button
+                    type="button"
+                    onClick={() => setIsPanelOpen(false)}
+                    className="absolute -right-4 top-4 z-30 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
+                    aria-label="Collapse panel"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => setIsPanelOpen(false)}
-                  className="absolute -right-4 top-4 z-30 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
-                  aria-label="Collapse panel"
+                  onClick={() => setIsPanelOpen(true)}
+                  className="flex h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.12)] transition hover:bg-slate-50 hover:text-slate-950"
+                  aria-label="Expand panel"
                 >
-                  <ChevronLeft className="size-4" />
+                  <ChevronRight className="size-4" />
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsPanelOpen(true)}
-                className="flex h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.12)] transition hover:bg-slate-50 hover:text-slate-950"
-                aria-label="Expand panel"
-              >
-                <ChevronRight className="size-4" />
-                {!isMobile ? <span>Panel</span> : null}
-              </button>
-            )}
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="pointer-events-none absolute left-6 top-1/2 z-20 -translate-y-1/2">
+          <div className="pointer-events-auto flex items-start gap-3">
+            <EditorSidebar
+              activeTab={activeTab}
+              onTabChange={(tab) => {
+                updateSession((prev) => ({ ...prev, activeTab: tab }))
+                setIsPanelOpen(true)
+              }}
+            />
+            <div className="relative flex items-start">
+              {isPanelOpen ? (
+                <>
+                  {renderPanel()}
+                  <button
+                    type="button"
+                    onClick={() => setIsPanelOpen(false)}
+                    className="absolute -right-4 top-4 z-30 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
+                    aria-label="Collapse panel"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsPanelOpen(true)}
+                  className="mt-2 flex size-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.12)] transition hover:bg-slate-50 hover:text-slate-950"
+                  aria-label="Expand panel"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
