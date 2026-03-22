@@ -18,11 +18,17 @@ import * as THREE from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
 import { MODEL_OPTIONS } from "./models-catalog"
+import {
+  applyPrintTexture,
+  getPrintSurfaceInfo,
+  isMainPrintAreaMesh,
+  type PrintSurfaceDimensions,
+  type PrintSurfaceInfo,
+} from "./print-surface"
 
 type UploadDesignTab = "uploads" | "text"
 type SurfaceTool = "select" | "hand"
@@ -32,9 +38,13 @@ interface UploadDesignSheetProps {
   onOpenChange: (open: boolean) => void
   layers: Layer[]
   labelImage: string | null
+  printPreviewUrl: string | null
+  printSurfaceDimensions: PrintSurfaceDimensions
   selectedModelPath: string
   productColor: string | null
   selectedMaterial: string
+  printTextureCanvas: HTMLCanvasElement | null
+  printTextureVersion: string | null
   onUpload: (file: File) => void
   onAddText: () => void
 }
@@ -101,12 +111,13 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
+    const isPrintArea = isMainPrintAreaMesh(child)
 
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
     materials.forEach((material: THREE.Material) => {
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-        if (productColor) {
+        if (!isPrintArea && productColor) {
           material.color.set(productColor)
         }
 
@@ -121,7 +132,7 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
           material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
           material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
         }
-      } else if (productColor && "color" in material && material.color instanceof THREE.Color) {
+      } else if (!isPrintArea && productColor && "color" in material && material.color instanceof THREE.Color) {
         material.color.set(productColor)
       }
 
@@ -232,10 +243,16 @@ function PipScene({
 
 function ModelPipPreview({
   modelPath,
+  onSurfaceInfoChange,
+  printTextureCanvas,
+  printTextureVersion,
   productColor,
   selectedMaterial,
 }: {
   modelPath: string
+  onSurfaceInfoChange: (info: PrintSurfaceInfo) => void
+  printTextureCanvas: HTMLCanvasElement | null
+  printTextureVersion: string | null
   productColor: string | null
   selectedMaterial: string
 }) {
@@ -259,6 +276,8 @@ function ModelPipPreview({
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
         applyMaterialOverrides(instance, productColor, selectedMaterial)
+        applyPrintTexture(instance, printTextureCanvas)
+        onSurfaceInfoChange(getPrintSurfaceInfo(instance, modelPath))
         setModel((current) => {
           disposeModel(current)
           return instance
@@ -278,12 +297,17 @@ function ModelPipPreview({
         return null
       })
     }
-  }, [modelPath, productColor, selectedMaterial])
+  }, [modelPath, onSurfaceInfoChange, printTextureCanvas, productColor, selectedMaterial])
 
   useEffect(() => {
     if (!model) return
     applyMaterialOverrides(model, productColor, selectedMaterial)
   }, [model, productColor, selectedMaterial])
+
+  useEffect(() => {
+    if (!model) return
+    applyPrintTexture(model, printTextureCanvas)
+  }, [model, printTextureCanvas, printTextureVersion])
 
   return (
     <div className="relative mt-4 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f3f4f6_100%)]">
@@ -321,7 +345,11 @@ export function UploadDesignSheet({
   onOpenChange,
   layers,
   labelImage,
+  printPreviewUrl,
+  printSurfaceDimensions,
   selectedModelPath,
+  printTextureCanvas,
+  printTextureVersion,
   productColor,
   selectedMaterial,
   onUpload,
@@ -330,6 +358,10 @@ export function UploadDesignSheet({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [activeTab, setActiveTab] = useState<UploadDesignTab>("uploads")
   const [surfaceTool, setSurfaceTool] = useState<SurfaceTool>("select")
+  const [surfaceInfo, setSurfaceInfo] = useState<PrintSurfaceInfo>({
+    dimensions: printSurfaceDimensions,
+    segments: [],
+  })
 
   const currentModel = useMemo(
     () => MODEL_OPTIONS.find((model) => model.path === selectedModelPath),
@@ -340,6 +372,13 @@ export function UploadDesignSheet({
     () => layers.filter((layer) => layer.type === "image"),
     [layers]
   )
+
+  useEffect(() => {
+    setSurfaceInfo({
+      dimensions: printSurfaceDimensions,
+      segments: [],
+    })
+  }, [printSurfaceDimensions, selectedModelPath])
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -537,19 +576,40 @@ export function UploadDesignSheet({
                       <div className="absolute bottom-[14%] top-[8%] left-[74%] w-px bg-sky-400/90" />
 
                       <span className="absolute top-[27%] left-1/2 -translate-x-1/2 bg-white px-2 text-sm font-medium text-sky-500">
-                        204 mm
+                        {Math.round(surfaceInfo.dimensions.widthMm)} mm
                       </span>
                       <span className="absolute left-[71.8%] top-1/2 -translate-y-1/2 bg-white px-2 text-sm font-medium text-sky-500">
-                        84 mm
+                        {Math.round(surfaceInfo.dimensions.heightMm)} mm
                       </span>
 
                       <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden rounded-[1rem] border border-dashed border-slate-200 bg-[linear-gradient(0deg,rgba(248,250,252,0.65),rgba(248,250,252,0.65)),linear-gradient(45deg,rgba(226,232,240,0.4)_25%,transparent_25%,transparent_50%,rgba(226,232,240,0.4)_50%,rgba(226,232,240,0.4)_75%,transparent_75%,transparent)] bg-[length:24px_24px]">
-                        {labelImage ? (
-                          <img
-                            src={labelImage}
-                            alt="Uploaded label artwork"
-                            className="max-h-[78%] max-w-[84%] rounded-lg object-contain shadow-[0_18px_48px_rgba(15,23,42,0.14)]"
-                          />
+                        {printPreviewUrl ? (
+                          <>
+                            <img
+                              src={printPreviewUrl}
+                              alt="Print area artwork preview"
+                              className="absolute inset-[8%] h-[84%] w-[84%] rounded-lg object-contain shadow-[0_18px_48px_rgba(15,23,42,0.14)]"
+                            />
+                            {surfaceInfo.segments.length > 0 ? (
+                              <svg
+                                className="pointer-events-none absolute inset-[8%] h-[84%] w-[84%]"
+                                preserveAspectRatio="none"
+                                viewBox="0 0 1 1"
+                              >
+                                {surfaceInfo.segments.map((segment, index) => (
+                                  <line
+                                    key={index}
+                                    x1={segment.x1}
+                                    x2={segment.x2}
+                                    y1={segment.y1}
+                                    y2={segment.y2}
+                                    stroke="rgba(59,130,246,0.28)"
+                                    strokeWidth={0.002}
+                                  />
+                                ))}
+                              </svg>
+                            ) : null}
+                          </>
                         ) : (
                           <button
                             type="button"
@@ -629,6 +689,9 @@ export function UploadDesignSheet({
 
                   <ModelPipPreview
                     modelPath={selectedModelPath}
+                    onSurfaceInfoChange={setSurfaceInfo}
+                    printTextureCanvas={printTextureCanvas}
+                    printTextureVersion={printTextureVersion}
                     productColor={productColor}
                     selectedMaterial={selectedMaterial}
                   />

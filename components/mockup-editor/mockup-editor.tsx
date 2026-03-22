@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback, useMemo } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useIsMobile } from "@/components/ui/use-mobile"
 import { EditorSidebar } from "./editor-sidebar"
@@ -21,6 +21,11 @@ import {
   loadEditorSession,
   persistEditorSession,
 } from "./editor-session"
+import {
+  drawPrintDesignToCanvas,
+  getFallbackPrintSurfaceDimensions,
+  hasRenderableDesign,
+} from "./print-surface"
 import { Spinner } from "@/components/ui/spinner"
 
 export function MockupEditor() {
@@ -31,6 +36,8 @@ export function MockupEditor() {
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
   const [isPanelOpen, setIsPanelOpen] = useState(true)
   const [isUploadDesignOpen, setIsUploadDesignOpen] = useState(false)
+  const [printDesignCanvas, setPrintDesignCanvas] = useState<HTMLCanvasElement | null>(null)
+  const [printPreviewUrl, setPrintPreviewUrl] = useState<string | null>(null)
 
   useEffect(() => {
     let isCancelled = false
@@ -71,17 +78,6 @@ export function MockupEditor() {
         console.warn("Unable to persist mockup editor session.", error)
       })
   }, [isSessionReady, session])
-
-  if (!isSessionReady) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <div className="flex items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 text-sm text-muted-foreground shadow-sm backdrop-blur">
-          <Spinner className="size-4" />
-          Restoring your workspace
-        </div>
-      </div>
-    )
-  }
 
   const updateSession = (updater: (prev: EditorSession) => EditorSession) => {
     setSession((prev) => updater(prev))
@@ -135,15 +131,69 @@ export function MockupEditor() {
     zoom,
   } = session
 
+  const printSurfaceDimensions = useMemo(
+    () => getFallbackPrintSurfaceDimensions(selectedModelPath),
+    [selectedModelPath]
+  )
+
+  useEffect(() => {
+    if (typeof document === "undefined") return
+    setPrintDesignCanvas((current) => current ?? document.createElement("canvas"))
+  }, [])
+
+  useEffect(() => {
+    if (!printDesignCanvas) return
+
+    if (!hasRenderableDesign(layers)) {
+      const context = printDesignCanvas.getContext("2d")
+      context?.clearRect(0, 0, printDesignCanvas.width, printDesignCanvas.height)
+      setPrintPreviewUrl(null)
+      return
+    }
+
+    let cancelled = false
+
+    void drawPrintDesignToCanvas(printDesignCanvas, layers, printSurfaceDimensions)
+      .then(() => {
+        if (cancelled) return
+        setPrintPreviewUrl(printDesignCanvas.toDataURL("image/png"))
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.warn("Unable to render print design preview.", error)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [layers, printDesignCanvas, printSurfaceDimensions])
+
+  if (!isSessionReady) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background">
+        <div className="flex items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 text-sm text-muted-foreground shadow-sm backdrop-blur">
+          <Spinner className="size-4" />
+          Restoring your workspace
+        </div>
+      </div>
+    )
+  }
+
   const handleUpload = (file: File) => {
     const reader = new FileReader()
     reader.onload = (e) => {
       const result = e.target?.result as string
+      const imageLayerCount = layers.filter((layer) => layer.type === "image").length
+      const offset = Math.min(imageLayerCount * 0.04, 0.14)
       const newLayer: Layer = {
+        height: 0.72,
         id: `layer-${Date.now()}`,
         type: "image",
         name: file.name,
         preview: result,
+        width: 0.72,
+        x: 0.14 + offset,
+        y: 0.14 + offset,
       }
       updateSession((prev) => ({
         ...prev,
@@ -155,10 +205,18 @@ export function MockupEditor() {
   }
 
   const handleAddText = () => {
+    const textLayerCount = layers.filter((layer) => layer.type === "text").length
     const newLayer: Layer = {
+      color: "#0F172A",
+      fontSize: 0.085,
       id: `layer-${Date.now()}`,
       type: "text",
       name: "Text Layer",
+      text: `Your text ${textLayerCount + 1}`,
+      height: 0.14,
+      width: 0.62,
+      x: 0.19,
+      y: 0.16 + Math.min(textLayerCount * 0.13, 0.46),
     }
     updateLayerSession(newLayer)
   }
@@ -322,6 +380,8 @@ export function MockupEditor() {
       <MockupCanvas
         labelImage={labelImage}
         modelPath={selectedModelPath}
+        printTextureCanvas={printPreviewUrl ? printDesignCanvas : null}
+        printTextureVersion={printPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
         selectedBackground={selectedBackground}
@@ -345,7 +405,11 @@ export function MockupEditor() {
         onOpenChange={setIsUploadDesignOpen}
         layers={layers}
         labelImage={labelImage}
+        printPreviewUrl={printPreviewUrl}
+        printSurfaceDimensions={printSurfaceDimensions}
         selectedModelPath={selectedModelPath}
+        printTextureCanvas={printPreviewUrl ? printDesignCanvas : null}
+        printTextureVersion={printPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
         onUpload={handleUpload}

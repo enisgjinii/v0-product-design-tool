@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { applyPrintTexture, isMainPrintAreaMesh } from "./print-surface"
 
 export interface MockupExportHandle {
   captureScene(width: number, height: number, mimeType: string): Promise<string>
@@ -38,6 +39,8 @@ export interface MockupExportHandle {
 interface MockupCanvasProps {
   labelImage: string | null
   modelPath: string
+  printTextureCanvas: HTMLCanvasElement | null
+  printTextureVersion: string | null
   productColor: string | null
   selectedMaterial: string
   selectedBackground: string
@@ -332,6 +335,7 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
+    const isPrintArea = isMainPrintAreaMesh(child)
 
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
@@ -339,7 +343,7 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
       const original = getOriginalMaterialState(material)
 
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-        if (productColor && "color" in material && material.color instanceof THREE.Color) {
+        if (!isPrintArea && productColor && "color" in material && material.color instanceof THREE.Color) {
           material.color.set(productColor)
         } else if (original.color) {
           material.color.set(original.color)
@@ -356,7 +360,7 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
           material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
           material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
         }
-      } else if (original.color && "color" in material && material.color instanceof THREE.Color) {
+      } else if (!isPrintArea && original.color && "color" in material && material.color instanceof THREE.Color) {
         material.color.set(productColor ?? original.color)
       }
 
@@ -687,6 +691,8 @@ function SceneContents({
 export function MockupCanvas({
   labelImage,
   modelPath,
+  printTextureCanvas,
+  printTextureVersion,
   productColor,
   selectedMaterial,
   selectedBackground,
@@ -965,6 +971,7 @@ export function MockupCanvas({
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
         applyMaterialOverrides(instance, productColor, selectedMaterial)
+        applyPrintTexture(instance, printTextureCanvas)
         setModelInstance(instance)
         setLoadState("ready")
       })
@@ -978,12 +985,17 @@ export function MockupCanvas({
       cancelled = true
       disposeCurrentModel()
     }
-  }, [disposeCurrentModel, modelPath, productColor, selectedMaterial])
+  }, [disposeCurrentModel, modelPath, printTextureCanvas, printTextureVersion, productColor, selectedMaterial])
 
   useEffect(() => {
     if (!modelInstance) return
     applyMaterialOverrides(modelInstance, productColor, selectedMaterial)
   }, [modelInstance, productColor, selectedMaterial])
+
+  useEffect(() => {
+    if (!modelInstance) return
+    applyPrintTexture(modelInstance, printTextureCanvas)
+  }, [modelInstance, printTextureCanvas, printTextureVersion])
 
   useEffect(() => {
     if (!layout || !cameraRef.current) return

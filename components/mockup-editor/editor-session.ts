@@ -19,7 +19,14 @@ export interface Layer {
   id: string
   type: "image" | "text"
   name: string
+  color?: string
+  fontSize?: number
   preview?: string
+  height?: number
+  text?: string
+  width?: number
+  x?: number
+  y?: number
 }
 
 export interface EditorSession {
@@ -69,7 +76,14 @@ function isLayer(value: unknown): value is Layer {
   if (typeof candidate.id !== "string") return false
   if (candidate.type !== "image" && candidate.type !== "text") return false
   if (typeof candidate.name !== "string") return false
+  if (candidate.color != null && typeof candidate.color !== "string") return false
+  if (candidate.fontSize != null && typeof candidate.fontSize !== "number") return false
   if (candidate.preview != null && typeof candidate.preview !== "string") return false
+  if (candidate.height != null && typeof candidate.height !== "number") return false
+  if (candidate.text != null && typeof candidate.text !== "string") return false
+  if (candidate.width != null && typeof candidate.width !== "number") return false
+  if (candidate.x != null && typeof candidate.x !== "number") return false
+  if (candidate.y != null && typeof candidate.y !== "number") return false
 
   return true
 }
