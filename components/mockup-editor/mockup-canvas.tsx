@@ -1,24 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import {
-  ArcRotateCamera,
-  BackgroundMaterial,
-  Color3,
-  Color4,
-  DirectionalLight,
-  HemisphericLight,
-  Engine,
-  Mesh,
-  MeshBuilder,
-  Scene,
-  SceneLoader,
-  ShadowGenerator,
-  Tools,
-  TransformNode,
-  Vector3,
-} from "@babylonjs/core"
-import "@babylonjs/loaders/glTF"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import * as THREE from "three"
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+import { OrbitControls as ThreeOrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import {
   RotateCcw,
   RotateCw,
@@ -61,8 +48,25 @@ interface MockupCanvasProps {
 }
 
 type CameraDefaults = {
-  position: Vector3
-  target: Vector3
+  position: THREE.Vector3
+  target: THREE.Vector3
+}
+
+type ClearSpec = {
+  alpha: number
+  hex: string
+}
+
+type SceneLayout = {
+  cameraMaxDistance: number
+  cameraMinDistance: number
+  cameraPosition: THREE.Vector3
+  cameraTarget: THREE.Vector3
+  lightFrustumSize: number
+  lightPosition: THREE.Vector3
+  modelPosition: THREE.Vector3
+  modelScale: number
+  receiverSize: number
 }
 
 const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string] }> = {
@@ -76,57 +80,24 @@ const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string
   concrete: { color: "#a1abb3", floor: ["#a7b0b8", "#c8d0d7"] },
 }
 
+const CAMERA_FOV = 42
 const MODEL_FLOOR_OFFSET = 0.001
 const SHADOW_Y = 0
 
-function createShadowReceiver(scene: Scene, keyLight: DirectionalLight) {
-  const shadowReceiverMaterial = new BackgroundMaterial("mockup-shadow-receiver-material", scene)
-  shadowReceiverMaterial.shadowOnly = true
-  shadowReceiverMaterial.shadowLevel = 0.78
-  shadowReceiverMaterial.shadowLights = [keyLight]
-
-  const shadowReceiver = MeshBuilder.CreateGround("mockup-shadow-receiver", { width: 1, height: 1 }, scene)
-  shadowReceiver.position.y = SHADOW_Y
-  shadowReceiver.material = shadowReceiverMaterial
-  shadowReceiver.isPickable = false
-  shadowReceiver.receiveShadows = true
-  shadowReceiver.isVisible = false
-  shadowReceiver.alphaIndex = 0
-
-  return shadowReceiver
-}
-
-function getAssetLocation(modelPath: string) {
-  const encodedPath = encodeURI(modelPath)
-  const lastSlashIndex = encodedPath.lastIndexOf("/")
-
-  if (lastSlashIndex === -1) {
-    return {
-      rootUrl: "/",
-      sceneFilename: encodedPath.replace(/^\//, ""),
-    }
-  }
-
-  return {
-    rootUrl: encodedPath.slice(0, lastSlashIndex + 1),
-    sceneFilename: encodedPath.slice(lastSlashIndex + 1),
-  }
-}
-
-function toColor3(hex: string) {
-  return Color3.FromHexString(hex)
-}
-
 function toColor4(hex: string) {
-  const color = Color4.FromHexString(hex)
-  color.a = 1
-  return color
+  const color = new THREE.Color(hex)
+  return {
+    alpha: 1,
+    hex: `#${color.getHexString()}`,
+  }
 }
 
 function toTransparentColor4(hex: string) {
-  const color = Color4.FromHexString(hex)
-  color.a = 0
-  return color
+  const color = new THREE.Color(hex)
+  return {
+    alpha: 0,
+    hex: `#${color.getHexString()}`,
+  }
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -134,21 +105,16 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function mixHexColors(startHex: string, endHex: string, weight = 0.5) {
-  const start = Color3.FromHexString(startHex)
-  const end = Color3.FromHexString(endHex)
+  const start = new THREE.Color(startHex)
+  const end = new THREE.Color(endHex)
   const t = clamp(weight, 0, 1)
 
-  const mixed = new Color3(
-    start.r + (end.r - start.r) * t,
-    start.g + (end.g - start.g) * t,
-    start.b + (end.b - start.b) * t
-  )
-
-  return mixed.toHexString()
+  const mixed = start.clone().lerp(end, t)
+  return `#${mixed.getHexString().toUpperCase()}`
 }
 
 function isLightHexColor(hex: string) {
-  const color = Color3.FromHexString(hex)
+  const color = new THREE.Color(hex)
   const luminance = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
 
   return luminance >= 0.82
@@ -189,6 +155,326 @@ function getBackgroundPreset(
   return BACKGROUND_PRESETS[selectedBackground] ?? BACKGROUND_PRESETS.studio
 }
 
+function getMaterialProfile(selectedMaterial: string) {
+  switch (selectedMaterial) {
+    case "matte":
+      return { metalness: 0.02, opacity: 1, roughness: 0.94, transmission: 0 }
+    case "glossy":
+      return { metalness: 0.08, opacity: 1, roughness: 0.18, transmission: 0 }
+    case "satin":
+      return { metalness: 0.04, opacity: 1, roughness: 0.42, transmission: 0 }
+    case "frosted":
+      return { metalness: 0.02, opacity: 0.72, roughness: 0.84, transmission: 0.08 }
+    case "translucent":
+      return { metalness: 0.02, opacity: 0.68, roughness: 0.28, transmission: 0.42 }
+    case "soft-touch":
+      return { metalness: 0, opacity: 1, roughness: 1, transmission: 0 }
+    case "hard-plastic":
+      return { metalness: 0.03, opacity: 1, roughness: 0.34, transmission: 0 }
+    case "ceramic":
+      return { metalness: 0.02, opacity: 1, roughness: 0.24, transmission: 0 }
+    case "rubber":
+      return { metalness: 0, opacity: 1, roughness: 0.98, transmission: 0 }
+    default:
+      return { metalness: 0.04, opacity: 1, roughness: 0.56, transmission: 0 }
+  }
+}
+
+function cloneMeshMaterials(root: THREE.Object3D) {
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+
+    child.castShadow = true
+    child.receiveShadow = false
+
+    if (Array.isArray(child.material)) {
+      child.material = child.material.map((material: THREE.Material) => material.clone())
+      return
+    }
+
+    if (child.material) {
+      child.material = child.material.clone()
+    }
+  })
+}
+
+function applyMaterialOverrides(root: THREE.Object3D, productColor: string, selectedMaterial: string) {
+  const tint = new THREE.Color(productColor)
+  const profile = getMaterialProfile(selectedMaterial)
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+
+    const materials = Array.isArray(child.material) ? child.material : [child.material]
+
+    materials.forEach((material: THREE.Material) => {
+      if ("color" in material && material.color instanceof THREE.Color) {
+        material.color.copy(tint)
+      }
+
+      if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+        material.roughness = profile.roughness
+        material.metalness = profile.metalness
+        material.transparent = profile.opacity < 1 || profile.transmission > 0
+        material.opacity = profile.opacity
+        material.depthWrite = !material.transparent
+
+        if (material instanceof THREE.MeshPhysicalMaterial) {
+          material.transmission = profile.transmission
+          material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
+          material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
+        }
+      }
+
+      material.needsUpdate = true
+    })
+  })
+}
+
+function computeSceneLayout(object: THREE.Object3D, aspectRatio: number) {
+  object.updateWorldMatrix(true, true)
+
+  const box = new THREE.Box3().setFromObject(object)
+  const size = box.getSize(new THREE.Vector3())
+  const min = box.min.clone()
+  const max = box.max.clone()
+  const maxDimension = Math.max(size.x, size.y, size.z) || 1
+  const modelScale = 2.4 / maxDimension
+  const center = min.add(max).multiplyScalar(0.5)
+
+  const modelPosition = new THREE.Vector3(
+    -center.x * modelScale,
+    -box.min.y * modelScale + MODEL_FLOOR_OFFSET,
+    -center.z * modelScale
+  )
+
+  const footprintX = Math.max(0.85, size.x * modelScale)
+  const footprintZ = Math.max(0.85, size.z * modelScale)
+  const receiverSize = Math.max(7.5, Math.max(footprintX, footprintZ) * 4.8)
+
+  const lightHeight = Math.max(4.6, size.y * modelScale * 3.2)
+  const lightDistance = Math.max(4.2, Math.max(size.x, size.z) * modelScale * 2.4)
+  const lightPosition = new THREE.Vector3(lightDistance, lightHeight, lightDistance)
+  const lightFrustumSize = Math.max(6, Math.max(size.x, size.y, size.z) * modelScale * 4.8)
+
+  const modelHeight = Math.max(0.4, size.y * modelScale)
+  const modelRadius = Math.max(0.4, size.length() * 0.5 * modelScale)
+  const targetY = Math.max(0.2, modelHeight * 0.5)
+  const fitHeightDistance = (modelRadius * 1.8) / Math.tan((CAMERA_FOV * Math.PI) / 360)
+  const fitWidthDistance = fitHeightDistance / Math.max(aspectRatio, 0.1)
+  const distance = Math.max(fitHeightDistance, fitWidthDistance)
+  const azimuth = (28 * Math.PI) / 180
+  const cameraPosition = new THREE.Vector3(
+    Math.sin(azimuth) * distance * 0.98,
+    Math.max(modelHeight * 0.62, distance * 0.34),
+    Math.cos(azimuth) * distance * 0.98
+  )
+
+  return {
+    cameraMaxDistance: modelRadius * 5.5,
+    cameraMinDistance: modelRadius * 0.9,
+    cameraPosition,
+    cameraTarget: new THREE.Vector3(0, targetY, 0),
+    lightFrustumSize,
+    lightPosition,
+    modelPosition,
+    modelScale,
+    receiverSize,
+  } satisfies SceneLayout
+}
+
+function applyRendererClearColor(renderer: THREE.WebGLRenderer, spec: ClearSpec) {
+  renderer.setClearColor(spec.hex, spec.alpha)
+}
+
+function SceneContents({
+  animationActiveRef,
+  controlsRef,
+  layout,
+  lightRef,
+  model,
+  rotationRef,
+  shadowReceiverRef,
+  zoomRef,
+}: {
+  animationActiveRef: React.RefObject<{ type: string; startTime: number } | null>
+  controlsRef: React.RefObject<ThreeOrbitControls | null>
+  layout: SceneLayout | null
+  lightRef: React.RefObject<THREE.DirectionalLight | null>
+  model: THREE.Object3D | null
+  rotationRef: React.RefObject<number>
+  shadowReceiverRef: React.RefObject<THREE.Mesh | null>
+  zoomRef: React.RefObject<number>
+}) {
+  const rotationGroupRef = useRef<THREE.Group | null>(null)
+  const zoomGroupRef = useRef<THREE.Group | null>(null)
+  const lightTargetRef = useRef(new THREE.Object3D())
+  const { camera, gl } = useThree()
+
+  useFrame(() => {
+    const rotationGroup = rotationGroupRef.current
+    const zoomGroup = zoomGroupRef.current
+    const controls = controlsRef.current
+    const keyLight = lightRef.current
+    const shadowReceiver = shadowReceiverRef.current
+
+    if (!rotationGroup || !zoomGroup || !layout) {
+      controls?.update()
+      return
+    }
+
+    const anim = animationActiveRef.current
+    const baseRotY = (rotationRef.current * Math.PI) / 180
+    const baseZoom = zoomRef.current
+
+    if (anim) {
+      const t = (performance.now() - anim.startTime) / 1000
+
+      switch (anim.type) {
+        case "rotation":
+          rotationGroup.rotation.y = baseRotY + (t / 8) * Math.PI * 2
+          rotationGroup.rotation.x = 0
+          rotationGroup.position.y = 0
+          zoomGroup.scale.setScalar(baseZoom)
+          break
+        case "multi-axis":
+          rotationGroup.rotation.y = baseRotY + (t / 10) * Math.PI * 2
+          rotationGroup.rotation.x = Math.sin(t * 1.1) * 0.22
+          rotationGroup.position.y = 0
+          zoomGroup.scale.setScalar(baseZoom)
+          break
+        case "float":
+          rotationGroup.rotation.y = baseRotY + (t / 28) * Math.PI * 2
+          rotationGroup.rotation.x = 0
+          rotationGroup.position.y = Math.sin(t * 0.9) * 0.08
+          zoomGroup.scale.setScalar(baseZoom)
+          break
+        case "heartbeat": {
+          const beat = Math.max(0, Math.sin(t * Math.PI * 1.4))
+          rotationGroup.rotation.y = baseRotY
+          rotationGroup.rotation.x = 0
+          rotationGroup.position.y = 0
+          zoomGroup.scale.setScalar(baseZoom * (1 + beat * beat * 0.08))
+          break
+        }
+        case "zoom": {
+          const cycle = (t % 7) / 7
+          rotationGroup.rotation.y = baseRotY
+          rotationGroup.rotation.x = 0
+          rotationGroup.position.y = 0
+          zoomGroup.scale.setScalar(baseZoom * (1 + Math.sin(cycle * Math.PI * 2) * 0.16))
+          break
+        }
+        case "drop": {
+          const d = 0.55
+          const ease = Math.min(t / d, 1)
+          const drop = 1 - Math.pow(1 - ease, 3)
+          const bounceT = t - d
+          const bounce = bounceT > 0 ? Math.sin(bounceT * 9) * Math.exp(-bounceT * 5) * 0.12 : 0
+          rotationGroup.position.y = -2.5 * (1 - drop) + bounce
+          rotationGroup.rotation.y = baseRotY
+          rotationGroup.rotation.x = 0
+          zoomGroup.scale.setScalar(baseZoom)
+          break
+        }
+        default:
+          break
+      }
+    } else {
+      rotationGroup.rotation.y = baseRotY
+      rotationGroup.rotation.x = 0
+      rotationGroup.position.y = 0
+      zoomGroup.scale.setScalar(baseZoom)
+    }
+
+    if (keyLight) {
+      keyLight.position.copy(layout.lightPosition)
+      const shadowCamera = keyLight.shadow.camera as THREE.OrthographicCamera
+      shadowCamera.left = -layout.lightFrustumSize
+      shadowCamera.right = layout.lightFrustumSize
+      shadowCamera.top = layout.lightFrustumSize
+      shadowCamera.bottom = -layout.lightFrustumSize
+      shadowCamera.near = 0.1
+      shadowCamera.far = Math.max(14, layout.lightPosition.y * 3.6)
+      shadowCamera.updateProjectionMatrix()
+      lightTargetRef.current.position.set(0, 0, 0)
+      lightTargetRef.current.updateMatrixWorld()
+    }
+
+    if (shadowReceiver) {
+      shadowReceiver.position.set(0, SHADOW_Y, 0)
+      shadowReceiver.scale.set(layout.receiverSize, layout.receiverSize, 1)
+      shadowReceiver.visible = true
+    }
+
+    controls?.update()
+  })
+
+  useEffect(() => {
+    const controls = new ThreeOrbitControls(camera, gl.domElement)
+    controls.enablePan = false
+    controls.enableDamping = true
+    controls.dampingFactor = 0.08
+    controls.minPolarAngle = 0.35
+    controls.maxPolarAngle = 1.45
+    controlsRef.current = controls
+
+    return () => {
+      controls.dispose()
+      controlsRef.current = null
+    }
+  }, [camera, controlsRef, gl.domElement])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!layout || !controls) return
+
+    controls.target.copy(layout.cameraTarget)
+    controls.minDistance = layout.cameraMinDistance
+    controls.maxDistance = layout.cameraMaxDistance
+    controls.update()
+  }, [controlsRef, layout])
+
+  return (
+    <>
+      <primitive object={lightTargetRef.current} />
+      <hemisphereLight args={["#ffffff", "#f0f2f7", 1.02]} />
+      <hemisphereLight args={["#ffffff", "#f7f7fa", 0.16]} position={[0.35, 0.95, 0.45]} />
+      <directionalLight
+        castShadow
+        intensity={1.95}
+        position={layout ? layout.lightPosition.toArray() : [4, 6, 4]}
+        ref={lightRef}
+        shadow-bias={-0.0002}
+        shadow-mapSize-height={2048}
+        shadow-mapSize-width={2048}
+        target={lightTargetRef.current}
+      />
+      <directionalLight intensity={0.42} position={[-3, 2, -2]} />
+      <group ref={zoomGroupRef}>
+        <mesh
+          receiveShadow
+          ref={shadowReceiverRef}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={false}
+        >
+          <planeGeometry args={[1, 1]} />
+          <shadowMaterial opacity={0.18} transparent />
+        </mesh>
+        <group ref={rotationGroupRef}>
+          {model && layout ? (
+            <primitive
+              object={model}
+              position={layout.modelPosition.toArray()}
+              scale={layout.modelScale}
+            />
+          ) : null}
+        </group>
+      </group>
+    </>
+  )
+}
+
 export function MockupCanvas({
   labelImage,
   modelPath,
@@ -209,457 +495,251 @@ export function MockupCanvas({
   onResetView,
   exportRef,
 }: MockupCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const engineRef = useRef<Engine | null>(null)
-  const sceneRef = useRef<Scene | null>(null)
-  const cameraRef = useRef<ArcRotateCamera | null>(null)
-  const keyLightRef = useRef<DirectionalLight | null>(null)
-  const shadowGeneratorRef = useRef<ShadowGenerator | null>(null)
-  const shadowReceiverRef = useRef<Mesh | null>(null)
-  const rotationNodeRef = useRef<TransformNode | null>(null)
-  const zoomNodeRef = useRef<TransformNode | null>(null)
-  const fitNodeRef = useRef<TransformNode | null>(null)
-  const modelRootRef = useRef<TransformNode | null>(null)
-  const currentModelContainerRef = useRef<Awaited<ReturnType<typeof SceneLoader.LoadAssetContainerAsync>> | null>(null)
-  const loadRequestIdRef = useRef(0)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const glRef = useRef<THREE.WebGLRenderer | null>(null)
+  const sceneRef = useRef<THREE.Scene | null>(null)
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
+  const controlsRef = useRef<ThreeOrbitControls | null>(null)
+  const lightRef = useRef<THREE.DirectionalLight | null>(null)
+  const shadowReceiverRef = useRef<THREE.Mesh | null>(null)
   const defaultCameraStateRef = useRef<CameraDefaults>({
-    position: new Vector3(0, 1.25, 4.5),
-    target: new Vector3(0, 0.5, 0),
+    position: new THREE.Vector3(0, 1.25, 4.5),
+    target: new THREE.Vector3(0, 0.5, 0),
   })
-
-  // Animation & export refs
   const animationActiveRef = useRef<{ type: string; startTime: number } | null>(null)
-  const savedClearColorRef = useRef<Color4 | null>(null)
+  const currentClearSpecRef = useRef<ClearSpec>(toColor4(BACKGROUND_PRESETS.studio.color))
+  const overriddenClearSpecRef = useRef<ClearSpec | null>(null)
+  const savedClearSpecRef = useRef<ClearSpec | null>(null)
   const zoomRef = useRef(zoom)
   const rotationRef = useRef(rotation)
-
-  const [sceneReady, setSceneReady] = useState(false)
+  const [viewportSize, setViewportSize] = useState({ height: 1, width: 1 })
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
+  const [sceneReady, setSceneReady] = useState(false)
+  const [modelInstance, setModelInstance] = useState<THREE.Object3D | null>(null)
 
-  const disposeCurrentModel = useCallback(() => {
-    currentModelContainerRef.current?.dispose()
-    currentModelContainerRef.current = null
-    shadowGeneratorRef.current?.getShadowMap()?.renderList?.splice(0)
-    if (shadowReceiverRef.current) {
-      shadowReceiverRef.current.isVisible = false
-    }
+  const backgroundPreset = useMemo(
+    () =>
+      getBackgroundPreset(
+        selectedBackground,
+        customBackgroundColor,
+        customGradientStart,
+        customGradientEnd
+      ),
+    [customBackgroundColor, customGradientEnd, customGradientStart, selectedBackground]
+  )
 
-    modelRootRef.current?.dispose()
-    modelRootRef.current = null
-  }, [])
-
-  const fitCameraToModel = useCallback(() => {
-    const engine = engineRef.current
-    const camera = cameraRef.current
-    const keyLight = keyLightRef.current
-    const modelRoot = modelRootRef.current
-    const shadowReceiver = shadowReceiverRef.current
-    if (!engine || !camera || !modelRoot || !keyLight) return
-
-    modelRoot.computeWorldMatrix(true)
-
-    const { min, max } = modelRoot.getHierarchyBoundingVectors(true)
-    const size = max.subtract(min)
-    const maxDimension = Math.max(size.x, size.y, size.z) || 1
-    const baseScale = 2.4 / maxDimension
-    const center = min.add(max).scale(0.5)
-
-    modelRoot.position.set(-center.x * baseScale, -min.y * baseScale + MODEL_FLOOR_OFFSET, -center.z * baseScale)
-    modelRoot.scaling.setAll(baseScale)
-    modelRoot.computeWorldMatrix(true)
-
-    if (shadowReceiver) {
-      const footprintX = Math.max(0.85, size.x * baseScale)
-      const footprintZ = Math.max(0.85, size.z * baseScale)
-      const receiverExtent = Math.max(7.5, Math.max(footprintX, footprintZ) * 4.8)
-
-      shadowReceiver.position.set(0, SHADOW_Y, 0)
-      shadowReceiver.scaling.set(receiverExtent, 1, receiverExtent)
-      shadowReceiver.isVisible = true
-    }
-
-    const lightHeight = Math.max(4.6, size.y * baseScale * 3.2)
-    const lightDistance = Math.max(4.2, Math.max(size.x, size.z) * baseScale * 2.4)
-    keyLight.position = new Vector3(lightDistance, lightHeight, lightDistance)
-    keyLight.direction = keyLight.position.scale(-1).normalize()
-    keyLight.shadowFrustumSize = Math.max(6, Math.max(size.x, size.z, size.y) * baseScale * 4.8)
-    keyLight.autoUpdateExtends = false
-    keyLight.shadowMinZ = 0.1
-    keyLight.shadowMaxZ = Math.max(14, lightHeight * 3.6)
-
-    const modelHeight = Math.max(0.4, size.y * baseScale)
-    const modelRadius = Math.max(0.4, size.length() * 0.5 * baseScale)
-    const targetY = Math.max(0.2, modelHeight * 0.5)
-    const aspectRatio = engine.getRenderWidth() / Math.max(engine.getRenderHeight(), 1)
-    const fitHeightDistance = (modelRadius * 1.8) / Math.tan(camera.fov / 2)
-    const fitWidthDistance = fitHeightDistance / Math.max(aspectRatio, 0.1)
-    const distance = Math.max(fitHeightDistance, fitWidthDistance)
-    const azimuth = (28 * Math.PI) / 180
-    const cameraPosition = new Vector3(
-      Math.sin(azimuth) * distance * 0.98,
-      Math.max(modelHeight * 0.62, distance * 0.34),
-      Math.cos(azimuth) * distance * 0.98
-    )
-    const target = new Vector3(0, targetY, 0)
-
-    camera.lowerBetaLimit = 0.35
-    camera.upperBetaLimit = 1.45
-    camera.lowerRadiusLimit = modelRadius * 0.9
-    camera.upperRadiusLimit = modelRadius * 5.5
-    camera.minZ = Math.max(0.01, distance / 100)
-    camera.maxZ = distance * 100
-    camera.setTarget(target)
-    camera.setPosition(cameraPosition)
-
-    defaultCameraStateRef.current = {
-      position: cameraPosition.clone(),
-      target: target.clone(),
-    }
-  }, [])
-
-  const handleAnimationFrame = useCallback(() => {
-    const anim = animationActiveRef.current
-    if (!anim) return
-
-    const rotNode = rotationNodeRef.current
-    const zoomNode = zoomNodeRef.current
-    if (!rotNode || !zoomNode) return
-
-    const t = (performance.now() - anim.startTime) / 1000
-    const baseRotY = rotationRef.current * Math.PI / 180
-    const baseZoom = zoomRef.current
-
-    switch (anim.type) {
-      case "rotation":
-        rotNode.rotation.y = baseRotY + (t / 8) * Math.PI * 2
-        rotNode.rotation.x = 0
-        rotNode.position.y = 0
-        zoomNode.scaling.setAll(baseZoom)
-        break
-      case "multi-axis":
-        rotNode.rotation.y = baseRotY + (t / 10) * Math.PI * 2
-        rotNode.rotation.x = Math.sin(t * 1.1) * 0.22
-        rotNode.position.y = 0
-        zoomNode.scaling.setAll(baseZoom)
-        break
-      case "float":
-        rotNode.rotation.y = baseRotY + (t / 28) * Math.PI * 2
-        rotNode.rotation.x = 0
-        rotNode.position.y = Math.sin(t * 0.9) * 0.08
-        zoomNode.scaling.setAll(baseZoom)
-        break
-      case "heartbeat": {
-        const beat = Math.max(0, Math.sin(t * Math.PI * 1.4))
-        rotNode.rotation.y = baseRotY
-        rotNode.rotation.x = 0
-        rotNode.position.y = 0
-        zoomNode.scaling.setAll(baseZoom * (1 + beat * beat * 0.08))
-        break
-      }
-      case "zoom": {
-        const cycle = (t % 7) / 7
-        rotNode.rotation.y = baseRotY
-        rotNode.rotation.x = 0
-        rotNode.position.y = 0
-        zoomNode.scaling.setAll(baseZoom * (1 + Math.sin(cycle * Math.PI * 2) * 0.16))
-        break
-      }
-      case "drop": {
-        const d = 0.55
-        const ease = Math.min(t / d, 1)
-        const drop = 1 - Math.pow(1 - ease, 3)
-        const bounceT = t - d
-        const bounce = bounceT > 0 ? Math.sin(bounceT * 9) * Math.exp(-bounceT * 5) * 0.12 : 0
-        rotNode.position.y = -2.5 * (1 - drop) + bounce
-        rotNode.rotation.y = baseRotY
-        rotNode.rotation.x = 0
-        zoomNode.scaling.setAll(baseZoom)
-        break
-      }
-      default:
-        break
-    }
-  }, [])
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    const engine = new Engine(canvas, true, {
-      alpha: true,
-      antialias: true,
-      powerPreference: "high-performance",
-      premultipliedAlpha: false,
-      preserveDrawingBuffer: false,
-      stencil: true,
-    })
-    const scene = new Scene(engine)
-    const cappedDpr = Math.min(window.devicePixelRatio || 1, 1.25)
-    const initialBackgroundPreset = getBackgroundPreset(
-      selectedBackground,
-      customBackgroundColor,
-      customGradientStart,
-      customGradientEnd
-    )
+  const clearSpec = useMemo(() => {
     const hasGradientBackdrop =
       selectedBackground === "custom-gradient" && !!customGradientStart && !!customGradientEnd
 
-    engine.setHardwareScalingLevel(1 / cappedDpr)
-    scene.clearColor = backgroundImage || hasGradientBackdrop
-      ? toTransparentColor4(initialBackgroundPreset.color)
-      : toColor4(initialBackgroundPreset.color)
-
-    const camera = new ArcRotateCamera(
-      "mockup-camera",
-      0,
-      1.1,
-      4.5,
-      defaultCameraStateRef.current.target.clone(),
-      scene
-    )
-    camera.setPosition(defaultCameraStateRef.current.position.clone())
-    camera.fov = (42 * Math.PI) / 180
-    camera.lowerBetaLimit = 0.35
-    camera.upperBetaLimit = 1.45
-    camera.wheelDeltaPercentage = 0.02
-    camera.panningSensibility = 0
-    camera.useBouncingBehavior = false
-    camera.attachControl(canvas, true)
-
-    const ambientLight = new HemisphericLight("ambient-light", new Vector3(0, 1, 0), scene)
-    ambientLight.intensity = 1.02
-    ambientLight.groundColor = new Color3(0.94, 0.95, 0.97)
-    ambientLight.specular = new Color3(0.18, 0.18, 0.18)
-
-    const frontFillLight = new HemisphericLight("front-fill-light", new Vector3(0.35, 0.95, 0.45), scene)
-    frontFillLight.intensity = 0.16
-    frontFillLight.groundColor = new Color3(0.97, 0.97, 0.98)
-    frontFillLight.specular = new Color3(0.08, 0.08, 0.08)
-
-    const keyLight = new DirectionalLight("key-light", new Vector3(-1, -1.5, -1), scene)
-    keyLight.position = new Vector3(4, 6, 4)
-    keyLight.intensity = 1.95
-    keyLight.shadowOrthoScale = 0
-    keyLight.autoCalcShadowZBounds = false
-
-    const fillLight = new DirectionalLight("fill-light", new Vector3(0.75, -0.6, 0.5), scene)
-    fillLight.position = new Vector3(-3, 2, -2)
-    fillLight.intensity = 0.42
-
-    const shadowGenerator = new ShadowGenerator(2048, keyLight)
-    shadowGenerator.useBlurExponentialShadowMap = true
-    shadowGenerator.useKernelBlur = true
-    shadowGenerator.blurKernel = 88
-    shadowGenerator.bias = 0.0002
-    shadowGenerator.normalBias = 0.02
-    shadowGenerator.darkness = 0.18
-    shadowGenerator.transparencyShadow = true
-    shadowGenerator.transparencyShadow = true
-
-    const rotationNode = new TransformNode("model-rotation-root", scene)
-    const zoomNode = new TransformNode("model-zoom-root", scene)
-    const fitNode = new TransformNode("model-fit-root", scene)
-
-    rotationNode.parent = zoomNode
-    fitNode.parent = rotationNode
-
-    const shadowReceiver = createShadowReceiver(scene, keyLight)
-    shadowReceiver.parent = zoomNode
-
-    scene.registerBeforeRender(handleAnimationFrame)
-
-    engine.runRenderLoop(() => {
-      scene.render()
-    })
-
-    const handleResize = () => {
-      engine.resize()
-      fitCameraToModel()
-    }
-
-    window.addEventListener("resize", handleResize)
-
-    engineRef.current = engine
-    sceneRef.current = scene
-    cameraRef.current = camera
-    keyLightRef.current = keyLight
-    shadowGeneratorRef.current = shadowGenerator
-    shadowReceiverRef.current = shadowReceiver
-    rotationNodeRef.current = rotationNode
-    zoomNodeRef.current = zoomNode
-    fitNodeRef.current = fitNode
-
-    if (exportRef) {
-      exportRef.current = {
-        captureScene: (width, height, mimeType) =>
-          new Promise((resolve, reject) => {
-            const eng = engineRef.current
-            const cam = cameraRef.current
-            if (!eng || !cam) { reject(new Error("Not ready")); return }
-            Tools.CreateScreenshotUsingRenderTarget(
-              eng,
-              cam,
-              { width, height },
-              (data) => {
-                if (data) resolve(data)
-                else reject(new Error("Capture failed"))
-              },
-              mimeType
-            )
-          }),
-        getCanvas: () => canvasRef.current,
-        startAnimation: (type) => {
-          animationActiveRef.current = { type, startTime: performance.now() }
-        },
-        stopAnimation: () => {
-          animationActiveRef.current = null
-          const rotNode = rotationNodeRef.current
-          const zoomNode = zoomNodeRef.current
-          if (rotNode) {
-            rotNode.rotation.y = rotationRef.current * Math.PI / 180
-            rotNode.rotation.x = 0
-            rotNode.position.y = 0
-          }
-          if (zoomNode) zoomNode.scaling.setAll(zoomRef.current)
-        },
-        setOpaqueBackground: (hexColor) => {
-          const s = sceneRef.current
-          if (!s) return
-          savedClearColorRef.current = s.clearColor.clone()
-          s.clearColor = toColor4(hexColor)
-        },
-        restoreBackground: () => {
-          const s = sceneRef.current
-          if (!s || !savedClearColorRef.current) return
-          s.clearColor = savedClearColorRef.current.clone()
-          savedClearColorRef.current = null
-        },
-      }
-    }
-
-    setSceneReady(true)
-
-    return () => {
-      window.removeEventListener("resize", handleResize)
-      setSceneReady(false)
-      disposeCurrentModel()
-      camera.detachControl()
-      scene.unregisterBeforeRender(handleAnimationFrame)
-      scene.dispose()
-      engine.dispose()
-      if (exportRef) exportRef.current = null
-      engineRef.current = null
-      sceneRef.current = null
-      cameraRef.current = null
-      keyLightRef.current = null
-      shadowGeneratorRef.current = null
-      shadowReceiverRef.current = null
-      rotationNodeRef.current = null
-      zoomNodeRef.current = null
-      fitNodeRef.current = null
-    }
-  }, [disposeCurrentModel, fitCameraToModel, handleAnimationFrame])
-
-  useEffect(() => {
-    const scene = sceneRef.current
-    const fitNode = fitNodeRef.current
-    if (!scene || !fitNode || !sceneReady) return
-
-    const requestId = ++loadRequestIdRef.current
-    const { rootUrl, sceneFilename } = getAssetLocation(modelPath)
-
-    setLoadState("loading")
-    disposeCurrentModel()
-
-    void SceneLoader.LoadAssetContainerAsync(rootUrl, sceneFilename, scene)
-      .then((container) => {
-        if (loadRequestIdRef.current !== requestId) {
-          container.dispose()
-          return
-        }
-
-        container.addAllToScene()
-
-        const modelRoot = new TransformNode("loaded-model-root", scene)
-        modelRoot.parent = fitNode
-
-        container.rootNodes.forEach((node) => {
-          if (node === modelRoot) return
-          if (node instanceof TransformNode || node instanceof Mesh) {
-            node.parent = modelRoot
-          }
-        })
-
-        container.meshes.forEach((mesh) => {
-          mesh.receiveShadows = false
-          shadowGeneratorRef.current?.addShadowCaster(mesh, true)
-        })
-
-        currentModelContainerRef.current = container
-        modelRootRef.current = modelRoot
-        fitCameraToModel()
-        setLoadState("ready")
-      })
-      .catch((error) => {
-        if (loadRequestIdRef.current !== requestId) return
-
-        console.error("Unable to load Babylon model preview.", error)
-        setLoadState("error")
-      })
-  }, [disposeCurrentModel, fitCameraToModel, modelPath, sceneReady])
-
-  useEffect(() => {
-    const scene = sceneRef.current
-    if (!scene || !sceneReady) return
-
-    const preset = getBackgroundPreset(
-      selectedBackground,
-      customBackgroundColor,
-      customGradientStart,
-      customGradientEnd
-    )
-    const hasGradientBackdrop =
-      selectedBackground === "custom-gradient" && !!customGradientStart && !!customGradientEnd
-
-    scene.clearColor = backgroundImage
-      ? toTransparentColor4(preset.color)
-      : hasGradientBackdrop
-      ? toTransparentColor4(preset.color)
-      : toColor4(preset.color)
+    return backgroundImage || hasGradientBackdrop
+      ? toTransparentColor4(backgroundPreset.color)
+      : toColor4(backgroundPreset.color)
   }, [
     backgroundImage,
-    customBackgroundColor,
+    backgroundPreset.color,
     customGradientEnd,
     customGradientStart,
-    sceneReady,
     selectedBackground,
   ])
 
+  const layout = useMemo(() => {
+    if (!modelInstance) return null
+    const aspectRatio = viewportSize.width / Math.max(viewportSize.height, 1)
+    return computeSceneLayout(modelInstance, aspectRatio || 1)
+  }, [modelInstance, viewportSize.height, viewportSize.width])
+
+  const applyClearSpec = useCallback((spec: ClearSpec) => {
+    currentClearSpecRef.current = spec
+    if (glRef.current) {
+      applyRendererClearColor(glRef.current, spec)
+    }
+  }, [])
+
+  const disposeCurrentModel = useCallback(() => {
+    setModelInstance((current: THREE.Object3D | null) => {
+      if (!current) return null
+
+      current.traverse((child: THREE.Object3D) => {
+        if (!(child instanceof THREE.Mesh)) return
+        child.geometry?.dispose()
+
+        if (Array.isArray(child.material)) {
+          child.material.forEach((material: THREE.Material) => material.dispose())
+        } else {
+          child.material?.dispose()
+        }
+      })
+
+      return null
+    })
+  }, [])
+
   useEffect(() => {
-    const rotationNode = rotationNodeRef.current
-    if (!rotationNode || !sceneReady) return
+    const element = containerRef.current
+    if (!element) return
 
-    rotationNode.rotation.y = (rotation * Math.PI) / 180
-  }, [rotation, sceneReady])
+    const updateSize = () => {
+      const rect = element.getBoundingClientRect()
+      setViewportSize({
+        height: Math.max(1, Math.round(rect.height)),
+        width: Math.max(1, Math.round(rect.width)),
+      })
+    }
+
+    updateSize()
+
+    const observer = new ResizeObserver(updateSize)
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
-    const zoomNode = zoomNodeRef.current
-    if (!zoomNode || !sceneReady) return
+    applyClearSpec(overriddenClearSpecRef.current ?? clearSpec)
+  }, [applyClearSpec, clearSpec])
 
-    zoomNode.scaling.setAll(zoom)
-  }, [sceneReady, zoom])
+  useEffect(() => {
+    setLoadState("loading")
 
-  // Mirror props to refs for animation frame callback
-  useEffect(() => { zoomRef.current = zoom }, [zoom])
-  useEffect(() => { rotationRef.current = rotation }, [rotation])
+    let cancelled = false
+    const loader = new GLTFLoader()
+
+    void loader
+      .loadAsync(encodeURI(modelPath))
+      .then((gltf: { scene: THREE.Group; scenes: THREE.Group[] }) => {
+        if (cancelled) return
+
+        const source = gltf.scene || gltf.scenes[0]
+        const instance = cloneSkeleton(source)
+        cloneMeshMaterials(instance)
+        applyMaterialOverrides(instance, productColor, selectedMaterial)
+        setModelInstance(instance)
+        setLoadState("ready")
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        console.error("Unable to load Three.js model preview.", error)
+        setLoadState("error")
+      })
+
+    return () => {
+      cancelled = true
+      disposeCurrentModel()
+    }
+  }, [disposeCurrentModel, modelPath, productColor, selectedMaterial])
+
+  useEffect(() => {
+    if (!modelInstance) return
+    applyMaterialOverrides(modelInstance, productColor, selectedMaterial)
+  }, [modelInstance, productColor, selectedMaterial])
+
+  useEffect(() => {
+    if (!layout || !cameraRef.current) return
+
+    const camera = cameraRef.current
+    camera.position.copy(layout.cameraPosition)
+    camera.near = Math.max(0.01, layout.cameraPosition.length() / 100)
+    camera.far = layout.cameraPosition.length() * 100
+    camera.fov = CAMERA_FOV
+    camera.aspect = viewportSize.width / Math.max(viewportSize.height, 1)
+    camera.updateProjectionMatrix()
+
+    defaultCameraStateRef.current = {
+      position: layout.cameraPosition.clone(),
+      target: layout.cameraTarget.clone(),
+    }
+
+    const controls = controlsRef.current
+    if (controls) {
+      controls.target.copy(layout.cameraTarget)
+      controls.minDistance = layout.cameraMinDistance
+      controls.maxDistance = layout.cameraMaxDistance
+      controls.update()
+    }
+  }, [layout, viewportSize.height, viewportSize.width])
+
+  useEffect(() => {
+    zoomRef.current = zoom
+  }, [zoom])
+
+  useEffect(() => {
+    rotationRef.current = rotation
+  }, [rotation])
+
+  useEffect(() => {
+    if (!exportRef) return
+
+    exportRef.current = {
+      captureScene: async (width, height, mimeType) => {
+        const renderer = glRef.current
+        const scene = sceneRef.current
+        const camera = cameraRef.current
+        if (!renderer || !scene || !camera) throw new Error("Not ready")
+
+        const originalSize = renderer.getSize(new THREE.Vector2())
+        const originalPixelRatio = renderer.getPixelRatio()
+        const originalAspect = camera.aspect
+
+        renderer.setPixelRatio(1)
+        renderer.setSize(width, height, false)
+        camera.aspect = width / Math.max(height, 1)
+        camera.updateProjectionMatrix()
+        controlsRef.current?.update()
+        renderer.render(scene, camera)
+
+        const quality = mimeType === "image/jpeg" ? 0.95 : undefined
+        const data = renderer.domElement.toDataURL(mimeType, quality)
+
+        renderer.setPixelRatio(originalPixelRatio)
+        renderer.setSize(originalSize.x, originalSize.y, false)
+        camera.aspect = originalAspect
+        camera.updateProjectionMatrix()
+        controlsRef.current?.update()
+        renderer.render(scene, camera)
+
+        return data
+      },
+      getCanvas: () => glRef.current?.domElement ?? null,
+      restoreBackground: () => {
+        const saved = savedClearSpecRef.current
+        overriddenClearSpecRef.current = null
+        savedClearSpecRef.current = null
+        applyClearSpec(saved ?? clearSpec)
+      },
+      setOpaqueBackground: (hexColor) => {
+        if (!savedClearSpecRef.current) {
+          savedClearSpecRef.current = currentClearSpecRef.current
+        }
+        const nextSpec = toColor4(hexColor)
+        overriddenClearSpecRef.current = nextSpec
+        applyClearSpec(nextSpec)
+      },
+      startAnimation: (type) => {
+        animationActiveRef.current = { type, startTime: performance.now() }
+      },
+      stopAnimation: () => {
+        animationActiveRef.current = null
+      },
+    }
+
+    return () => {
+      exportRef.current = null
+    }
+  }, [applyClearSpec, clearSpec, exportRef])
+
+  useEffect(() => () => disposeCurrentModel(), [disposeCurrentModel])
 
   const handleResetCamera = useCallback(() => {
     const camera = cameraRef.current
-    if (!camera) return
+    const controls = controlsRef.current
+    if (!camera || !controls) return
 
     const defaults = defaultCameraStateRef.current
-    camera.setTarget(defaults.target.clone())
-    camera.setPosition(defaults.position.clone())
+    camera.position.copy(defaults.position)
+    controls.target.copy(defaults.target)
+    camera.updateProjectionMatrix()
+    controls.update()
   }, [])
 
   const gradientBackdrop =
@@ -670,7 +750,7 @@ export function MockupCanvas({
       : null
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-background">
+    <div className="relative h-full w-full overflow-hidden bg-background" ref={containerRef}>
       {backgroundImage ? (
         <div
           className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
@@ -685,7 +765,40 @@ export function MockupCanvas({
           style={{ background: gradientBackdrop }}
         />
       ) : null}
-      <canvas ref={canvasRef} className="relative z-10 h-full w-full touch-none bg-transparent" />
+
+      <Canvas
+        camera={{ fov: CAMERA_FOV, near: 0.01, far: 500, position: [0, 1.25, 4.5] }}
+        className="relative z-10 h-full w-full touch-none bg-transparent"
+        dpr={[1, 1.25]}
+        gl={{
+          alpha: true,
+          antialias: true,
+          powerPreference: "high-performance",
+          preserveDrawingBuffer: true,
+        }}
+        onCreated={({ camera, gl, scene }) => {
+          cameraRef.current = camera as THREE.PerspectiveCamera
+          glRef.current = gl
+          sceneRef.current = scene
+          gl.outputColorSpace = THREE.SRGBColorSpace
+          gl.shadowMap.enabled = true
+          gl.shadowMap.type = THREE.PCFSoftShadowMap
+          applyRendererClearColor(gl, currentClearSpecRef.current)
+          setSceneReady(true)
+        }}
+        shadows
+      >
+        <SceneContents
+          animationActiveRef={animationActiveRef}
+          controlsRef={controlsRef}
+          layout={layout}
+          lightRef={lightRef}
+          model={modelInstance}
+          rotationRef={rotationRef}
+          shadowReceiverRef={shadowReceiverRef}
+          zoomRef={zoomRef}
+        />
+      </Canvas>
 
       {loadState !== "ready" && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/45 backdrop-blur-sm">
@@ -703,45 +816,45 @@ export function MockupCanvas({
 
       <Card className="absolute bottom-4 left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-xl border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/88 sm:bottom-auto sm:left-auto sm:right-4 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-2 sm:p-2">
         <Button
-          variant="ghost"
-          size="icon"
           className="rounded-lg shadow-none"
           onClick={() => onRotationChange(rotation - 15)}
+          size="icon"
+          variant="ghost"
         >
           <RotateCcw className="h-4 w-4" />
         </Button>
         <Button
-          variant="ghost"
-          size="icon"
           className="rounded-lg shadow-none"
           onClick={() => onRotationChange(rotation + 15)}
+          size="icon"
+          variant="ghost"
         >
           <RotateCw className="h-4 w-4" />
         </Button>
         <Button
-          variant="ghost"
-          size="icon"
           className="rounded-lg shadow-none"
           onClick={() => onZoomChange(Math.min(2, zoom + 0.1))}
+          size="icon"
+          variant="ghost"
         >
           <ZoomIn className="h-4 w-4" />
         </Button>
         <Button
-          variant="ghost"
-          size="icon"
           className="rounded-lg shadow-none"
           onClick={() => onZoomChange(Math.max(0.5, zoom - 0.1))}
+          size="icon"
+          variant="ghost"
         >
           <ZoomOut className="h-4 w-4" />
         </Button>
         <Button
-          variant="ghost"
-          size="icon"
           className="rounded-lg shadow-none"
           onClick={() => {
             onResetView()
             handleResetCamera()
           }}
+          size="icon"
+          variant="ghost"
         >
           <Maximize2 className="h-4 w-4" />
         </Button>

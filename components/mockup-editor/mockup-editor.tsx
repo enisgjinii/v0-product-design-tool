@@ -352,16 +352,29 @@ export function MockupEditor() {
               setIsPanelOpen(true)
             }}
           />
-          <div className="relative flex items-start gap-1">
-            {isPanelOpen && renderPanel()}
-            <button
-              type="button"
-              onClick={() => setIsPanelOpen((v) => !v)}
-              className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-500 shadow-sm backdrop-blur transition hover:bg-white hover:text-slate-700"
-              aria-label={isPanelOpen ? "Collapse panel" : "Expand panel"}
-            >
-              {isPanelOpen ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
-            </button>
+          <div className="relative">
+            {isPanelOpen ? (
+              <>
+                {renderPanel()}
+                <button
+                  type="button"
+                  onClick={() => setIsPanelOpen(false)}
+                  className="absolute right-2 top-2 z-30 flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-700"
+                  aria-label="Collapse panel"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsPanelOpen(true)}
+                className="mt-2 flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-700"
+                aria-label="Expand panel"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            )}
           </div>
         </div>
       </div>
