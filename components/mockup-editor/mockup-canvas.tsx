@@ -1,8 +1,8 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ElementRef } from "react"
 import { Canvas, useThree } from "@react-three/fiber"
-import { OrbitControls } from "@react-three/drei"
+import { ContactShadows, Environment, OrbitControls } from "@react-three/drei"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import * as THREE from "three"
 import {
@@ -26,9 +26,14 @@ type ProductModelProps = {
   modelPath: string
   rotationY: number
   zoom: number
+  onModelFit: (fit: {
+    targetY: number
+    minDistance: number
+    maxDistance: number
+  }) => void
 }
 
-function ProductModel({ modelPath, rotationY, zoom }: ProductModelProps) {
+function ProductModel({ modelPath, rotationY, zoom, onModelFit }: ProductModelProps) {
   const [scene, setScene] = useState<THREE.Group | null>(null)
   const [modelRadius, setModelRadius] = useState(1)
   const [modelHeight, setModelHeight] = useState(1)
@@ -59,12 +64,29 @@ function ProductModel({ modelPath, rotationY, zoom }: ProductModelProps) {
         // Keep model centered in X/Z while ensuring it sits on top of the ground plane (y = 0).
         clonedScene.position.set(-scaledCenter.x, -minY, -scaledCenter.z)
 
+        clonedScene.traverse((node) => {
+          if (node instanceof THREE.Mesh) {
+            node.castShadow = true
+            node.receiveShadow = true
+          }
+        })
+
         const normalizedBox = new THREE.Box3().setFromObject(clonedScene)
         const normalizedSizeVec = normalizedBox.getSize(new THREE.Vector3())
         const normalizedSphere = normalizedBox.getBoundingSphere(new THREE.Sphere())
 
-        setModelHeight(Math.max(0.4, normalizedSizeVec.y))
-        setModelRadius(Math.max(0.4, normalizedSphere.radius))
+        const nextModelHeight = Math.max(0.4, normalizedSizeVec.y)
+        const nextModelRadius = Math.max(0.4, normalizedSphere.radius)
+
+        setModelHeight(nextModelHeight)
+        setModelRadius(nextModelRadius)
+
+        const targetY = Math.max(0.2, nextModelHeight * 0.5)
+        onModelFit({
+          targetY,
+          minDistance: nextModelRadius * 0.9,
+          maxDistance: nextModelRadius * 5.5,
+        })
 
         setScene(clonedScene)
       },
@@ -78,7 +100,7 @@ function ProductModel({ modelPath, rotationY, zoom }: ProductModelProps) {
     return () => {
       mounted = false
     }
-  }, [modelPath])
+  }, [modelPath, onModelFit])
 
   useEffect(() => {
     if (!scene) return
@@ -89,10 +111,10 @@ function ProductModel({ modelPath, rotationY, zoom }: ProductModelProps) {
     const fitWidthDistance = fitHeightDistance / camera.aspect
     const distance = Math.max(fitHeightDistance, fitWidthDistance)
 
-    camera.position.set(0, modelHeight * 0.55, distance)
+    camera.position.set(0, modelHeight * 0.62, distance * 1.05)
     camera.near = Math.max(0.01, distance / 100)
     camera.far = distance * 100
-    camera.lookAt(0, modelHeight * 0.4, 0)
+    camera.lookAt(0, modelHeight * 0.5, 0)
     camera.updateProjectionMatrix()
   }, [scene, camera, modelRadius, modelHeight])
 
@@ -113,34 +135,81 @@ function ProductModel({ modelPath, rotationY, zoom }: ProductModelProps) {
 export function MockupCanvas({ labelImage, modelPath }: MockupCanvasProps) {
   const [rotation, setRotation] = useState(0)
   const [zoom, setZoom] = useState(1)
+  const [targetY, setTargetY] = useState(0.5)
+  const [minDistance, setMinDistance] = useState(0.8)
+  const [maxDistance, setMaxDistance] = useState(6)
+  const controlsRef = useRef<ElementRef<typeof OrbitControls> | null>(null)
+
+  const handleModelFit = useCallback((fit: {
+    targetY: number
+    minDistance: number
+    maxDistance: number
+  }) => {
+    setTargetY(fit.targetY)
+    setMinDistance(fit.minDistance)
+    setMaxDistance(fit.maxDistance)
+  }, [])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls) return
+    controls.target.set(0, targetY, 0)
+    controls.update()
+  }, [targetY])
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       <Canvas
+        shadows
+        dpr={[1, 2]}
+        gl={{ antialias: true }}
         camera={{ position: [0, 1.25, 4.5], fov: 42 }}
         className="h-full w-full"
       >
         <color attach="background" args={["#f6f7fb"]} />
-        <ambientLight intensity={0.75} />
-        <directionalLight intensity={1.1} position={[3, 4, 2]} />
-        <directionalLight intensity={0.4} position={[-4, 2, -3]} />
+        <ambientLight intensity={0.45} />
+        <hemisphereLight args={["#ffffff", "#d1d5db", 0.55]} />
+        <directionalLight
+          castShadow
+          intensity={1.2}
+          position={[4.5, 8, 4.5]}
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+        />
+        <directionalLight intensity={0.3} position={[-5, 3, -2]} />
+        <Environment preset="studio" />
 
         <gridHelper args={[24, 24, "#d9dde5", "#e8ebf1"]} position={[0, -0.001, 0]} />
+        <ContactShadows
+          position={[0, 0.001, 0]}
+          opacity={0.35}
+          scale={10}
+          blur={2.2}
+          far={2.5}
+        />
 
         <Suspense fallback={null}>
           <ProductModel
             modelPath={modelPath}
             rotationY={rotation}
             zoom={zoom}
+            onModelFit={handleModelFit}
           />
         </Suspense>
 
         <OrbitControls
+          ref={controlsRef}
           makeDefault
           enableRotate
-          enablePan
+          enablePan={false}
           enableZoom
-          target={[0, 0, 0]}
+          target={[0, targetY, 0]}
+          minPolarAngle={0.35}
+          maxPolarAngle={1.45}
+          minDistance={minDistance}
+          maxDistance={maxDistance}
+          dampingFactor={0.08}
+          enableDamping
         />
       </Canvas>
 
