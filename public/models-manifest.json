@@ -1,0 +1,2074 @@
+{
+  "models": [
+    {
+      "id": "13-dram-13-dram-aqua-blue",
+      "name": "13 DRAM AQUA BLUE",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM AQUA BLUE.glb"
+    },
+    {
+      "id": "13-dram-13-dram-black",
+      "name": "13 DRAM BLACK",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM BLACK.glb"
+    },
+    {
+      "id": "13-dram-13-dram-blue",
+      "name": "13 DRAM BLUE",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM BLUE.glb"
+    },
+    {
+      "id": "13-dram-13-dram-clear",
+      "name": "13 DRAM CLEAR",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM CLEAR.glb"
+    },
+    {
+      "id": "13-dram-13-dram-gray",
+      "name": "13 DRAM GRAY",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM GRAY.glb"
+    },
+    {
+      "id": "13-dram-13-dram-green",
+      "name": "13 DRAM GREEN",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM GREEN.glb"
+    },
+    {
+      "id": "13-dram-13-dram-push-turn-reverse-cap-bottles-amber",
+      "name": "13 DRAM PUSH & TURN REVERSE CAP BOTTLES - AMBER ",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM PUSH & TURN REVERSE CAP BOTTLES - AMBER .glb"
+    },
+    {
+      "id": "13-dram-13-dram-push-turn-reverse-cap-bottles-white",
+      "name": "13 DRAM PUSH & TURN REVERSE CAP BOTTLES - WHITE",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM PUSH & TURN REVERSE CAP BOTTLES - WHITE.glb"
+    },
+    {
+      "id": "13-dram-13-dram-red",
+      "name": "13 DRAM RED",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM RED.glb"
+    },
+    {
+      "id": "19-dram-19-dram-aqua-blue",
+      "name": "19 DRAM AQUA BLUE",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM AQUA BLUE.glb"
+    },
+    {
+      "id": "19-dram-19-dram-black",
+      "name": "19 DRAM BLACK",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM BLACK.glb"
+    },
+    {
+      "id": "19-dram-19-dram-blue",
+      "name": "19 DRAM BLUE",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM BLUE.glb"
+    },
+    {
+      "id": "19-dram-19-dram-clear",
+      "name": "19 DRAM CLEAR",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM CLEAR.glb"
+    },
+    {
+      "id": "19-dram-19-dram-golden",
+      "name": "19 DRAM GOLDEN",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM GOLDEN.glb"
+    },
+    {
+      "id": "19-dram-19-dram-gray",
+      "name": "19 DRAM GRAY",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM GRAY.glb"
+    },
+    {
+      "id": "19-dram-19-dram-green",
+      "name": "19 DRAM GREEN",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM GREEN.glb"
+    },
+    {
+      "id": "19-dram-19-dram-purple",
+      "name": "19 DRAM PURPLE",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM PURPLE.glb"
+    },
+    {
+      "id": "19-dram-19-dram-smoke",
+      "name": "19 DRAM SMOKE",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM SMOKE.glb"
+    },
+    {
+      "id": "19-dram-19-dram-white",
+      "name": "19 DRAM WHITE",
+      "category": "19 Dram",
+      "path": "/models/19-dram/19 DRAM WHITE.glb"
+    },
+    {
+      "id": "30-dram-30-dram-aqua-blue",
+      "name": "30 DRAM AQUA BLUE",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM AQUA BLUE.glb"
+    },
+    {
+      "id": "30-dram-30-dram-black",
+      "name": "30 DRAM BLACK",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM BLACK.glb"
+    },
+    {
+      "id": "30-dram-30-dram-blue",
+      "name": "30 DRAM BLUE",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM BLUE.glb"
+    },
+    {
+      "id": "30-dram-30-dram-clear",
+      "name": "30 DRAM CLEAR",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM CLEAR.glb"
+    },
+    {
+      "id": "30-dram-30-dram-golden",
+      "name": "30 DRAM GOLDEN",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM GOLDEN.glb"
+    },
+    {
+      "id": "30-dram-30-dram-gray",
+      "name": "30 DRAM GRAY",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM GRAY.glb"
+    },
+    {
+      "id": "30-dram-30-dram-green",
+      "name": "30 DRAM GREEN",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM GREEN.glb"
+    },
+    {
+      "id": "30-dram-30-dram-push-turn-reverse-cap-bottles-amber",
+      "name": "30 DRAM PUSH & TURN REVERSE CAP BOTTLES - AMBER",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM PUSH & TURN REVERSE CAP BOTTLES - AMBER.glb"
+    },
+    {
+      "id": "30-dram-30-dram-push-turn-reverse-cap-bottles-black",
+      "name": "30 DRAM PUSH & TURN REVERSE CAP BOTTLES - BLACK ",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM PUSH & TURN REVERSE CAP BOTTLES - BLACK .glb"
+    },
+    {
+      "id": "30-dram-30-dram-push-turn-reverse-cap-bottles-white",
+      "name": "30 DRAM PUSH & TURN REVERSE CAP BOTTLES - WHITE ",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM PUSH & TURN REVERSE CAP BOTTLES - WHITE .glb"
+    },
+    {
+      "id": "30-dram-30-dram-red",
+      "name": "30 DRAM RED",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM RED.glb"
+    },
+    {
+      "id": "30-dram-30-dram-white",
+      "name": "30 DRAM WHITE",
+      "category": "30 Dram",
+      "path": "/models/30-dram/30 DRAM WHITE.glb"
+    },
+    {
+      "id": "6-dram-6-dram-black",
+      "name": "6 DRAM BLACK",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM BLACK.glb"
+    },
+    {
+      "id": "6-dram-6-dram-clear",
+      "name": "6 DRAM CLEAR",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM CLEAR.glb"
+    },
+    {
+      "id": "6-dram-6-dram-golden",
+      "name": "6 DRAM GOLDEN",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM GOLDEN.glb"
+    },
+    {
+      "id": "6-dram-6-dram-gray",
+      "name": "6 DRAM GRAY",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM GRAY.glb"
+    },
+    {
+      "id": "6-dram-6-dram-green",
+      "name": "6 DRAM GREEN",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM GREEN.glb"
+    },
+    {
+      "id": "6-dram-6-dram-pink",
+      "name": "6 DRAM PINK",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM PINK.glb"
+    },
+    {
+      "id": "6-dram-6-dram-purple",
+      "name": "6 DRAM PURPLE",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM PURPLE.glb"
+    },
+    {
+      "id": "6-dram-6-dram-white",
+      "name": "6 DRAM WHITE",
+      "category": "6 Dram",
+      "path": "/models/6-dram/6 DRAM WHITE.glb"
+    },
+    {
+      "id": "60-dram-60-dram-blue",
+      "name": "60 DRAM  BLUE",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM  BLUE.glb"
+    },
+    {
+      "id": "60-dram-60-dram-gray",
+      "name": "60 DRAM  GRAY",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM  GRAY.glb"
+    },
+    {
+      "id": "60-dram-60-dram-green",
+      "name": "60 DRAM  GREEN",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM  GREEN.glb"
+    },
+    {
+      "id": "60-dram-60-dram-white",
+      "name": "60 DRAM  WHITE",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM  WHITE.glb"
+    },
+    {
+      "id": "60-dram-60-dram-aqua-blue",
+      "name": "60 DRAM AQUA BLUE",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM AQUA BLUE.glb"
+    },
+    {
+      "id": "60-dram-60-dram-black",
+      "name": "60 DRAM BLACK",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM BLACK.glb"
+    },
+    {
+      "id": "60-dram-60-dram-clear",
+      "name": "60 DRAM CLEAR",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM CLEAR.glb"
+    },
+    {
+      "id": "60-dram-60-dram-golden",
+      "name": "60 DRAM GOLDEN",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM GOLDEN.glb"
+    },
+    {
+      "id": "60-dram-60-dram-push-turn-reverse-cap-bottles-amber",
+      "name": "60 DRAM PUSH & TURN REVERSE CAP BOTTLES - AMBER ",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM PUSH & TURN REVERSE CAP BOTTLES - AMBER .glb"
+    },
+    {
+      "id": "60-dram-60-dram-push-turn-reverse-cap-bottles-black",
+      "name": "60 DRAM PUSH & TURN REVERSE CAP BOTTLES - BLACK ",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM PUSH & TURN REVERSE CAP BOTTLES - BLACK .glb"
+    },
+    {
+      "id": "60-dram-60-dram-push-turn-reverse-cap-bottles-white",
+      "name": "60 DRAM PUSH & TURN REVERSE CAP BOTTLES - WHITE ",
+      "category": "60 Dram",
+      "path": "/models/60-dram/60 DRAM PUSH & TURN REVERSE CAP BOTTLES - WHITE .glb"
+    },
+    {
+      "id": "90-dram-90-dram-aqua-blue",
+      "name": "90 DRAM AQUA BLUE",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM AQUA BLUE.glb"
+    },
+    {
+      "id": "90-dram-90-dram-black",
+      "name": "90 DRAM BLACK",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM BLACK.glb"
+    },
+    {
+      "id": "90-dram-90-dram-blue",
+      "name": "90 DRAM BLUE",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM BLUE.glb"
+    },
+    {
+      "id": "90-dram-90-dram-clear",
+      "name": "90 DRAM CLEAR",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM CLEAR.glb"
+    },
+    {
+      "id": "90-dram-90-dram-golden",
+      "name": "90 DRAM GOLDEN",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM GOLDEN.glb"
+    },
+    {
+      "id": "90-dram-90-dram-gray",
+      "name": "90 DRAM GRAY",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM GRAY.glb"
+    },
+    {
+      "id": "90-dram-90-dram-green",
+      "name": "90 DRAM GREEN",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM GREEN.glb"
+    },
+    {
+      "id": "90-dram-90-dram-white",
+      "name": "90 DRAM WHITE",
+      "category": "90 Dram",
+      "path": "/models/90-dram/90 DRAM WHITE.glb"
+    },
+    {
+      "id": "acrylic-boxes-rectangle-acrylic-storage-box-3-9-16-x-2-9-16-x-1-1-8-175",
+      "name": "RECTANGLE ACRYLIC STORAGE BOX - 3 9_16 x 2 9_16 x 1 1_8 - (175)",
+      "category": "Acrylic Boxes",
+      "path": "/models/acrylic-boxes/RECTANGLE ACRYLIC STORAGE BOX - 3 9_16 x 2 9_16 x 1 1_8 - (175).glb"
+    },
+    {
+      "id": "acrylic-boxes-rectangle-acrylic-storage-box-4-5-8-x-3-1-2-x-1-1-4-84",
+      "name": "RECTANGLE ACRYLIC STORAGE BOX - 4 5⁄8 x 3 1⁄2 x 1 1⁄4 - (84)",
+      "category": "Acrylic Boxes",
+      "path": "/models/acrylic-boxes/RECTANGLE ACRYLIC STORAGE BOX - 4 5⁄8 x 3 1⁄2 x 1 1⁄4 - (84).glb"
+    },
+    {
+      "id": "acrylic-boxes-rectangle-acrylic-storage-box-6-x-4-x-2-75",
+      "name": "RECTANGLE ACRYLIC STORAGE BOX - 6 x 4 x 2 - (75)",
+      "category": "Acrylic Boxes",
+      "path": "/models/acrylic-boxes/RECTANGLE ACRYLIC STORAGE BOX - 6 x 4 x 2 - (75).glb"
+    },
+    {
+      "id": "acrylic-boxes-rectangle-acrylic-storage-box-7-x-5-x-1-3-4-42",
+      "name": "RECTANGLE ACRYLIC STORAGE BOX - 7 x 5 x 1 3-4 - (42)",
+      "category": "Acrylic Boxes",
+      "path": "/models/acrylic-boxes/RECTANGLE ACRYLIC STORAGE BOX - 7 x 5 x 1 3-4 - (42).glb"
+    },
+    {
+      "id": "acrylic-boxes-square-acrylic-storage-box-3-3-4-x-3-3-4-x-3-3-4-25",
+      "name": "SQUARE ACRYLIC STORAGE BOX - 3 3⁄4 x 3 3⁄4 x 3 3⁄4 - (25)",
+      "category": "Acrylic Boxes",
+      "path": "/models/acrylic-boxes/SQUARE ACRYLIC STORAGE BOX - 3 3⁄4 x 3 3⁄4 x 3 3⁄4 - (25).glb"
+    },
+    {
+      "id": "aviator-base-bottles-1l-aviator-cr-base-bottle-clear-with-black",
+      "name": "1L AVIATOR CR BASE BOTTLE CLEAR WITH BLACK",
+      "category": "Aviator Base Bottles",
+      "path": "/models/aviator base bottles/1L AVIATOR CR BASE BOTTLE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-base-bottles-1l-aviator-cr-base-bottle-clear-with-white",
+      "name": "1L AVIATOR CR BASE BOTTLE CLEAR WITH WHITE",
+      "category": "Aviator Base Bottles",
+      "path": "/models/aviator base bottles/1L AVIATOR CR BASE BOTTLE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-base-bottles-250ml-aviator-cr-base-bottle-clear-with-black",
+      "name": "250ML AVIATOR CR BASE BOTTLE CLEAR WITH BLACK",
+      "category": "Aviator Base Bottles",
+      "path": "/models/aviator base bottles/250ML AVIATOR CR BASE BOTTLE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-base-bottles-250ml-aviator-cr-base-bottle-clear-with-white",
+      "name": "250ML AVIATOR CR BASE BOTTLE CLEAR WITH WHITE",
+      "category": "Aviator Base Bottles",
+      "path": "/models/aviator base bottles/250ML AVIATOR CR BASE BOTTLE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-base-bottles-500ml-aviator-cr-base-bottle-clear-with-black",
+      "name": "500ML AVIATOR CR BASE BOTTLE CLEAR WITH BLACK",
+      "category": "Aviator Base Bottles",
+      "path": "/models/aviator base bottles/500ML AVIATOR CR BASE BOTTLE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-base-bottles-500ml-aviator-cr-base-bottle-clear-with-white",
+      "name": "500ML AVIATOR CR BASE BOTTLE CLEAR WITH WHITE",
+      "category": "Aviator Base Bottles",
+      "path": "/models/aviator base bottles/500ML AVIATOR CR BASE BOTTLE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-bottle-100ml-aviator-cr-bottle-black-with-black",
+      "name": "100ML AVIATOR CR BOTTLE BLACK WITH BLACK",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/100ML AVIATOR CR BOTTLE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-bottle-100ml-aviator-cr-bottle-clear-with-black",
+      "name": "100ML AVIATOR CR BOTTLE CLEAR WITH BLACK",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/100ML AVIATOR CR BOTTLE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-bottle-100ml-aviator-cr-bottle-clear-with-white",
+      "name": "100ML AVIATOR CR BOTTLE CLEAR WITH WHITE",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/100ML AVIATOR CR BOTTLE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-bottle-100ml-aviator-cr-bottle-white-with-white",
+      "name": "100ML AVIATOR CR BOTTLE WHITE WITH WHITE",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/100ML AVIATOR CR BOTTLE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-bottle-10ml-aviator-cr-bottle-black-with-black",
+      "name": "10ML AVIATOR CR BOTTLE BLACK WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/10ML AVIATOR CR BOTTLE BLACK WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-10ml-aviator-cr-bottle-clear-with-black",
+      "name": "10ML AVIATOR CR BOTTLE CLEAR WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/10ML AVIATOR CR BOTTLE CLEAR WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-10ml-aviator-cr-bottle-clear-with-white",
+      "name": "10ML AVIATOR CR BOTTLE CLEAR WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/10ML AVIATOR CR BOTTLE CLEAR WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-10ml-aviator-cr-bottle-white-with-white",
+      "name": "10ML AVIATOR CR BOTTLE WHITE WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/10ML AVIATOR CR BOTTLE WHITE WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-120ml-aviator-cr-bottle-black-with-black",
+      "name": "120ML AVIATOR CR BOTTLE BLACK WITH BLACK",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/120ML AVIATOR CR BOTTLE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-bottle-120ml-aviator-cr-bottle-clear-with-black",
+      "name": "120ML AVIATOR CR BOTTLE CLEAR WITH BLACK",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/120ML AVIATOR CR BOTTLE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-bottle-120ml-aviator-cr-bottle-clear-with-white",
+      "name": "120ML AVIATOR CR BOTTLE CLEAR WITH WHITE",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/120ML AVIATOR CR BOTTLE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-bottle-120ml-aviator-cr-bottle-white-with-white",
+      "name": "120ML AVIATOR CR BOTTLE WHITE WITH WHITE",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/120ML AVIATOR CR BOTTLE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-bottle-16-5ml-aviator-cr-bottle-black-with-white",
+      "name": "16.5ML AVIATOR CR BOTTLE BLACK WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/16.5ML AVIATOR CR BOTTLE BLACK WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-16-5ml-aviator-cr-bottle-clear-with-black",
+      "name": "16.5ML AVIATOR CR BOTTLE CLEAR WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/16.5ML AVIATOR CR BOTTLE CLEAR WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-16-5ml-aviator-cr-bottle-white-with-white",
+      "name": "16.5ML AVIATOR CR BOTTLE WHITE WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/16.5ML AVIATOR CR BOTTLE WHITE WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-20ml-aviator-cr-bottle-black-with-black",
+      "name": "20ML AVIATOR CR BOTTLE BLACK WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/20ML AVIATOR CR BOTTLE BLACK WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-20ml-aviator-cr-bottle-clear-with-black",
+      "name": "20ML AVIATOR CR BOTTLE CLEAR WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/20ML AVIATOR CR BOTTLE CLEAR WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-20ml-aviator-cr-bottle-clear-with-white",
+      "name": "20ML AVIATOR CR BOTTLE CLEAR WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/20ML AVIATOR CR BOTTLE CLEAR WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-20ml-aviator-cr-bottle-white-with-white",
+      "name": "20ML AVIATOR CR BOTTLE WHITE WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/20ML AVIATOR CR BOTTLE WHITE WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-30ml-aviator-cr-bottle-black-with-black",
+      "name": "30ML AVIATOR CR BOTTLE BLACK WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/30ML AVIATOR CR BOTTLE BLACK WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-30ml-aviator-cr-bottle-clear-with-black",
+      "name": "30ML AVIATOR CR BOTTLE CLEAR WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/30ML AVIATOR CR BOTTLE CLEAR WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-30ml-aviator-cr-bottle-white-with-white",
+      "name": "30ML AVIATOR CR BOTTLE WHITE WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/30ML AVIATOR CR BOTTLE WHITE WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-30ml-stubby-aviator-cr-bottle-black-with-black",
+      "name": "30ML STUBBY AVIATOR CR BOTTLE BLACK WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/30ML STUBBY AVIATOR CR BOTTLE BLACK WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-30ml-stubby-aviator-cr-bottle-clear-with-black",
+      "name": "30ML STUBBY AVIATOR CR BOTTLE CLEAR WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/30ML STUBBY AVIATOR CR BOTTLE CLEAR WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-30ml-stubby-aviator-cr-bottle-clear-with-white",
+      "name": "30ML STUBBY AVIATOR CR BOTTLE CLEAR WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/30ML STUBBY AVIATOR CR BOTTLE CLEAR WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-30ml-stubby-aviator-cr-bottle-white-with-white",
+      "name": "30ML STUBBY AVIATOR CR BOTTLE WHITE WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/30ML STUBBY AVIATOR CR BOTTLE WHITE WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-50ml-aviator-cr-bottle-black-with-black",
+      "name": "50ML AVIATOR CR BOTTLE BLACK WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/50ML AVIATOR CR BOTTLE BLACK WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-50ml-aviator-cr-bottle-clear-with-black",
+      "name": "50ML AVIATOR CR BOTTLE CLEAR WITH BLACK ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/50ML AVIATOR CR BOTTLE CLEAR WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-bottle-50ml-aviator-cr-bottle-clear-with-white",
+      "name": "50ML AVIATOR CR BOTTLE CLEAR WITH WHITE ",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/50ML AVIATOR CR BOTTLE CLEAR WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-bottle-50ml-aviator-cr-bottle-white-with-white",
+      "name": "50ML AVIATOR CR BOTTLE WHITE WITH WHITE",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/50ML AVIATOR CR BOTTLE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-bottle-60ml-aviator-cr-bottle-black-with-black",
+      "name": "60ML AVIATOR CR BOTTLE BLACK WITH BLACK",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/60ML AVIATOR CR BOTTLE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-bottle-60ml-aviator-cr-bottle-clear-with-black",
+      "name": "60ML AVIATOR CR BOTTLE CLEAR WITH BLACK",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/60ML AVIATOR CR BOTTLE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-bottle-60ml-aviator-cr-bottle-clear-with-white",
+      "name": "60ML AVIATOR CR BOTTLE CLEAR WITH WHITE",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/60ML AVIATOR CR BOTTLE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-bottle-60ml-aviator-cr-bottle-white-with-white",
+      "name": "60ML AVIATOR CR BOTTLE WHITE WITH WHITE",
+      "category": "Aviator Bottle",
+      "path": "/models/aviator bottle/60ML AVIATOR CR BOTTLE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-cartridge-containers-65mm-aviator-cr-cartridge-container-black-with-black",
+      "name": "65MM AVIATOR CR CARTRIDGE CONTAINER BLACK WITH BLACK ",
+      "category": "Aviator Cartridge Containers",
+      "path": "/models/aviator cartridge containers/65MM AVIATOR CR CARTRIDGE CONTAINER BLACK WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-cartridge-containers-65mm-aviator-cr-cartridge-container-bubble-black-with-black",
+      "name": "65MM AVIATOR CR CARTRIDGE CONTAINER BUBBLE BLACK WITH BLACK",
+      "category": "Aviator Cartridge Containers",
+      "path": "/models/aviator cartridge containers/65MM AVIATOR CR CARTRIDGE CONTAINER BUBBLE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-cartridge-containers-65mm-aviator-cr-cartridge-container-bubble-clear-with-white",
+      "name": "65MM AVIATOR CR CARTRIDGE CONTAINER BUBBLE CLEAR WITH WHITE",
+      "category": "Aviator Cartridge Containers",
+      "path": "/models/aviator cartridge containers/65MM AVIATOR CR CARTRIDGE CONTAINER BUBBLE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-cartridge-containers-65mm-aviator-cr-cartridge-container-bubble-white-with-white",
+      "name": "65MM AVIATOR CR CARTRIDGE CONTAINER BUBBLE WHITE WITH WHITE",
+      "category": "Aviator Cartridge Containers",
+      "path": "/models/aviator cartridge containers/65MM AVIATOR CR CARTRIDGE CONTAINER BUBBLE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-cartridge-containers-65mm-aviator-cr-cartridge-container-clear-with-black",
+      "name": "65MM AVIATOR CR CARTRIDGE CONTAINER CLEAR WITH BLACK ",
+      "category": "Aviator Cartridge Containers",
+      "path": "/models/aviator cartridge containers/65MM AVIATOR CR CARTRIDGE CONTAINER CLEAR WITH BLACK .glb"
+    },
+    {
+      "id": "aviator-cartridge-containers-65mm-aviator-cr-cartridge-container-clear-with-white",
+      "name": "65MM AVIATOR CR CARTRIDGE CONTAINER CLEAR WITH WHITE",
+      "category": "Aviator Cartridge Containers",
+      "path": "/models/aviator cartridge containers/65MM AVIATOR CR CARTRIDGE CONTAINER CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-cartridge-containers-65mm-aviator-cr-cartridge-container-white-with-white",
+      "name": "65MM AVIATOR CR CARTRIDGE CONTAINER WHITE WITH WHITE ",
+      "category": "Aviator Cartridge Containers",
+      "path": "/models/aviator cartridge containers/65MM AVIATOR CR CARTRIDGE CONTAINER WHITE WITH WHITE .glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-1oz-black-with-black-lid",
+      "name": "SKU_ CGAC1-1OZ black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-1OZ black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-1oz-clear-black-with-black-lid",
+      "name": "SKU_ CGAC1-1OZ clear black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-1OZ clear black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-1oz-clear-gold-with-black-lid",
+      "name": "SKU_ CGAC1-1OZ clear gold with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-1OZ clear gold with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-1oz-clear-with-black-lid",
+      "name": "SKU_ CGAC1-1OZ clear with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-1OZ clear with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-1oz-clear-with-white-lid",
+      "name": "SKU_ CGAC1-1OZ clear with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-1OZ clear with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-1oz-white-with-white-lid",
+      "name": "SKU_ CGAC1-1OZ white with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-1OZ white with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-2oz-black-with-black-lid",
+      "name": "SKU_ CGAC1-2OZ black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-2OZ black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-2oz-clear-black-with-black-lid",
+      "name": "SKU_ CGAC1-2OZ clear black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-2OZ clear black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-2oz-clear-goldwith-black-lid",
+      "name": "SKU_ CGAC1-2OZ clear goldwith black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-2OZ clear goldwith black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-2oz-clear-with-black-lid",
+      "name": "SKU_ CGAC1-2OZ clear with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-2OZ clear with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-2oz-clear-with-white-lid",
+      "name": "SKU_ CGAC1-2OZ clear with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-2OZ clear with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-2oz-white-with-white-lid",
+      "name": "SKU_ CGAC1-2OZ white with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-2OZ white with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-3oz-black-with-black-lid",
+      "name": "SKU_ CGAC1-3OZ black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-3OZ black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-3oz-clear-black-with-black-lid",
+      "name": "SKU_ CGAC1-3OZ clear black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-3OZ clear black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-3oz-clear-gold-with-black-lid",
+      "name": "SKU_ CGAC1-3OZ clear gold with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-3OZ clear gold with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-3oz-clear-with-black-lid",
+      "name": "SKU_ CGAC1-3OZ clear with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-3OZ clear with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-3oz-clear-with-white-lid",
+      "name": "SKU_ CGAC1-3OZ clear with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-3OZ clear with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-3oz-white-with-white-lid",
+      "name": "SKU_ CGAC1-3OZ white with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-3OZ white with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-4oz-black-with-black-lid",
+      "name": "SKU_ CGAC1-4OZ black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-4OZ black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-4oz-clear-black-with-black-lid",
+      "name": "SKU_ CGAC1-4OZ clear black with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-4OZ clear black with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-4oz-clear-gold-with-black-lid",
+      "name": "SKU_ CGAC1-4OZ clear gold with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-4OZ clear gold with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-4oz-clear-with-black-lid",
+      "name": "SKU_ CGAC1-4OZ clear with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-4OZ clear with black lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-4oz-clear-with-white-lid",
+      "name": "SKU_ CGAC1-4OZ clear with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-4OZ clear with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-4oz-white-with-white-lid",
+      "name": "SKU_ CGAC1-4OZ white with white lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-4OZ white with white lid.glb"
+    },
+    {
+      "id": "aviator-container-sku-cgac1-5oz-clear-gold-with-black-lid",
+      "name": "SKU_ CGAC1-5OZ clear gold with black lid",
+      "category": "Aviator Container",
+      "path": "/models/aviator container/SKU_ CGAC1-5OZ clear gold with black lid.glb"
+    },
+    {
+      "id": "aviator-shot-bottles-30ml-stubby-aviator-cr-shot-bottle-black-with-black",
+      "name": "30ML STUBBY AVIATOR CR SHOT BOTTLE black with black",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/30ML STUBBY AVIATOR CR SHOT BOTTLE black with black.glb"
+    },
+    {
+      "id": "aviator-shot-bottles-30ml-stubby-aviator-cr-shot-bottle-clear-with-black",
+      "name": "30ML STUBBY AVIATOR CR SHOT BOTTLE clear with black",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/30ML STUBBY AVIATOR CR SHOT BOTTLE clear with black.glb"
+    },
+    {
+      "id": "aviator-shot-bottles-30ml-stubby-aviator-cr-shot-bottle-clear-with-white",
+      "name": "30ML STUBBY AVIATOR CR SHOT BOTTLE clear with white",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/30ML STUBBY AVIATOR CR SHOT BOTTLE clear with white.glb"
+    },
+    {
+      "id": "aviator-shot-bottles-30ml-stubby-aviator-cr-shot-bottle-white-with-white",
+      "name": "30ML STUBBY AVIATOR CR SHOT BOTTLE white with white ",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/30ML STUBBY AVIATOR CR SHOT BOTTLE white with white .glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60ml-stubby-aviator-cr-shot-bottle-black-with-black",
+      "name": "60ML STUBBY AVIATOR CR SHOT BOTTLE black with black ",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60ML STUBBY AVIATOR CR SHOT BOTTLE black with black .glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60ml-stubby-aviator-cr-shot-bottle-clear-with-black",
+      "name": "60ML STUBBY AVIATOR CR SHOT BOTTLE clear with black ",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60ML STUBBY AVIATOR CR SHOT BOTTLE clear with black .glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60ml-stubby-aviator-cr-shot-bottle-clear-with-white",
+      "name": "60ML STUBBY AVIATOR CR SHOT BOTTLE clear with white ",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60ML STUBBY AVIATOR CR SHOT BOTTLE clear with white .glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60ml-stubby-aviator-cr-shot-bottle-white-with-white",
+      "name": "60ML STUBBY AVIATOR CR SHOT BOTTLE white with white ",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60ML STUBBY AVIATOR CR SHOT BOTTLE white with white .glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60mlm-stubby-aviator-cr-shot-bottle-black-with-black",
+      "name": "60MLM STUBBY AVIATOR CR SHOT BOTTLE black with black",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60MLM STUBBY AVIATOR CR SHOT BOTTLE black with black.glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60mlm-stubby-aviator-cr-shot-bottle-clear-with-black",
+      "name": "60MLM STUBBY AVIATOR CR SHOT BOTTLE clear with black",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60MLM STUBBY AVIATOR CR SHOT BOTTLE clear with black.glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60mlm-stubby-aviator-cr-shot-bottle-clear-with-white",
+      "name": "60MLM STUBBY AVIATOR CR SHOT BOTTLE clear with white",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60MLM STUBBY AVIATOR CR SHOT BOTTLE clear with white.glb"
+    },
+    {
+      "id": "aviator-shot-bottles-60mlm-stubby-aviator-cr-shot-bottle-white-with-white",
+      "name": "60MLM STUBBY AVIATOR CR SHOT BOTTLE white with white",
+      "category": "Aviator Shot Bottles",
+      "path": "/models/aviator shot bottles/60MLM STUBBY AVIATOR CR SHOT BOTTLE white with white.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-cr-tube-black-with-black",
+      "name": "100MM AVIATOR CR TUBE BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR CR TUBE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-cr-tube-clear-with-white",
+      "name": "100MM AVIATOR CR TUBE CLEAR WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR CR TUBE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-cr-tube-white-with-white",
+      "name": "100MM AVIATOR CR TUBE WHITE WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR CR TUBE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-tube-black-with-black",
+      "name": "100MM AVIATOR TUBE BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR TUBE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-tube-clear-black-with-black",
+      "name": "100MM AVIATOR TUBE CLEAR BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR TUBE CLEAR BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-tube-clear-gold-with-black",
+      "name": "100MM AVIATOR TUBE CLEAR GOLD WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR TUBE CLEAR GOLD WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-tube-clear-with-black",
+      "name": "100MM AVIATOR TUBE CLEAR WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR TUBE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-tube-clear-with-white",
+      "name": "100MM AVIATOR TUBE CLEAR WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR TUBE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-100mm-aviator-tube-white-with-white",
+      "name": "100MM AVIATOR TUBE WHITE WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/100MM AVIATOR TUBE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-113mm-aviator-tube-black-with-black",
+      "name": "113MM AVIATOR TUBE BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/113MM AVIATOR TUBE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-113mm-aviator-tube-clear-with-black",
+      "name": "113MM AVIATOR TUBE CLEAR WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/113MM AVIATOR TUBE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-113mm-aviator-tube-clear-with-white",
+      "name": "113MM AVIATOR TUBE CLEAR WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/113MM AVIATOR TUBE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-113mm-aviator-tube-white-with-white",
+      "name": "113MM AVIATOR TUBE WHITE WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/113MM AVIATOR TUBE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-115mm-aviator-cr-tube-black-with-black",
+      "name": "115MM AVIATOR CR TUBE BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/115MM AVIATOR CR TUBE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-115mm-aviator-cr-tube-clear-with-black",
+      "name": "115MM AVIATOR CR TUBE CLEAR WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/115MM AVIATOR CR TUBE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-115mm-aviator-cr-tube-clear-with-white",
+      "name": "115MM AVIATOR CR TUBE CLEAR WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/115MM AVIATOR CR TUBE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-115mm-aviator-cr-tube-white-with-white",
+      "name": "115MM AVIATOR CR TUBE WHITE WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/115MM AVIATOR CR TUBE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-120mm-aviator-tube-black-with-black",
+      "name": "120MM AVIATOR TUBE BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/120MM AVIATOR TUBE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-120mm-aviator-tube-clear-black-with-black",
+      "name": "120MM AVIATOR TUBE CLEAR BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/120MM AVIATOR TUBE CLEAR BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-120mm-aviator-tube-clear-gold-with-black",
+      "name": "120MM AVIATOR TUBE CLEAR GOLD WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/120MM AVIATOR TUBE CLEAR GOLD WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-120mm-aviator-tube-clear-with-black",
+      "name": "120MM AVIATOR TUBE CLEAR WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/120MM AVIATOR TUBE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-120mm-aviator-tube-clear-with-white",
+      "name": "120MM AVIATOR TUBE CLEAR WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/120MM AVIATOR TUBE CLEAR WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-120mm-aviator-tube-white-with-white",
+      "name": "120MM AVIATOR TUBE WHITE WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/120MM AVIATOR TUBE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-tubes-65mm-aviator-tube-black-with-black",
+      "name": "65MM AVIATOR TUBE BLACK WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/65MM AVIATOR TUBE BLACK WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-65mm-aviator-tube-clear-with-black",
+      "name": "65MM AVIATOR TUBE CLEAR WITH BLACK",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/65MM AVIATOR TUBE CLEAR WITH BLACK.glb"
+    },
+    {
+      "id": "aviator-tubes-65mm-aviator-tube-white-with-white",
+      "name": "65MM AVIATOR TUBE WHITE WITH WHITE",
+      "category": "Aviator Tubes",
+      "path": "/models/aviator tubes/65MM AVIATOR TUBE WHITE WITH WHITE.glb"
+    },
+    {
+      "id": "aviator-xl-container-10oz-550cc-aviator-cr-xl-container-black-with-black",
+      "name": "10OZ (550CC) AVIATOR CR XL CONTAINER black with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/10OZ (550CC) AVIATOR CR XL CONTAINER black with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-10oz-550cc-aviator-cr-xl-container-clear-with-black",
+      "name": "10OZ (550CC) AVIATOR CR XL CONTAINER clear with black ",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/10OZ (550CC) AVIATOR CR XL CONTAINER clear with black .glb"
+    },
+    {
+      "id": "aviator-xl-container-10oz-550cc-aviator-cr-xl-container-clear-with-white",
+      "name": "10OZ (550CC) AVIATOR CR XL CONTAINER clear with white",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/10OZ (550CC) AVIATOR CR XL CONTAINER clear with white.glb"
+    },
+    {
+      "id": "aviator-xl-container-10oz-550cc-aviator-cr-xl-container-white-with-white",
+      "name": "10OZ (550CC) AVIATOR CR XL CONTAINER white with white",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/10OZ (550CC) AVIATOR CR XL CONTAINER white with white.glb"
+    },
+    {
+      "id": "aviator-xl-container-18-5oz-550cc-aviator-cr-xl-container-black-with-black",
+      "name": "18.5OZ (550CC) AVIATOR CR XL CONTAINER black with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/18.5OZ (550CC) AVIATOR CR XL CONTAINER black with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-18-5oz-550cc-aviator-cr-xl-container-clear-black-with-black",
+      "name": "18.5OZ (550CC) AVIATOR CR XL CONTAINER clear black with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/18.5OZ (550CC) AVIATOR CR XL CONTAINER clear black with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-18-5oz-550cc-aviator-cr-xl-container-clear-gold-with-black",
+      "name": "18.5OZ (550CC) AVIATOR CR XL CONTAINER clear gold with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/18.5OZ (550CC) AVIATOR CR XL CONTAINER clear gold with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-18-5oz-550cc-aviator-cr-xl-container-clear-with-black",
+      "name": "18.5OZ (550CC) AVIATOR CR XL CONTAINER clear with black ",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/18.5OZ (550CC) AVIATOR CR XL CONTAINER clear with black .glb"
+    },
+    {
+      "id": "aviator-xl-container-18-5oz-550cc-aviator-cr-xl-container-clear-with-white",
+      "name": "18.5OZ (550CC) AVIATOR CR XL CONTAINER clear with white ",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/18.5OZ (550CC) AVIATOR CR XL CONTAINER clear with white .glb"
+    },
+    {
+      "id": "aviator-xl-container-18-5oz-550cc-aviator-cr-xl-container-white-with-white",
+      "name": "18.5OZ (550CC) AVIATOR CR XL CONTAINER white with white ",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/18.5OZ (550CC) AVIATOR CR XL CONTAINER white with white .glb"
+    },
+    {
+      "id": "aviator-xl-container-21-5oz-550cc-aviator-cr-xl-container-black-with-black",
+      "name": "21.5OZ (550CC) AVIATOR CR XL CONTAINER black with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/21.5OZ (550CC) AVIATOR CR XL CONTAINER black with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-21-5oz-550cc-aviator-cr-xl-container-clear-with-black",
+      "name": "21.5OZ (550CC) AVIATOR CR XL CONTAINER clear with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/21.5OZ (550CC) AVIATOR CR XL CONTAINER clear with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-21-5oz-550cc-aviator-cr-xl-container-clear-with-white",
+      "name": "21.5OZ (550CC) AVIATOR CR XL CONTAINER clear with white",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/21.5OZ (550CC) AVIATOR CR XL CONTAINER clear with white.glb"
+    },
+    {
+      "id": "aviator-xl-container-21-5oz-550cc-aviator-cr-xl-container-white-with-white",
+      "name": "21.5OZ (550CC) AVIATOR CR XL CONTAINER white with white",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/21.5OZ (550CC) AVIATOR CR XL CONTAINER white with white.glb"
+    },
+    {
+      "id": "aviator-xl-container-7-5oz-550cc-aviator-cr-xl-container-black-with-black",
+      "name": "7.5OZ (550CC) AVIATOR CR XL CONTAINER black with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/7.5OZ (550CC) AVIATOR CR XL CONTAINER black with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-7-5oz-550cc-aviator-cr-xl-container-clear-black-with-black",
+      "name": "7.5OZ (550CC) AVIATOR CR XL CONTAINER clear black with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/7.5OZ (550CC) AVIATOR CR XL CONTAINER clear black with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-7-5oz-550cc-aviator-cr-xl-container-clear-gold-with-black",
+      "name": "7.5OZ (550CC) AVIATOR CR XL CONTAINER clear gold with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/7.5OZ (550CC) AVIATOR CR XL CONTAINER clear gold with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-7-5oz-550cc-aviator-cr-xl-container-clear-with-black",
+      "name": "7.5OZ (550CC) AVIATOR CR XL CONTAINER clear with black",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/7.5OZ (550CC) AVIATOR CR XL CONTAINER clear with black.glb"
+    },
+    {
+      "id": "aviator-xl-container-7-5oz-550cc-aviator-cr-xl-container-clear-with-white",
+      "name": "7.5OZ (550CC) AVIATOR CR XL CONTAINER clear with white",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/7.5OZ (550CC) AVIATOR CR XL CONTAINER clear with white.glb"
+    },
+    {
+      "id": "aviator-xl-container-7-5oz-550cc-aviator-cr-xl-container-white-with-white",
+      "name": "7.5OZ (550CC) AVIATOR CR XL CONTAINER white with white",
+      "category": "Aviator Xl Container",
+      "path": "/models/aviator xl container/7.5OZ (550CC) AVIATOR CR XL CONTAINER white with white.glb"
+    },
+    {
+      "id": "blunt-tubes-king-size-blunt-lighter-poptop-tube-black",
+      "name": "KING SIZE BLUNT & LIGHTER POPTOP TUBE BLACK",
+      "category": "Blunt Tubes",
+      "path": "/models/blunt-tubes/KING SIZE BLUNT & LIGHTER POPTOP TUBE BLACK.glb"
+    },
+    {
+      "id": "blunt-tubes-king-size-blunt-lighter-poptop-tube-clear",
+      "name": "KING SIZE BLUNT & LIGHTER POPTOP TUBE CLEAR",
+      "category": "Blunt Tubes",
+      "path": "/models/blunt-tubes/KING SIZE BLUNT & LIGHTER POPTOP TUBE CLEAR.glb"
+    },
+    {
+      "id": "blunt-tubes-king-size-blunt-lighter-poptop-tube-white",
+      "name": "KING SIZE BLUNT & LIGHTER POPTOP TUBE WHITE",
+      "category": "Blunt Tubes",
+      "path": "/models/blunt-tubes/KING SIZE BLUNT & LIGHTER POPTOP TUBE WHITE.glb"
+    },
+    {
+      "id": "dome-jars-2oz-dome-jars-black-with-black-cap",
+      "name": "2oz Dome Jars - Black With Black Cap",
+      "category": "Dome Jars",
+      "path": "/models/dome-jars/2oz Dome Jars - Black With Black Cap.glb"
+    },
+    {
+      "id": "dome-jars-2oz-dome-jars-white-with-white-cap",
+      "name": "2oz Dome Jars - white With white Cap",
+      "category": "Dome Jars",
+      "path": "/models/dome-jars/2oz Dome Jars - white With white Cap.glb"
+    },
+    {
+      "id": "dome-jars-4oz-dome-jars-black-with-black-cap",
+      "name": "4oz Dome Jars - black With black Cap",
+      "category": "Dome Jars",
+      "path": "/models/dome-jars/4oz Dome Jars - black With black Cap.glb"
+    },
+    {
+      "id": "dome-jars-4oz-dome-jars-white-with-white-cap",
+      "name": "4oz Dome Jars - white With white Cap",
+      "category": "Dome Jars",
+      "path": "/models/dome-jars/4oz Dome Jars - white With white Cap.glb"
+    },
+    {
+      "id": "dome-jars-8oz-dome-jars-black-with-black-cap",
+      "name": "8oz Dome Jars - black With black Cap",
+      "category": "Dome Jars",
+      "path": "/models/dome-jars/8oz Dome Jars - black With black Cap.glb"
+    },
+    {
+      "id": "dome-jars-8oz-dome-jars-white-with-white-cap",
+      "name": "8oz Dome Jars - white With white Cap",
+      "category": "Dome Jars",
+      "path": "/models/dome-jars/8oz Dome Jars - white With white Cap.glb"
+    },
+    {
+      "id": "dram-13-dram-golden",
+      "name": "13 DRAM GOLDEN",
+      "category": "Dram",
+      "path": "/models/dram/13 DRAM GOLDEN.glb"
+    },
+    {
+      "id": "dram-13-dram-white",
+      "name": "13 DRAM WHITE",
+      "category": "Dram",
+      "path": "/models/dram/13 DRAM WHITE.glb"
+    },
+    {
+      "id": "grinders-grinder-with-4oz-storage-jar-mattalic-golden",
+      "name": "GRINDER WITH 4OZ STORAGE JAR - MATTALIC GOLDEN ",
+      "category": "Grinders",
+      "path": "/models/grinders/GRINDER WITH 4OZ STORAGE JAR - MATTALIC GOLDEN .glb"
+    },
+    {
+      "id": "grinders-grinder-with-4oz-storage-jar-mattalic-silver",
+      "name": "GRINDER WITH 4OZ STORAGE JAR - MATTALIC SILVER ",
+      "category": "Grinders",
+      "path": "/models/grinders/GRINDER WITH 4OZ STORAGE JAR - MATTALIC SILVER .glb"
+    },
+    {
+      "id": "grinders-grinder-with-4oz-storage-jar-matte-black",
+      "name": "GRINDER WITH 4OZ STORAGE JAR - MATTE BLACK",
+      "category": "Grinders",
+      "path": "/models/grinders/GRINDER WITH 4OZ STORAGE JAR - MATTE BLACK.glb"
+    },
+    {
+      "id": "grinders-grinder-with-4oz-storage-jar-matte-purple",
+      "name": "GRINDER WITH 4OZ STORAGE JAR - MATTE PURPLE",
+      "category": "Grinders",
+      "path": "/models/grinders/GRINDER WITH 4OZ STORAGE JAR - MATTE PURPLE.glb"
+    },
+    {
+      "id": "grinders-grinder-with-4oz-storage-jar-matte-white",
+      "name": "GRINDER WITH 4OZ STORAGE JAR - MATTE WHITE",
+      "category": "Grinders",
+      "path": "/models/grinders/GRINDER WITH 4OZ STORAGE JAR - MATTE WHITE.glb"
+    },
+    {
+      "id": "mylar-bags-16-grams-black-mylar-bags-fresh-lock-pouch-1-2-oz-smell-proof-bag",
+      "name": "16 Grams Black Mylar Bags Fresh-Lock Pouch - 1-2 oz - Smell Proof Bag",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/16 Grams Black Mylar Bags Fresh-Lock Pouch - 1-2 oz - Smell Proof Bag.glb"
+    },
+    {
+      "id": "mylar-bags-16-grams-white-mylar-bags-fresh-lock-pouch-1-2-oz-smell-proof-bag",
+      "name": "16 Grams White Mylar Bags Fresh-Lock Pouch - 1-2 oz - Smell Proof Bag",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/16 Grams White Mylar Bags Fresh-Lock Pouch - 1-2 oz - Smell Proof Bag.glb"
+    },
+    {
+      "id": "mylar-bags-28-grams-black-mylar-bags-fresh-lock-pouch-1-oz-smell-proof-bag",
+      "name": "28 Grams Black Mylar Bags Fresh-Lock Pouch – 1 oz – Smell Proof Bag",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/28 Grams Black Mylar Bags Fresh-Lock Pouch – 1 oz – Smell Proof Bag.glb"
+    },
+    {
+      "id": "mylar-bags-28-grams-white-mylar-bags-fresh-lock-pouch-1-oz-smell-proof-bag",
+      "name": "28 Grams White Mylar Bags Fresh-Lock Pouch – 1 oz – Smell Proof Bag",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/28 Grams White Mylar Bags Fresh-Lock Pouch – 1 oz – Smell Proof Bag.glb"
+    },
+    {
+      "id": "mylar-bags-7-grams-black-mylar-bags-fresh-lock-pouch-14-oz-smell-proof-bag",
+      "name": "7 Grams Black Mylar Bags Fresh-Lock Pouch - 14 oz - Smell Proof Bag",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/7 Grams Black Mylar Bags Fresh-Lock Pouch - 14 oz - Smell Proof Bag.glb"
+    },
+    {
+      "id": "mylar-bags-7-grams-white-mylar-bags-fresh-lock-pouch-14-oz-smell-proof-bag",
+      "name": "7 Grams White Mylar Bags Fresh-Lock Pouch - 14 oz - Smell Proof Bag",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/7 Grams White Mylar Bags Fresh-Lock Pouch - 14 oz - Smell Proof Bag.glb"
+    },
+    {
+      "id": "mylar-bags-black-mylar-bags-1-gram-fresh-lock-pouch",
+      "name": "Black Mylar Bags – 1 Gram Fresh-Lock Pouch",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/Black Mylar Bags – 1 Gram Fresh-Lock Pouch.glb"
+    },
+    {
+      "id": "mylar-bags-black-mylar-bags-3-5-gram-fresh-lock-pouch",
+      "name": "black Mylar Bags – 3.5 Gram Fresh-Lock Pouch",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/black Mylar Bags – 3.5 Gram Fresh-Lock Pouch.glb"
+    },
+    {
+      "id": "mylar-bags-white-mylar-bags-1-gram-fresh-lock-pouch",
+      "name": "White Mylar Bags – 1 Gram Fresh-Lock Pouch",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/White Mylar Bags – 1 Gram Fresh-Lock Pouch.glb"
+    },
+    {
+      "id": "mylar-bags-white-mylar-bags-3-5-gram-fresh-lock-pouch",
+      "name": "White Mylar Bags – 3.5 Gram Fresh-Lock Pouch",
+      "category": "Mylar Bags",
+      "path": "/models/mylar-bags/White Mylar Bags – 3.5 Gram Fresh-Lock Pouch.glb"
+    },
+    {
+      "id": "pet-jars-1-gallon-clear-pet-round-wide-mouth-plastic-jar-clear-with-white-lid",
+      "name": "1 GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID",
+      "category": "Pet Jars",
+      "path": "/models/pet-jars/1 GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID.glb"
+    },
+    {
+      "id": "pet-jars-1-2-gallon-clear-pet-round-wide-mouth-plastic-jar-clear-with-white-lid",
+      "name": "1_2 GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID",
+      "category": "Pet Jars",
+      "path": "/models/pet-jars/1_2 GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID.glb"
+    },
+    {
+      "id": "pet-jars-16oz-gallon-clear-pet-round-wide-mouth-plastic-jar-clear-with-white-lid",
+      "name": "16OZ GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID",
+      "category": "Pet Jars",
+      "path": "/models/pet-jars/16OZ GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID.glb"
+    },
+    {
+      "id": "pet-jars-32-oz-gallon-clear-pet-round-wide-mouth-plastic-jar-clear-with-white-lid",
+      "name": "32 OZ GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID",
+      "category": "Pet Jars",
+      "path": "/models/pet-jars/32 OZ GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID.glb"
+    },
+    {
+      "id": "pet-jars-8-oz-gallon-clear-pet-round-wide-mouth-plastic-jar-clear-with-white-lid",
+      "name": "8 OZ GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID",
+      "category": "Pet Jars",
+      "path": "/models/pet-jars/8 OZ GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID.glb"
+    },
+    {
+      "id": "pop-top-tubes-30mm-wide-mouth-116-mm-cr-black",
+      "name": "30mm WIDE MOUTH 116 mm CR - BLACK",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/30mm WIDE MOUTH 116 mm CR - BLACK.glb"
+    },
+    {
+      "id": "pop-top-tubes-30mm-wide-mouth-116-mm-cr-clear",
+      "name": "30mm WIDE MOUTH 116 mm CR - CLEAR",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/30mm WIDE MOUTH 116 mm CR - CLEAR.glb"
+    },
+    {
+      "id": "pop-top-tubes-30mm-wide-mouth-116-mm-cr-white",
+      "name": "30mm WIDE MOUTH 116 mm CR - WHITE ",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/30mm WIDE MOUTH 116 mm CR - WHITE .glb"
+    },
+    {
+      "id": "pop-top-tubes-pop-top-tube-116mm-clear",
+      "name": "POP-TOP TUBE 116MM CLEAR ",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/POP-TOP TUBE 116MM CLEAR .glb"
+    },
+    {
+      "id": "pop-top-tubes-pop-top-tube-116mm-white",
+      "name": "POP-TOP TUBE 116MM WHITE",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/POP-TOP TUBE 116MM WHITE.glb"
+    },
+    {
+      "id": "pop-top-tubes-pre-roll-pop-top-tube-78mm-black",
+      "name": "PRE-ROLL POP-TOP TUBE 78MM - BLACK",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/PRE-ROLL POP-TOP TUBE 78MM - BLACK.glb"
+    },
+    {
+      "id": "pop-top-tubes-pre-roll-pop-top-tube-78mm-clear",
+      "name": "PRE-ROLL POP-TOP TUBE 78MM - CLEAR",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/PRE-ROLL POP-TOP TUBE 78MM - CLEAR.glb"
+    },
+    {
+      "id": "pop-top-tubes-pre-roll-pop-top-tube-78mm-white",
+      "name": "PRE-ROLL POP-TOP TUBE 78MM - WHITE",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/PRE-ROLL POP-TOP TUBE 78MM - WHITE.glb"
+    },
+    {
+      "id": "pop-top-tubes-top-tube-98mm-clear",
+      "name": "TOP TUBE 98MM-CLEAR",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/TOP TUBE 98MM-CLEAR.glb"
+    },
+    {
+      "id": "pop-top-tubes-top-tube-98mm-white",
+      "name": "TOP TUBE 98MM-WHITE",
+      "category": "Pop Top Tubes",
+      "path": "/models/pop-top tubes/TOP TUBE 98MM-WHITE.glb"
+    },
+    {
+      "id": "pouch-container-40g-chubby-gorilla-dual-compartment-pouch-container-black-with-black",
+      "name": "40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER black with black ",
+      "category": "Pouch Container",
+      "path": "/models/pouch container/40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER black with black .glb"
+    },
+    {
+      "id": "pouch-container-40g-chubby-gorilla-dual-compartment-pouch-container-clear-with-black",
+      "name": "40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER clear with black ",
+      "category": "Pouch Container",
+      "path": "/models/pouch container/40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER clear with black .glb"
+    },
+    {
+      "id": "pouch-container-40g-chubby-gorilla-dual-compartment-pouch-container-clear-with-white",
+      "name": "40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER clear with white ",
+      "category": "Pouch Container",
+      "path": "/models/pouch container/40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER clear with white .glb"
+    },
+    {
+      "id": "pouch-container-40g-chubby-gorilla-dual-compartment-pouch-container-white-with-white",
+      "name": "40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER white with white ",
+      "category": "Pouch Container",
+      "path": "/models/pouch container/40G CHUBBY GORILLA® DUAL COMPARTMENT POUCH CONTAINER white with white .glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-120-mm-black-with-black-lid",
+      "name": "PRE-ROLL PET JAR-120 MM BLACK WITH BLACK LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-120 MM BLACK WITH BLACK LID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-120-mm-clear-with-black-lid",
+      "name": "PRE-ROLL PET JAR-120 MM CLEAR WITH BLACK LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-120 MM CLEAR WITH BLACK LID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-120-mm-clear-with-whitelid",
+      "name": "PRE-ROLL PET JAR-120 MM CLEAR WITH WHITELID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-120 MM CLEAR WITH WHITELID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-75-mm-black-with-black-lid",
+      "name": "PRE-ROLL PET JAR-75 MM BLACK WITH BLACK LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-75 MM BLACK WITH BLACK LID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-75-mm-clear-with-black-lid",
+      "name": "PRE-ROLL PET JAR-75 MM CLEAR WITH BLACK LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-75 MM CLEAR WITH BLACK LID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-75-mm-clear-with-white-lid",
+      "name": "PRE-ROLL PET JAR-75 MM CLEAR WITH WHITE LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-75 MM CLEAR WITH WHITE LID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-90-mm-black-with-black-lid",
+      "name": "PRE-ROLL PET JAR-90 MM BLACK WITH BLACK LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-90 MM BLACK WITH BLACK LID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-90-mm-clear-with-black-lid",
+      "name": "PRE-ROLL PET JAR-90 MM CLEAR WITH BLACK LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-90 MM CLEAR WITH BLACK LID.glb"
+    },
+    {
+      "id": "pre-roll-pet-jar-pre-roll-pet-jar-90-mm-clear-with-white-lid",
+      "name": "PRE-ROLL PET JAR-90 MM CLEAR WITH WHITE LID",
+      "category": "Pre Roll Pet Jar",
+      "path": "/models/pre-roll pet jar/PRE-ROLL PET JAR-90 MM CLEAR WITH WHITE LID.glb"
+    },
+    {
+      "id": "preroll-tubes-corked-glass-pre-roll-tube-clear",
+      "name": "CORKED GLASS PRE-ROLL TUBE - CLEAR",
+      "category": "Preroll Tubes",
+      "path": "/models/preroll-tubes/CORKED GLASS PRE-ROLL TUBE - CLEAR.glb"
+    },
+    {
+      "id": "preroll-tubes-corked-glass-pre-roll-tube-matte-black",
+      "name": "CORKED GLASS PRE-ROLL TUBE - MATTE BLACK",
+      "category": "Preroll Tubes",
+      "path": "/models/preroll-tubes/CORKED GLASS PRE-ROLL TUBE - MATTE BLACK.glb"
+    },
+    {
+      "id": "preroll-tubes-glass-preroll-tubes-clear-with-black-cap",
+      "name": "GLASS PREROLL TUBES - CLEAR WITH BLACK CAP",
+      "category": "Preroll Tubes",
+      "path": "/models/preroll-tubes/GLASS PREROLL TUBES - CLEAR WITH BLACK CAP.glb"
+    },
+    {
+      "id": "preroll-tubes-glass-preroll-tubes-clear-with-white-cap",
+      "name": "GLASS PREROLL TUBES - CLEAR WITH WHITE CAP",
+      "category": "Preroll Tubes",
+      "path": "/models/preroll-tubes/GLASS PREROLL TUBES - CLEAR WITH WHITE CAP.glb"
+    },
+    {
+      "id": "preroll-tubes-glass-preroll-tubes-black",
+      "name": "GLASS PREROLL TUBES BLACK",
+      "category": "Preroll Tubes",
+      "path": "/models/preroll-tubes/GLASS PREROLL TUBES BLACK.glb"
+    },
+    {
+      "id": "sprial-bottles-100ml-spiral-cr-bottle-black-with-black",
+      "name": "100ML SPIRAL CR BOTTLE black with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/100ML SPIRAL CR BOTTLE black with black.glb"
+    },
+    {
+      "id": "sprial-bottles-100ml-spiral-cr-bottle-white-with-white",
+      "name": "100ML SPIRAL CR BOTTLE white with white",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/100ML SPIRAL CR BOTTLE white with white.glb"
+    },
+    {
+      "id": "sprial-bottles-10ml-spiral-cr-bottle-clear-with-black",
+      "name": "10ML SPIRAL CR BOTTLE clear with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/10ML SPIRAL CR BOTTLE clear with black.glb"
+    },
+    {
+      "id": "sprial-bottles-120ml-spiral-cr-bottle-clear-with-black",
+      "name": "120ML SPIRAL CR BOTTLE clear with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/120ML SPIRAL CR BOTTLE clear with black.glb"
+    },
+    {
+      "id": "sprial-bottles-16-5ml-spiral-cr-bottle-clear-with-black",
+      "name": "16.5ML SPIRAL CR BOTTLE clear with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/16.5ML SPIRAL CR BOTTLE clear with black.glb"
+    },
+    {
+      "id": "sprial-bottles-16-5ml-spiral-cr-bottle-clear-with-white",
+      "name": "16.5ML SPIRAL CR BOTTLE clear with white",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/16.5ML SPIRAL CR BOTTLE clear with white.glb"
+    },
+    {
+      "id": "sprial-bottles-20ml-spiral-cr-bottle-black-with-black",
+      "name": "20ML SPIRAL CR BOTTLE black with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/20ML SPIRAL CR BOTTLE black with black.glb"
+    },
+    {
+      "id": "sprial-bottles-30mls-spiral-cr-bottle-clear-with-black",
+      "name": "30MLS SPIRAL CR BOTTLE clear with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/30MLS SPIRAL CR BOTTLE clear with black.glb"
+    },
+    {
+      "id": "sprial-bottles-60ml-spiral-cr-bottle-black-with-black",
+      "name": "60ML SPIRAL CR BOTTLE black with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/60ML SPIRAL CR BOTTLE black with black.glb"
+    },
+    {
+      "id": "sprial-bottles-60ml-spiral-cr-bottle-clear-with-black",
+      "name": "60ML SPIRAL CR BOTTLE clear with black",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/60ML SPIRAL CR BOTTLE clear with black.glb"
+    },
+    {
+      "id": "sprial-bottles-60ml-spiral-cr-bottle-white-with-white",
+      "name": "60ML SPIRAL CR BOTTLE white with white",
+      "category": "Sprial Bottles",
+      "path": "/models/sprial bottles/60ML SPIRAL CR BOTTLE white with white.glb"
+    },
+    {
+      "id": "sprial-cartridge-containers-65mm-spiral-cr-cartridge-container-black-with-black",
+      "name": "65MM SPIRAL CR CARTRIDGE CONTAINER black with black ",
+      "category": "Sprial Cartridge Containers",
+      "path": "/models/sprial cartridge containers/65MM SPIRAL CR CARTRIDGE CONTAINER black with black .glb"
+    },
+    {
+      "id": "sprial-cartridge-containers-65mm-spiral-cr-cartridge-container-bubble-top-black-with-black",
+      "name": "65MM SPIRAL CR CARTRIDGE CONTAINER bubble top black with black ",
+      "category": "Sprial Cartridge Containers",
+      "path": "/models/sprial cartridge containers/65MM SPIRAL CR CARTRIDGE CONTAINER bubble top black with black .glb"
+    },
+    {
+      "id": "sprial-cartridge-containers-65mm-spiral-cr-cartridge-container-bubble-top-clear-with-black",
+      "name": "65MM SPIRAL CR CARTRIDGE CONTAINER bubble top clear with black ",
+      "category": "Sprial Cartridge Containers",
+      "path": "/models/sprial cartridge containers/65MM SPIRAL CR CARTRIDGE CONTAINER bubble top clear with black .glb"
+    },
+    {
+      "id": "sprial-cartridge-containers-65mm-spiral-cr-cartridge-container-bubble-top-clear-with-white",
+      "name": "65MM SPIRAL CR CARTRIDGE CONTAINER bubble top clear with white ",
+      "category": "Sprial Cartridge Containers",
+      "path": "/models/sprial cartridge containers/65MM SPIRAL CR CARTRIDGE CONTAINER bubble top clear with white .glb"
+    },
+    {
+      "id": "sprial-cartridge-containers-65mm-spiral-cr-cartridge-container-clear-with-black",
+      "name": "65MM SPIRAL CR CARTRIDGE CONTAINER clear with black ",
+      "category": "Sprial Cartridge Containers",
+      "path": "/models/sprial cartridge containers/65MM SPIRAL CR CARTRIDGE CONTAINER clear with black .glb"
+    },
+    {
+      "id": "sprial-cartridge-containers-65mm-spiral-cr-cartridge-container-clear-with-white",
+      "name": "65MM SPIRAL CR CARTRIDGE CONTAINER clear with white ",
+      "category": "Sprial Cartridge Containers",
+      "path": "/models/sprial cartridge containers/65MM SPIRAL CR CARTRIDGE CONTAINER clear with white .glb"
+    },
+    {
+      "id": "sprial-cartridge-containers-65mm-spiral-cr-cartridge-container-white-with-white",
+      "name": "65MM SPIRAL CR CARTRIDGE CONTAINER white with white ",
+      "category": "Sprial Cartridge Containers",
+      "path": "/models/sprial cartridge containers/65MM SPIRAL CR CARTRIDGE CONTAINER white with white .glb"
+    },
+    {
+      "id": "sprial-container-2oz-60cc-spiral-cr-container-clear-with-black",
+      "name": "2Oz (60Cc) Spiral Cr Container clear with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/2Oz (60Cc) Spiral Cr Container clear with black.glb"
+    },
+    {
+      "id": "sprial-container-3oz-90cc-spiral-cr-container-black-with-black",
+      "name": "3Oz (90Cc) Spiral Cr Container black with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/3Oz (90Cc) Spiral Cr Container black with black.glb"
+    },
+    {
+      "id": "sprial-container-3oz-90cc-spiral-cr-container-clear-with-black",
+      "name": "3Oz (90Cc) Spiral Cr Container clear with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/3Oz (90Cc) Spiral Cr Container clear with black.glb"
+    },
+    {
+      "id": "sprial-container-4oz-120cc-spiral-cr-container-black-with-black",
+      "name": "4Oz (120Cc) Spiral Cr Container black with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/4Oz (120Cc) Spiral Cr Container black with black.glb"
+    },
+    {
+      "id": "sprial-container-5oz-150cc-spiral-cr-container-black-with-black",
+      "name": "5Oz (150Cc) Spiral Cr Container black with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/5Oz (150Cc) Spiral Cr Container black with black.glb"
+    },
+    {
+      "id": "sprial-container-5oz-150cc-spiral-cr-container-clear-with-black",
+      "name": "5Oz (150Cc) Spiral Cr Container clear with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/5Oz (150Cc) Spiral Cr Container clear with black.glb"
+    },
+    {
+      "id": "sprial-container-5oz-150cc-spiral-cr-container-clear-with-white",
+      "name": "5Oz (150Cc) Spiral Cr Container clear with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/5Oz (150Cc) Spiral Cr Container clear with white.glb"
+    },
+    {
+      "id": "sprial-container-5oz-150cc-spiral-cr-container-white-with-white",
+      "name": "5Oz (150Cc) Spiral Cr Container white with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/5Oz (150Cc) Spiral Cr Container white with white.glb"
+    },
+    {
+      "id": "sprial-container-60ml-spiral-cr-container-black-with-black",
+      "name": "60ml Spiral Cr Container black with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/60ml Spiral Cr Container black with black.glb"
+    },
+    {
+      "id": "sprial-container-60ml-spiral-cr-container-clear-with-white",
+      "name": "60ml Spiral Cr Container clear with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/60ml Spiral Cr Container clear with white.glb"
+    },
+    {
+      "id": "sprial-container-60ml-spiral-cr-container-white-with-white",
+      "name": "60ml Spiral Cr Container white with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/60ml Spiral Cr Container white with white.glb"
+    },
+    {
+      "id": "sprial-container-6oz-180cc-spiral-cr-container-black-with-black",
+      "name": "6OZ (180CC) SPIRAL CR CONTAINER black with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/6OZ (180CC) SPIRAL CR CONTAINER black with black.glb"
+    },
+    {
+      "id": "sprial-container-6oz-180cc-spiral-cr-container-clear-with-white",
+      "name": "6OZ (180CC) SPIRAL CR CONTAINER clear with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/6OZ (180CC) SPIRAL CR CONTAINER clear with white.glb"
+    },
+    {
+      "id": "sprial-container-6oz-180cc-spiral-cr-container-white-with-white",
+      "name": "6OZ (180CC) SPIRAL CR CONTAINER white with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/6OZ (180CC) SPIRAL CR CONTAINER white with white.glb"
+    },
+    {
+      "id": "sprial-container-8oz-60cc-spiral-cr-container-clear-with-white",
+      "name": "8OZ (60CC)  SPIRAL CR CONTAINER clear with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/8OZ (60CC)  SPIRAL CR CONTAINER clear with white.glb"
+    },
+    {
+      "id": "sprial-container-8oz-60cc-spiral-cr-container-black-with-black",
+      "name": "8OZ (60CC) SPIRAL CR CONTAINER black with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/8OZ (60CC) SPIRAL CR CONTAINER black with black.glb"
+    },
+    {
+      "id": "sprial-container-8oz-60cc-spiral-cr-container-clear-with-black",
+      "name": "8OZ (60CC) SPIRAL CR CONTAINER clear with black",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/8OZ (60CC) SPIRAL CR CONTAINER clear with black.glb"
+    },
+    {
+      "id": "sprial-container-8oz-60cc-spiral-cr-container-white-with-white",
+      "name": "8OZ (60CC) SPIRAL CR CONTAINER white with white",
+      "category": "Sprial Container",
+      "path": "/models/sprial container/8OZ (60CC) SPIRAL CR CONTAINER white with white.glb"
+    },
+    {
+      "id": "sprial-tubes-115mm-spiral-cr-tube-black-with-black-lid",
+      "name": "115MM SPIRAL CR TUBE black with black lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/115MM SPIRAL CR TUBE black with black lid.glb"
+    },
+    {
+      "id": "sprial-tubes-115mm-spiral-cr-tube-clear-with-black-lid",
+      "name": "115MM SPIRAL CR TUBE clear with black lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/115MM SPIRAL CR TUBE clear with black lid.glb"
+    },
+    {
+      "id": "sprial-tubes-115mm-spiral-cr-tube-clear-with-white-lid",
+      "name": "115MM SPIRAL CR TUBE clear with white lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/115MM SPIRAL CR TUBE clear with white lid.glb"
+    },
+    {
+      "id": "sprial-tubes-115mm-spiral-cr-tube-white-with-white-lid",
+      "name": "115MM SPIRAL CR TUBE white with white lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/115MM SPIRAL CR TUBE white with white lid.glb"
+    },
+    {
+      "id": "sprial-tubes-65mm-spiral-cr-tube-black-with-black-lid",
+      "name": "65MM SPIRAL CR TUBE black with black lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/65MM SPIRAL CR TUBE black with black lid.glb"
+    },
+    {
+      "id": "sprial-tubes-65mm-spiral-cr-tube-clear-with-black-lid",
+      "name": "65MM SPIRAL CR TUBE clear with black lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/65MM SPIRAL CR TUBE clear with black lid.glb"
+    },
+    {
+      "id": "sprial-tubes-65mm-spiral-cr-tube-clear-with-white-lid",
+      "name": "65MM SPIRAL CR TUBE clear with white lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/65MM SPIRAL CR TUBE clear with white lid.glb"
+    },
+    {
+      "id": "sprial-tubes-65mm-spiral-cr-tube-white-with-white-lid",
+      "name": "65MM SPIRAL CR TUBE white with white lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/65MM SPIRAL CR TUBE white with white lid.glb"
+    },
+    {
+      "id": "sprial-tubes-95mm-spiral-cr-tube-black-with-black-lid",
+      "name": "95MM SPIRAL CR TUBE black with black lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/95MM SPIRAL CR TUBE black with black lid.glb"
+    },
+    {
+      "id": "sprial-tubes-95mm-spiral-cr-tube-clear-with-black-lid",
+      "name": "95MM SPIRAL CR TUBE clear with black lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/95MM SPIRAL CR TUBE clear with black lid.glb"
+    },
+    {
+      "id": "sprial-tubes-95mm-spiral-cr-tube-white-with-white-lid",
+      "name": "95MM SPIRAL CR TUBE white with white lid",
+      "category": "Sprial Tubes",
+      "path": "/models/sprial tubes/95MM SPIRAL CR TUBE white with white lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-10oz-220cc-spiral-cr-xl-container-black-with-black-lid",
+      "name": "10OZ (220CC) SPIRAL CR XL CONTAINER black with black lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/10OZ (220CC) SPIRAL CR XL CONTAINER black with black lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-10oz-220cc-spiral-cr-xl-container-clear-with-black-lid",
+      "name": "10OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/10OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-10oz-220cc-spiral-cr-xl-container-clear-with-white-lid",
+      "name": "10OZ (220CC) SPIRAL CR XL CONTAINER clear with white lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/10OZ (220CC) SPIRAL CR XL CONTAINER clear with white lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-18-5oz-220cc-spiral-cr-xl-container-clear-with-black-lid",
+      "name": "18.5OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/18.5OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-21-5oz-220cc-spiral-cr-xl-container-black-with-black-lid",
+      "name": "21.5OZ (220CC) SPIRAL CR XL CONTAINER black with black lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/21.5OZ (220CC) SPIRAL CR XL CONTAINER black with black lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-21-5oz-220cc-spiral-cr-xl-container-clear-with-black-lid",
+      "name": "21.5OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/21.5OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-21-5oz-220cc-spiral-cr-xl-container-white-with-white-lid",
+      "name": "21.5OZ (220CC) SPIRAL CR XL CONTAINER white with white lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/21.5OZ (220CC) SPIRAL CR XL CONTAINER white with white lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-7-5oz-220cc-spiral-cr-xl-container-clear-with-black-lid",
+      "name": "7.5OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/7.5OZ (220CC) SPIRAL CR XL CONTAINER clear with black lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-7-5oz-220cc-spiral-cr-xl-container-clear-with-white-lid",
+      "name": "7.5OZ (220CC) SPIRAL CR XL CONTAINER clear with white lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/7.5OZ (220CC) SPIRAL CR XL CONTAINER clear with white lid.glb"
+    },
+    {
+      "id": "sprial-xl-containers-7-5oz-220cc-spiral-cr-xl-container-white-with-white-lid",
+      "name": "7.5OZ (220CC) SPIRAL CR XL CONTAINER white with white lid",
+      "category": "Sprial Xl Containers",
+      "path": "/models/sprial xl containers/7.5OZ (220CC) SPIRAL CR XL CONTAINER white with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottle-reducer-20ml-pet-reducer-unicorn-bottle-black-with-black-lid",
+      "name": "20ML PET REDUCER UNICORN BOTTLE black with black lid",
+      "category": "Unicorn Bottle Reducer",
+      "path": "/models/unicorn bottle reducer/20ML PET REDUCER UNICORN BOTTLE black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottle-reducer-30ml-pet-reducer-unicorn-bottle-clear-black-with-black-lid",
+      "name": "30ML PET REDUCER UNICORN BOTTLE clear black with black lid",
+      "category": "Unicorn Bottle Reducer",
+      "path": "/models/unicorn bottle reducer/30ML PET REDUCER UNICORN BOTTLE clear black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottle-reducer-30ml-pet-reducer-unicorn-bottle-clear-with-clear-lid",
+      "name": "30ML PET REDUCER UNICORN BOTTLE clear with clear lid",
+      "category": "Unicorn Bottle Reducer",
+      "path": "/models/unicorn bottle reducer/30ML PET REDUCER UNICORN BOTTLE clear with clear lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-100mlv3-pet-unicorn-bottle-clear-black-with-black-lid",
+      "name": "100MLV3 PET UNICORN BOTTLE clear black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/100MLV3 PET UNICORN BOTTLE clear black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-100mlv3-pet-unicorn-bottle-clear-with-white-lid",
+      "name": "100MLV3 PET UNICORN BOTTLE clear with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/100MLV3 PET UNICORN BOTTLE clear with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-120mlv3-pet-unicorn-bottle-clear-black-with-black-lid",
+      "name": "120MLV3 PET UNICORN BOTTLE clear black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/120MLV3 PET UNICORN BOTTLE clear black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-120mlv3-pet-unicorn-bottle-clear-with-black-lid",
+      "name": "120MLV3 PET UNICORN BOTTLE clear with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/120MLV3 PET UNICORN BOTTLE clear with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-120mlv3-pet-unicorn-bottle-white-with-white-lid",
+      "name": "120MLV3 PET UNICORN BOTTLE white with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/120MLV3 PET UNICORN BOTTLE white with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-16-5ml-v3-pet-unicorn-bottle-clear-gold-with-black",
+      "name": "16.5ML V3 PET UNICORN BOTTLE clear gold with black ",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/16.5ML V3 PET UNICORN BOTTLE clear gold with black .glb"
+    },
+    {
+      "id": "unicorn-bottles-16-5ml-v3-pet-unicorn-bottle-clear-with-black",
+      "name": "16.5ML V3 PET UNICORN BOTTLE clear with black ",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/16.5ML V3 PET UNICORN BOTTLE clear with black .glb"
+    },
+    {
+      "id": "unicorn-bottles-16-5ml-v3-pet-unicorn-bottle-clear-with-white",
+      "name": "16.5ML V3 PET UNICORN BOTTLE clear with white ",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/16.5ML V3 PET UNICORN BOTTLE clear with white .glb"
+    },
+    {
+      "id": "unicorn-bottles-20ml-v3-pet-unicorn-bottle-clear-with-black-lid",
+      "name": "20ML V3 PET UNICORN BOTTLE clear with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/20ML V3 PET UNICORN BOTTLE clear with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-20ml-v3-pet-unicorn-bottle-clear-with-clear-lid",
+      "name": "20ML V3 PET UNICORN BOTTLE clear with clear lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/20ML V3 PET UNICORN BOTTLE clear with clear lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-20ml-v3-pet-unicorn-bottle-clear-with-white-lid",
+      "name": "20ML V3 PET UNICORN BOTTLE clear with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/20ML V3 PET UNICORN BOTTLE clear with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-20ml-v3-pet-unicorn-bottle-white-with-white-lid",
+      "name": "20ML V3 PET UNICORN BOTTLE white with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/20ML V3 PET UNICORN BOTTLE white with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-30ml-pet-unicorn-bottle-black-with-black-lid",
+      "name": "30ML PET UNICORN BOTTLE black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/30ML PET UNICORN BOTTLE black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-30ml-pet-unicorn-bottle-clear-black-with-black-lid",
+      "name": "30ML PET UNICORN BOTTLE clear black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/30ML PET UNICORN BOTTLE clear black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-30ml-pet-unicorn-bottle-clear-with-black-lid",
+      "name": "30ML PET UNICORN BOTTLE clear with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/30ML PET UNICORN BOTTLE clear with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-30mlv3-pet-unicorn-bottle-clear-black-with-black-lid",
+      "name": "30MLV3 PET UNICORN BOTTLE clear black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/30MLV3 PET UNICORN BOTTLE clear black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-30mlv3-pet-unicorn-bottle-clear-gold-with-black-lid",
+      "name": "30MLV3 PET UNICORN BOTTLE clear gold with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/30MLV3 PET UNICORN BOTTLE clear gold with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-30mlv3-pet-unicorn-bottle-white-with-white-lid",
+      "name": "30MLV3 PET UNICORN BOTTLE white with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/30MLV3 PET UNICORN BOTTLE white with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-50mlv3-pet-unicorn-bottle-clear-black-with-black-lid",
+      "name": "50MLV3 PET UNICORN BOTTLE clear black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/50MLV3 PET UNICORN BOTTLE clear black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-50mlv3-pet-unicorn-bottle-clear-gold-with-black-lid",
+      "name": "50MLV3 PET UNICORN BOTTLE clear gold with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/50MLV3 PET UNICORN BOTTLE clear gold with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-50mlv3-pet-unicorn-bottle-clear-with-white-lid",
+      "name": "50MLV3 PET UNICORN BOTTLE clear with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/50MLV3 PET UNICORN BOTTLE clear with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-50mlv3-pet-unicorn-bottle-white-with-white-lid",
+      "name": "50MLV3 PET UNICORN BOTTLE white with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/50MLV3 PET UNICORN BOTTLE white with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlsc-pet-unicorn-bottle-clear-gold-with-black-lid",
+      "name": "60MLSC PET UNICORN BOTTLE clear gold with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLSC PET UNICORN BOTTLE clear gold with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlsc-pet-unicorn-bottle-white-with-white-lid",
+      "name": "60MLSC PET UNICORN BOTTLE white with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLSC PET UNICORN BOTTLE white with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlv3-pet-unicorn-bottle-black-with-black-lid",
+      "name": "60MLV3 PET UNICORN BOTTLE black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLV3 PET UNICORN BOTTLE black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlv3-pet-unicorn-bottle-clear-black-with-black-lid",
+      "name": "60MLV3 PET UNICORN BOTTLE clear black with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLV3 PET UNICORN BOTTLE clear black with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlv3-pet-unicorn-bottle-clear-gold-with-black-lid",
+      "name": "60MLV3 PET UNICORN BOTTLE clear gold with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLV3 PET UNICORN BOTTLE clear gold with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlv3-pet-unicorn-bottle-clear-with-black-lid",
+      "name": "60MLV3 PET UNICORN BOTTLE clear with black lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLV3 PET UNICORN BOTTLE clear with black lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlv3-pet-unicorn-bottle-clear-with-clear-lid",
+      "name": "60MLV3 PET UNICORN BOTTLE clear with clear lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLV3 PET UNICORN BOTTLE clear with clear lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-60mlv3-pet-unicorn-bottle-clear-with-white-lid",
+      "name": "60MLV3 PET UNICORN BOTTLE clear with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/60MLV3 PET UNICORN BOTTLE clear with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-75mlsc-pet-unicorn-bottle-clear-with-clear-lid",
+      "name": "75MLSC PET UNICORN BOTTLE clear with clear lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/75MLSC PET UNICORN BOTTLE clear with clear lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-75mlsc-pet-unicorn-bottle-clear-with-white-lid",
+      "name": "75MLSC PET UNICORN BOTTLE clear with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/75MLSC PET UNICORN BOTTLE clear with white lid.glb"
+    },
+    {
+      "id": "unicorn-bottles-75mlsc-pet-unicorn-bottle-white-with-white-lid",
+      "name": "75MLSC PET UNICORN BOTTLE white with white lid",
+      "category": "Unicorn Bottles",
+      "path": "/models/unicorn bottles/75MLSC PET UNICORN BOTTLE white with white lid.glb"
+    }
+  ]
+}

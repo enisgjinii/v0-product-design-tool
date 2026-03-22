@@ -9,6 +9,7 @@ export const EDITOR_TABS = [
   "material",
   "background",
   "export",
+  "more",
 ] as const
 
 export type EditorTab = (typeof EDITOR_TABS)[number]
@@ -27,9 +28,20 @@ export interface EditorSession {
   productColor: string
   selectedMaterial: string
   selectedBackground: string
+  customBackgroundColor: string | null
+  backgroundImage: string | null
   labelImage: string | null
   rotation: number
   zoom: number
+}
+
+const MATERIAL_ALIASES: Record<string, string> = {
+  plastic: "standard",
+  glass: "translucent",
+  metal: "glossy",
+  ceramic: "ceramic",
+  paper: "matte",
+  wood: "soft-touch",
 }
 
 const LEGACY_STORAGE_KEY = "mockup-editor-session:v1"
@@ -62,12 +74,19 @@ export function getDefaultEditorSession(): EditorSession {
     layers: [],
     selectedModelPath: MODEL_OPTIONS[0]?.path ?? "",
     productColor: "#9FE2E0",
-    selectedMaterial: "plastic",
+    selectedMaterial: "standard",
     selectedBackground: "studio",
+    customBackgroundColor: null,
+    backgroundImage: null,
     labelImage: null,
     rotation: 0,
     zoom: 1,
   }
+}
+
+function normalizeMaterial(value: unknown, fallback: string) {
+  if (typeof value !== "string" || value.length === 0) return fallback
+  return MATERIAL_ALIASES[value] ?? value
 }
 
 function normalizeZoom(value: unknown, fallback: number) {
@@ -97,12 +116,19 @@ export function normalizeEditorSession(
         ? input.selectedModelPath
         : defaults.selectedModelPath,
     productColor: typeof input.productColor === "string" ? input.productColor : defaults.productColor,
-    selectedMaterial:
-      typeof input.selectedMaterial === "string" ? input.selectedMaterial : defaults.selectedMaterial,
+    selectedMaterial: normalizeMaterial(input.selectedMaterial, defaults.selectedMaterial),
     selectedBackground:
       typeof input.selectedBackground === "string"
         ? input.selectedBackground
         : defaults.selectedBackground,
+    customBackgroundColor:
+      typeof input.customBackgroundColor === "string"
+        ? input.customBackgroundColor
+        : defaults.customBackgroundColor,
+    backgroundImage:
+      typeof input.backgroundImage === "string"
+        ? input.backgroundImage
+        : defaults.backgroundImage,
     labelImage: typeof input.labelImage === "string" ? input.labelImage : defaults.labelImage,
     rotation: normalizeRotation(input.rotation, defaults.rotation),
     zoom: normalizeZoom(input.zoom, defaults.zoom),

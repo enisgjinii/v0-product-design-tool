@@ -23,18 +23,18 @@ export function PanelShell({
   return (
     <Card
       className={cn(
-        "w-[min(21rem,calc(100vw-7rem))] gap-0 overflow-hidden rounded-xl border-border/70 bg-card/95 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/90",
+        "w-[calc(100vw-1.5rem)] max-w-[26rem] gap-0 overflow-hidden rounded-2xl border border-border/60 bg-card/96 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/92 sm:w-[min(17.5rem,calc(100vw-7.5rem))] sm:rounded-xl",
         className
       )}
     >
-      <CardHeader className="space-y-1 px-5 py-4">
-        <CardTitle className="text-base">{title}</CardTitle>
+      <CardHeader className="space-y-0.5 px-3.5 py-3.5 sm:px-3.5 sm:py-3">
+        <CardTitle className="text-[15px]">{title}</CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <Separator />
       <CardContent className="p-0">
-        <ScrollArea className="max-h-[calc(100vh-3rem)]">
-          <div className={cn("space-y-4 px-5 py-4", contentClassName)}>{children}</div>
+        <ScrollArea className="max-h-[calc(100vh-8.25rem)] sm:max-h-[calc(100vh-2.25rem)]">
+          <div className={cn("space-y-3 px-3.5 py-3.5", contentClassName)}>{children}</div>
         </ScrollArea>
       </CardContent>
     </Card>

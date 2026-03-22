@@ -4,9 +4,7 @@ import { useCallback, useState } from "react"
 import { ImageIcon, Pencil, Trash2, Type, Upload } from "lucide-react"
 import { PanelShell } from "./panel-shell"
 import { type Layer } from "./editor-session"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 
 interface EditPanelProps {
   layers: Layer[]
@@ -50,28 +48,26 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
 
   return (
     <PanelShell
-      title="Edit"
-      description="Upload artwork, add text, and manage layers."
+      title="Upload images"
+      className="border-border/60 bg-card/96 shadow-lg"
       contentClassName="space-y-4"
     >
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`rounded-[1.5rem] border border-dashed px-4 py-6 text-center transition-colors ${
-          isDragging ? "border-primary bg-primary/5" : "border-border/70 bg-muted/30"
+        className={`rounded-xl border border-dashed px-4 py-8 text-center transition-colors ${
+          isDragging ? "border-primary bg-primary/5" : "border-border/70 bg-background/70"
         }`}
       >
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-background shadow-sm">
-          <ImageIcon className="size-5 text-muted-foreground" />
+        <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-muted/35">
+          <ImageIcon className="size-6 text-muted-foreground" />
         </div>
-        <p className="text-sm font-medium text-foreground">Drop your label art here</p>
-        <p className="mt-1 text-xs text-muted-foreground">PNG, JPG, or SVG up to your browser limit</p>
 
-        <Button asChild className="mt-4 rounded-full">
+        <Button asChild className="rounded-lg px-6">
           <label htmlFor="file-upload">
             <Upload className="size-4" />
-            Upload artwork
+            Upload
             <input
               id="file-upload"
               type="file"
@@ -81,51 +77,50 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
             />
           </label>
         </Button>
+
+        <p className="mt-4 text-[1.35rem] font-semibold tracking-[-0.02em] text-muted-foreground">
+          2048 x 302 px
+        </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Button type="button" variant="outline" className="rounded-2xl" onClick={onAddText}>
+      <Button type="button" variant="outline" className="h-11 w-full justify-center rounded-lg border-border/70 shadow-none">
+        <Pencil className="size-4" />
+        Open Upload & Design
+      </Button>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Button type="button" variant="outline" className="h-11 rounded-lg border-border/70 shadow-none" onClick={onAddText}>
           <Type className="size-4" />
-          Add text
+          Add Text
         </Button>
         <Button
           type="button"
           variant="outline"
-          className="rounded-2xl text-destructive hover:text-destructive"
+          className="h-11 rounded-lg border-border/70 text-destructive shadow-none hover:text-destructive"
           onClick={onClearAll}
         >
           <Trash2 className="size-4" />
-          Clear
+          Clear All
         </Button>
       </div>
 
-      <Button type="button" variant="secondary" className="w-full rounded-2xl justify-start">
-        <Pencil className="size-4" />
-        Open upload and design
-      </Button>
-
-      <Separator />
-
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Layers
-          </p>
-          <Badge variant="outline">{layers.length}</Badge>
-        </div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+          Layers
+        </p>
 
         {layers.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-            No layers yet. Upload artwork or add a text layer to get started.
+          <div className="rounded-lg border border-dashed border-border/70 bg-background/70 px-4 py-8 text-center text-sm text-muted-foreground">
+            No layers added yet
           </div>
         ) : (
           <div className="space-y-2">
             {layers.map((layer) => (
               <div
                 key={layer.id}
-                className="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/35 px-3 py-3"
+                className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/70 px-3 py-3"
               >
-                <div className="flex size-9 items-center justify-center rounded-xl bg-background shadow-sm">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-muted/35">
                   {layer.type === "image" ? (
                     <ImageIcon className="size-4 text-muted-foreground" />
                   ) : (
@@ -134,7 +129,7 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{layer.name}</p>
-                  <p className="mt-1 text-xs text-muted-foreground capitalize">{layer.type} layer</p>
+                  <p className="mt-0.5 text-xs capitalize text-muted-foreground">{layer.type} layer</p>
                 </div>
               </div>
             ))}

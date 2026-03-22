@@ -1,109 +1,155 @@
 "use client"
 
 import { useState } from "react"
-import { Download, FileImage, Image, Video } from "lucide-react"
+import { ChevronRight, Download, FileImage, Play, Video } from "lucide-react"
 import { PanelShell } from "./panel-shell"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
-const exportFormats = [
-  { id: "png", name: "PNG", icon: <Image className="size-4" />, description: "Transparent background" },
-  { id: "jpg", name: "JPG", icon: <FileImage className="size-4" />, description: "Compressed image" },
-  { id: "webp", name: "WebP", icon: <FileImage className="size-4" />, description: "Modern web format" },
-  { id: "mp4", name: "MP4", icon: <Video className="size-4" />, description: "360 degree rotation video" },
+const imageFormats = [
+  { id: "png-lossless", name: "PNG (Lossless)" },
+  { id: "jpg-high", name: "JPG (High)" },
+  { id: "webp", name: "WebP" },
 ]
 
-const resolutions = [
-  { id: "1x", name: "1x", size: "1920 x 1080" },
-  { id: "2x", name: "2x", size: "3840 x 2160" },
-  { id: "4x", name: "4x", size: "7680 x 4320" },
+const imageResolutions = [
+  { id: "2k", name: "2K (2048px)" },
+  { id: "4k", name: "4K (4096px)" },
+  { id: "8k", name: "8K (8192px)" },
+]
+
+const animationFormats = ["WebM", "MP4", "GIF"]
+
+const animations = [
+  { id: "rotation", name: "360° Rotation", duration: "8s" },
+  { id: "multi-axis", name: "Multi-Axis Spin", duration: "10s" },
+  { id: "float", name: "Gentle Float", duration: "8s" },
+  { id: "heartbeat", name: "Heartbeat Pulse", duration: "7s" },
+  { id: "zoom", name: "Zoom In / Scale", duration: "7s" },
+  { id: "drop", name: "Drop In", duration: "6s" },
 ]
 
 export function ExportPanel() {
-  const [format, setFormat] = useState("png")
-  const [resolution, setResolution] = useState("2x")
-  const [quality, setQuality] = useState([90])
+  const [imageFormat, setImageFormat] = useState(imageFormats[0].id)
+  const [imageResolution, setImageResolution] = useState(imageResolutions[1].id)
+  const [animationFormat, setAnimationFormat] = useState(animationFormats[0])
 
   return (
     <PanelShell
       title="Export"
-      description="Prepare a render preset before export."
-      contentClassName="space-y-5"
+      className="border-border/60 bg-card/96 shadow-lg"
+      contentClassName="space-y-3"
     >
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Format
-          </p>
-          <Badge variant="secondary">{format.toUpperCase()}</Badge>
+      <div className="rounded-lg border border-border/60 bg-background/70 p-3">
+        <div className="mb-3 flex items-center gap-2 border-b border-border/60 pb-2.5">
+          <FileImage className="size-4 text-muted-foreground" />
+          <p className="text-base font-semibold text-foreground">Static Image</p>
         </div>
-        <div className="grid gap-2">
-          {exportFormats.map((item) => (
-            <Button
-              key={item.id}
-              type="button"
-              variant={format === item.id ? "default" : "outline"}
-              className="h-auto justify-start rounded-2xl px-4 py-3 text-left"
-              onClick={() => setFormat(item.id)}
-            >
-              {item.icon}
-              <div>
-                <p className="text-sm font-medium">{item.name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{item.description}</p>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="space-y-2">
+            <p className="text-[11px] font-medium text-muted-foreground">Format</p>
+            <Select value={imageFormat} onValueChange={setImageFormat}>
+              <SelectTrigger className="h-9 w-full rounded-lg border-border/70 bg-card px-2.5 text-xs shadow-none">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-lg border-border/70">
+                {imageFormats.map((format) => (
+                  <SelectItem key={format.id} value={format.id}>
+                    {format.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-[11px] font-medium text-muted-foreground">Resolution</p>
+            <Select value={imageResolution} onValueChange={setImageResolution}>
+              <SelectTrigger className="h-9 w-full rounded-lg border-border/70 bg-card px-2.5 text-xs shadow-none">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-lg border-border/70">
+                {imageResolutions.map((resolution) => (
+                  <SelectItem key={resolution.id} value={resolution.id}>
+                    {resolution.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <Button type="button" className="mt-3 h-9 w-full rounded-lg text-xs">
+          <Download className="size-4" />
+          Download Image
+        </Button>
+      </div>
+
+      <div className="rounded-lg border border-border/60 bg-background/70 p-3">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Video className="size-4 text-muted-foreground" />
+            <p className="text-base font-semibold text-foreground">Animations</p>
+          </div>
+
+          <Select value={animationFormat} onValueChange={setAnimationFormat}>
+            <SelectTrigger className="h-9 w-[88px] rounded-lg border-border/70 bg-card px-2.5 text-xs shadow-none">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="rounded-lg border-border/70">
+              {animationFormats.map((format) => (
+                <SelectItem key={format} value={format}>
+                  {format}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <ScrollArea className="h-[220px] pr-2">
+          <div className="space-y-2">
+            {animations.map((animation) => (
+              <div
+                key={animation.id}
+                className="flex items-center gap-2.5 rounded-lg bg-card/75 px-2.5 py-2.5"
+              >
+                <button
+                  type="button"
+                  className="flex size-7 items-center justify-center rounded-full bg-background text-muted-foreground shadow-sm"
+                >
+                  <Play className="ml-0.5 size-3.5 fill-current" />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-foreground">{animation.name}</p>
+                  <p className="text-[10px] text-muted-foreground">{animation.duration}</p>
+                </div>
+                <Button type="button" variant="ghost" size="icon" className="size-8 rounded-lg text-muted-foreground">
+                  <Download className="size-4" />
+                </Button>
               </div>
-            </Button>
-          ))}
-        </div>
+            ))}
+          </div>
+        </ScrollArea>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Resolution
-          </p>
-          <Badge variant="outline">{resolution}</Badge>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {resolutions.map((item) => (
-            <Button
-              key={item.id}
-              type="button"
-              variant={resolution === item.id ? "default" : "outline"}
-              className="h-auto flex-col rounded-2xl px-3 py-3"
-              onClick={() => setResolution(item.id)}
-            >
-              <span className="text-sm font-medium">{item.name}</span>
-              <span className="text-[11px] text-muted-foreground">{item.size}</span>
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            Quality
-          </p>
-          <Badge variant="outline">{quality[0]}%</Badge>
-        </div>
-        <Slider
-          value={quality}
-          min={1}
-          max={100}
-          step={1}
-          onValueChange={setQuality}
-        />
-      </div>
-
-      <Button type="button" className="w-full rounded-2xl" size="lg">
-        <Download className="size-4" />
-        Export mockup
-      </Button>
-
-      <p className="text-center text-xs text-muted-foreground">
-        Free export is currently shown as a UI preset with watermark messaging.
-      </p>
+      <button type="button" className="flex w-full items-center gap-2.5 rounded-lg border border-border/60 bg-background/70 px-3 py-3 text-left transition hover:bg-muted/25">
+        <span className="flex size-8 items-center justify-center rounded-lg bg-muted/35">
+          <FileImage className="size-4 text-muted-foreground" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold text-foreground">Dieline Preview</span>
+          <span className="block text-[10px] text-muted-foreground">View trim / bleed lines</span>
+        </span>
+        <ChevronRight className="size-4 text-muted-foreground" />
+      </button>
     </PanelShell>
   )
 }

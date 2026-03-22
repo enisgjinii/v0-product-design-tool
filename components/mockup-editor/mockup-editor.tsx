@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useIsMobile } from "@/components/ui/use-mobile"
 import { EditorSidebar } from "./editor-sidebar"
 import { EditPanel } from "./edit-panel"
 import { ModelsPanel } from "./models-panel"
@@ -8,6 +9,7 @@ import { ColorPanel } from "./color-panel"
 import { MaterialPanel } from "./material-panel"
 import { BackgroundPanel } from "./background-panel"
 import { ExportPanel } from "./export-panel"
+import { MorePanel } from "./more-panel"
 import { MockupCanvas } from "./mockup-canvas"
 import {
   type EditorSession,
@@ -19,6 +21,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 
 export function MockupEditor() {
+  const isMobile = useIsMobile()
   const [session, setSession] = useState<EditorSession>(getDefaultEditorSession)
   const [isSessionReady, setIsSessionReady] = useState(false)
   const hasLoggedStorageErrorRef = useRef(false)
@@ -114,6 +117,8 @@ export function MockupEditor() {
     productColor,
     selectedMaterial,
     selectedBackground,
+    customBackgroundColor,
+    backgroundImage,
     labelImage,
     rotation,
     zoom,
@@ -208,16 +213,35 @@ export function MockupEditor() {
         return (
           <BackgroundPanel
             selectedBackground={selectedBackground}
+            customBackgroundColor={customBackgroundColor}
+            backgroundImage={backgroundImage}
             onBackgroundChange={(background) =>
               updateSession((prev) => ({
                 ...prev,
                 selectedBackground: background,
+                backgroundImage: null,
+              }))
+            }
+            onCustomBackgroundColorChange={(color) =>
+              updateSession((prev) => ({
+                ...prev,
+                customBackgroundColor: color,
+                selectedBackground: "custom",
+                backgroundImage: null,
+              }))
+            }
+            onBackgroundImageChange={(image) =>
+              updateSession((prev) => ({
+                ...prev,
+                backgroundImage: image,
               }))
             }
           />
         )
       case "export":
         return <ExportPanel />
+      case "more":
+        return <MorePanel />
       default:
         return (
           <EditPanel
@@ -238,6 +262,8 @@ export function MockupEditor() {
         productColor={productColor}
         selectedMaterial={selectedMaterial}
         selectedBackground={selectedBackground}
+        customBackgroundColor={customBackgroundColor}
+        backgroundImage={backgroundImage}
         rotation={rotation}
         zoom={zoom}
         onRotationChange={handleRotationChange}
@@ -246,7 +272,14 @@ export function MockupEditor() {
       />
 
       <div className="pointer-events-none absolute left-4 top-4 z-20 sm:left-6 sm:top-6">
-        <div className="pointer-events-auto flex items-start gap-3">
+        <div
+          className={[
+            "pointer-events-auto gap-3",
+            isMobile
+              ? "flex w-[calc(100vw-2rem)] max-w-[28rem] flex-col"
+              : "flex items-start",
+          ].join(" ")}
+        >
           <EditorSidebar
             activeTab={activeTab}
             onTabChange={(tab) =>
