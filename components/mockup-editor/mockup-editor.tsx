@@ -10,7 +10,7 @@ import { MaterialPanel } from "./material-panel"
 import { BackgroundPanel } from "./background-panel"
 import { ExportPanel } from "./export-panel"
 import { MorePanel } from "./more-panel"
-import { MockupCanvas } from "./mockup-canvas"
+import { MockupCanvas, type MockupExportHandle } from "./mockup-canvas"
 import {
   type EditorSession,
   type Layer,
@@ -25,6 +25,7 @@ export function MockupEditor() {
   const [session, setSession] = useState<EditorSession>(getDefaultEditorSession)
   const [isSessionReady, setIsSessionReady] = useState(false)
   const hasLoggedStorageErrorRef = useRef(false)
+  const exportHandleRef = useRef<MockupExportHandle | null>(null)
 
   useEffect(() => {
     let isCancelled = false
@@ -280,7 +281,19 @@ export function MockupEditor() {
           />
         )
       case "export":
-        return <ExportPanel />
+        return (
+          <ExportPanel
+            exportRef={exportHandleRef}
+            selectedBackground={selectedBackground}
+            customBackgroundColor={customBackgroundColor}
+            customGradientStart={customGradientStart}
+            customGradientEnd={customGradientEnd}
+            customGradientAngle={customGradientAngle}
+            customGradientType={customGradientType}
+            backgroundImage={backgroundImage}
+            backgroundImageFit={backgroundImageFit}
+          />
+        )
       case "more":
         return <MorePanel />
       default:
@@ -315,6 +328,7 @@ export function MockupEditor() {
         onRotationChange={handleRotationChange}
         onZoomChange={handleZoomChange}
         onResetView={handleResetView}
+        exportRef={exportHandleRef}
       />
 
       <div className="pointer-events-none absolute left-4 top-4 z-20 sm:left-6 sm:top-6">

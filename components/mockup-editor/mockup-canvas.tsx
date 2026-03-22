@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   ArcRotateCamera,
+  BackgroundMaterial,
   Color3,
   Color4,
   DirectionalLight,
-  Engine,
   HemisphericLight,
+  Engine,
   Mesh,
   MeshBuilder,
   Scene,
   SceneLoader,
-  StandardMaterial,
-  DynamicTexture,
+  ShadowGenerator,
+  Tools,
   TransformNode,
   Vector3,
 } from "@babylonjs/core"
@@ -28,6 +29,15 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+
+export interface MockupExportHandle {
+  captureScene(width: number, height: number, mimeType: string): Promise<string>
+  getCanvas(): HTMLCanvasElement | null
+  startAnimation(type: string): void
+  stopAnimation(): void
+  setOpaqueBackground(hexColor: string): void
+  restoreBackground(): void
+}
 
 interface MockupCanvasProps {
   labelImage: string | null
@@ -47,6 +57,7 @@ interface MockupCanvasProps {
   onRotationChange: (rotation: number) => void
   onZoomChange: (zoom: number) => void
   onResetView: () => void
+  exportRef?: { current: MockupExportHandle | null }
 }
 
 type CameraDefaults = {
@@ -65,8 +76,25 @@ const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string
   concrete: { color: "#a1abb3", floor: ["#a7b0b8", "#c8d0d7"] },
 }
 
-const MODEL_FLOOR_OFFSET = 0.03
-const SHADOW_Y = 0.002
+const MODEL_FLOOR_OFFSET = 0.001
+const SHADOW_Y = 0
+
+function createShadowReceiver(scene: Scene, keyLight: DirectionalLight) {
+  const shadowReceiverMaterial = new BackgroundMaterial("mockup-shadow-receiver-material", scene)
+  shadowReceiverMaterial.shadowOnly = true
+  shadowReceiverMaterial.shadowLevel = 0.78
+  shadowReceiverMaterial.shadowLights = [keyLight]
+
+  const shadowReceiver = MeshBuilder.CreateGround("mockup-shadow-receiver", { width: 1, height: 1 }, scene)
+  shadowReceiver.position.y = SHADOW_Y
+  shadowReceiver.material = shadowReceiverMaterial
+  shadowReceiver.isPickable = false
+  shadowReceiver.receiveShadows = true
+  shadowReceiver.isVisible = false
+  shadowReceiver.alphaIndex = 0
+
+  return shadowReceiver
+}
 
 function getAssetLocation(modelPath: string) {
   const encodedPath = encodeURI(modelPath)
@@ -179,12 +207,15 @@ export function MockupCanvas({
   onRotationChange,
   onZoomChange,
   onResetView,
+  exportRef,
 }: MockupCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<Engine | null>(null)
   const sceneRef = useRef<Scene | null>(null)
   const cameraRef = useRef<ArcRotateCamera | null>(null)
-  const castShadowRef = useRef<Mesh | null>(null)
+  const keyLightRef = useRef<DirectionalLight | null>(null)
+  const shadowGeneratorRef = useRef<ShadowGenerator | null>(null)
+  const shadowReceiverRef = useRef<Mesh | null>(null)
   const rotationNodeRef = useRef<TransformNode | null>(null)
   const zoomNodeRef = useRef<TransformNode | null>(null)
   const fitNodeRef = useRef<TransformNode | null>(null)
@@ -196,12 +227,22 @@ export function MockupCanvas({
     target: new Vector3(0, 0.5, 0),
   })
 
+  // Animation & export refs
+  const animationActiveRef = useRef<{ type: string; startTime: number } | null>(null)
+  const savedClearColorRef = useRef<Color4 | null>(null)
+  const zoomRef = useRef(zoom)
+  const rotationRef = useRef(rotation)
+
   const [sceneReady, setSceneReady] = useState(false)
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
 
   const disposeCurrentModel = useCallback(() => {
     currentModelContainerRef.current?.dispose()
     currentModelContainerRef.current = null
+    shadowGeneratorRef.current?.getShadowMap()?.renderList?.splice(0)
+    if (shadowReceiverRef.current) {
+      shadowReceiverRef.current.isVisible = false
+    }
 
     modelRootRef.current?.dispose()
     modelRootRef.current = null
@@ -210,9 +251,10 @@ export function MockupCanvas({
   const fitCameraToModel = useCallback(() => {
     const engine = engineRef.current
     const camera = cameraRef.current
+    const keyLight = keyLightRef.current
     const modelRoot = modelRootRef.current
-    const castShadow = castShadowRef.current
-    if (!engine || !camera || !modelRoot) return
+    const shadowReceiver = shadowReceiverRef.current
+    if (!engine || !camera || !modelRoot || !keyLight) return
 
     modelRoot.computeWorldMatrix(true)
 
@@ -226,19 +268,24 @@ export function MockupCanvas({
     modelRoot.scaling.setAll(baseScale)
     modelRoot.computeWorldMatrix(true)
 
-    if (castShadow) {
-      const footprintX = Math.max(0.62, size.x * baseScale * 0.76)
-      const footprintZ = Math.max(0.62, size.z * baseScale * 0.76)
+    if (shadowReceiver) {
+      const footprintX = Math.max(0.85, size.x * baseScale)
+      const footprintZ = Math.max(0.85, size.z * baseScale)
+      const receiverExtent = Math.max(7.5, Math.max(footprintX, footprintZ) * 4.8)
 
-      castShadow.position.x = footprintX * 0.68
-      castShadow.position.y = SHADOW_Y
-      castShadow.position.z = footprintZ * 0.22
-      castShadow.rotation.y = 0
-      castShadow.scaling.x = Math.max(1.05, footprintX * 1.9)
-      castShadow.scaling.y = 1
-      castShadow.scaling.z = Math.max(0.86, footprintZ * 1.42)
-      castShadow.isVisible = true
+      shadowReceiver.position.set(0, SHADOW_Y, 0)
+      shadowReceiver.scaling.set(receiverExtent, 1, receiverExtent)
+      shadowReceiver.isVisible = true
     }
+
+    const lightHeight = Math.max(4.6, size.y * baseScale * 3.2)
+    const lightDistance = Math.max(4.2, Math.max(size.x, size.z) * baseScale * 2.4)
+    keyLight.position = new Vector3(lightDistance, lightHeight, lightDistance)
+    keyLight.direction = keyLight.position.scale(-1).normalize()
+    keyLight.shadowFrustumSize = Math.max(6, Math.max(size.x, size.z, size.y) * baseScale * 4.8)
+    keyLight.autoUpdateExtends = false
+    keyLight.shadowMinZ = 0.1
+    keyLight.shadowMaxZ = Math.max(14, lightHeight * 3.6)
 
     const modelHeight = Math.max(0.4, size.y * baseScale)
     const modelRadius = Math.max(0.4, size.length() * 0.5 * baseScale)
@@ -267,6 +314,70 @@ export function MockupCanvas({
     defaultCameraStateRef.current = {
       position: cameraPosition.clone(),
       target: target.clone(),
+    }
+  }, [])
+
+  const handleAnimationFrame = useCallback(() => {
+    const anim = animationActiveRef.current
+    if (!anim) return
+
+    const rotNode = rotationNodeRef.current
+    const zoomNode = zoomNodeRef.current
+    if (!rotNode || !zoomNode) return
+
+    const t = (performance.now() - anim.startTime) / 1000
+    const baseRotY = rotationRef.current * Math.PI / 180
+    const baseZoom = zoomRef.current
+
+    switch (anim.type) {
+      case "rotation":
+        rotNode.rotation.y = baseRotY + (t / 8) * Math.PI * 2
+        rotNode.rotation.x = 0
+        rotNode.position.y = 0
+        zoomNode.scaling.setAll(baseZoom)
+        break
+      case "multi-axis":
+        rotNode.rotation.y = baseRotY + (t / 10) * Math.PI * 2
+        rotNode.rotation.x = Math.sin(t * 1.1) * 0.22
+        rotNode.position.y = 0
+        zoomNode.scaling.setAll(baseZoom)
+        break
+      case "float":
+        rotNode.rotation.y = baseRotY + (t / 28) * Math.PI * 2
+        rotNode.rotation.x = 0
+        rotNode.position.y = Math.sin(t * 0.9) * 0.08
+        zoomNode.scaling.setAll(baseZoom)
+        break
+      case "heartbeat": {
+        const beat = Math.max(0, Math.sin(t * Math.PI * 1.4))
+        rotNode.rotation.y = baseRotY
+        rotNode.rotation.x = 0
+        rotNode.position.y = 0
+        zoomNode.scaling.setAll(baseZoom * (1 + beat * beat * 0.08))
+        break
+      }
+      case "zoom": {
+        const cycle = (t % 7) / 7
+        rotNode.rotation.y = baseRotY
+        rotNode.rotation.x = 0
+        rotNode.position.y = 0
+        zoomNode.scaling.setAll(baseZoom * (1 + Math.sin(cycle * Math.PI * 2) * 0.16))
+        break
+      }
+      case "drop": {
+        const d = 0.55
+        const ease = Math.min(t / d, 1)
+        const drop = 1 - Math.pow(1 - ease, 3)
+        const bounceT = t - d
+        const bounce = bounceT > 0 ? Math.sin(bounceT * 9) * Math.exp(-bounceT * 5) * 0.12 : 0
+        rotNode.position.y = -2.5 * (1 - drop) + bounce
+        rotNode.rotation.y = baseRotY
+        rotNode.rotation.x = 0
+        zoomNode.scaling.setAll(baseZoom)
+        break
+      }
+      default:
+        break
     }
   }, [])
 
@@ -316,73 +427,45 @@ export function MockupCanvas({
     camera.attachControl(canvas, true)
 
     const ambientLight = new HemisphericLight("ambient-light", new Vector3(0, 1, 0), scene)
-    ambientLight.intensity = 0.78
+    ambientLight.intensity = 1.02
     ambientLight.groundColor = new Color3(0.94, 0.95, 0.97)
     ambientLight.specular = new Color3(0.18, 0.18, 0.18)
 
-    const frontFillLight = new HemisphericLight("front-fill-light", new Vector3(0.4, 0.85, 0.55), scene)
-    frontFillLight.intensity = 0.24
-    frontFillLight.groundColor = new Color3(0.96, 0.96, 0.98)
-    frontFillLight.specular = new Color3(0.12, 0.12, 0.12)
+    const frontFillLight = new HemisphericLight("front-fill-light", new Vector3(0.35, 0.95, 0.45), scene)
+    frontFillLight.intensity = 0.16
+    frontFillLight.groundColor = new Color3(0.97, 0.97, 0.98)
+    frontFillLight.specular = new Color3(0.08, 0.08, 0.08)
 
-    const keyLight = new DirectionalLight("key-light", new Vector3(-0.72, -1.2, 0.22), scene)
-    keyLight.position = new Vector3(7, 8.5, -2.2)
-    keyLight.intensity = 1.35
-    keyLight.autoUpdateExtends = true
-    keyLight.autoCalcShadowZBounds = true
-    keyLight.shadowOrthoScale = 0.35
+    const keyLight = new DirectionalLight("key-light", new Vector3(-1, -1.5, -1), scene)
+    keyLight.position = new Vector3(4, 6, 4)
+    keyLight.intensity = 1.95
+    keyLight.shadowOrthoScale = 0
+    keyLight.autoCalcShadowZBounds = false
 
-    const fillLight = new DirectionalLight("fill-light", new Vector3(0.75, -0.45, 0.3), scene)
-    fillLight.position = new Vector3(-5, 3, -2)
-    fillLight.intensity = 0.14
+    const fillLight = new DirectionalLight("fill-light", new Vector3(0.75, -0.6, 0.5), scene)
+    fillLight.position = new Vector3(-3, 2, -2)
+    fillLight.intensity = 0.42
 
-    const castShadowTexture = new DynamicTexture("mockup-cast-shadow-texture", { width: 1024, height: 512 }, scene, false)
-    const castShadowContext = castShadowTexture.getContext()
-    castShadowContext.clearRect(0, 0, 1024, 512)
-
-    const outerShadow = castShadowContext.createRadialGradient(700, 286, 34, 700, 286, 244)
-    outerShadow.addColorStop(0, "rgba(0, 0, 0, 0.19)")
-    outerShadow.addColorStop(0.34, "rgba(0, 0, 0, 0.12)")
-    outerShadow.addColorStop(0.72, "rgba(0, 0, 0, 0.055)")
-    outerShadow.addColorStop(1, "rgba(0, 0, 0, 0)")
-    castShadowContext.fillStyle = outerShadow
-    castShadowContext.fillRect(0, 0, 1024, 512)
-
-    const transitionShadow = castShadowContext.createRadialGradient(560, 270, 18, 560, 270, 150)
-    transitionShadow.addColorStop(0, "rgba(0, 0, 0, 0.055)")
-    transitionShadow.addColorStop(0.55, "rgba(0, 0, 0, 0.024)")
-    transitionShadow.addColorStop(1, "rgba(0, 0, 0, 0)")
-    castShadowContext.fillStyle = transitionShadow
-    castShadowContext.fillRect(0, 0, 1024, 512)
-
-    castShadowTexture.hasAlpha = true
-    castShadowTexture.update(false)
-
-    const castShadowMaterial = new StandardMaterial("mockup-cast-shadow-material", scene)
-    castShadowMaterial.diffuseColor = Color3.Black()
-    castShadowMaterial.specularColor = Color3.Black()
-    castShadowMaterial.emissiveColor = Color3.Black()
-    castShadowMaterial.disableLighting = true
-    castShadowMaterial.disableDepthWrite = true
-    castShadowMaterial.backFaceCulling = false
-    castShadowMaterial.useAlphaFromDiffuseTexture = true
-    castShadowMaterial.diffuseTexture = castShadowTexture
-    castShadowMaterial.alpha = 0.9
+    const shadowGenerator = new ShadowGenerator(2048, keyLight)
+    shadowGenerator.useBlurExponentialShadowMap = true
+    shadowGenerator.useKernelBlur = true
+    shadowGenerator.blurKernel = 88
+    shadowGenerator.bias = 0.0002
+    shadowGenerator.normalBias = 0.02
+    shadowGenerator.darkness = 0.18
+    shadowGenerator.transparencyShadow = true
 
     const rotationNode = new TransformNode("model-rotation-root", scene)
     const zoomNode = new TransformNode("model-zoom-root", scene)
     const fitNode = new TransformNode("model-fit-root", scene)
 
-    zoomNode.parent = rotationNode
-    fitNode.parent = zoomNode
+    rotationNode.parent = zoomNode
+    fitNode.parent = rotationNode
 
-    const castShadow = MeshBuilder.CreateGround("mockup-cast-shadow", { width: 1, height: 1 }, scene)
-    castShadow.position.y = SHADOW_Y
-    castShadow.material = castShadowMaterial
-    castShadow.parent = fitNode
-    castShadow.isPickable = false
-    castShadow.renderingGroupId = 1
-    castShadow.isVisible = false
+    const shadowReceiver = createShadowReceiver(scene, keyLight)
+    shadowReceiver.parent = zoomNode
+
+    scene.registerBeforeRender(handleAnimationFrame)
 
     engine.runRenderLoop(() => {
       scene.render()
@@ -398,10 +481,61 @@ export function MockupCanvas({
     engineRef.current = engine
     sceneRef.current = scene
     cameraRef.current = camera
-    castShadowRef.current = castShadow
+    keyLightRef.current = keyLight
+    shadowGeneratorRef.current = shadowGenerator
+    shadowReceiverRef.current = shadowReceiver
     rotationNodeRef.current = rotationNode
     zoomNodeRef.current = zoomNode
     fitNodeRef.current = fitNode
+
+    if (exportRef) {
+      exportRef.current = {
+        captureScene: (width, height, mimeType) =>
+          new Promise((resolve, reject) => {
+            const eng = engineRef.current
+            const cam = cameraRef.current
+            if (!eng || !cam) { reject(new Error("Not ready")); return }
+            Tools.CreateScreenshotUsingRenderTarget(
+              eng,
+              cam,
+              { width, height },
+              (data) => {
+                if (data) resolve(data)
+                else reject(new Error("Capture failed"))
+              },
+              mimeType
+            )
+          }),
+        getCanvas: () => canvasRef.current,
+        startAnimation: (type) => {
+          animationActiveRef.current = { type, startTime: performance.now() }
+        },
+        stopAnimation: () => {
+          animationActiveRef.current = null
+          const rotNode = rotationNodeRef.current
+          const zoomNode = zoomNodeRef.current
+          if (rotNode) {
+            rotNode.rotation.y = rotationRef.current * Math.PI / 180
+            rotNode.rotation.x = 0
+            rotNode.position.y = 0
+          }
+          if (zoomNode) zoomNode.scaling.setAll(zoomRef.current)
+        },
+        setOpaqueBackground: (hexColor) => {
+          const s = sceneRef.current
+          if (!s) return
+          savedClearColorRef.current = s.clearColor.clone()
+          s.clearColor = toColor4(hexColor)
+        },
+        restoreBackground: () => {
+          const s = sceneRef.current
+          if (!s || !savedClearColorRef.current) return
+          s.clearColor = savedClearColorRef.current.clone()
+          savedClearColorRef.current = null
+        },
+      }
+    }
+
     setSceneReady(true)
 
     return () => {
@@ -409,17 +543,21 @@ export function MockupCanvas({
       setSceneReady(false)
       disposeCurrentModel()
       camera.detachControl()
+      scene.unregisterBeforeRender(handleAnimationFrame)
       scene.dispose()
       engine.dispose()
+      if (exportRef) exportRef.current = null
       engineRef.current = null
       sceneRef.current = null
       cameraRef.current = null
-      castShadowRef.current = null
+      keyLightRef.current = null
+      shadowGeneratorRef.current = null
+      shadowReceiverRef.current = null
       rotationNodeRef.current = null
       zoomNodeRef.current = null
       fitNodeRef.current = null
     }
-  }, [disposeCurrentModel, fitCameraToModel])
+  }, [disposeCurrentModel, fitCameraToModel, handleAnimationFrame])
 
   useEffect(() => {
     const scene = sceneRef.current
@@ -453,6 +591,7 @@ export function MockupCanvas({
 
         container.meshes.forEach((mesh) => {
           mesh.receiveShadows = false
+          shadowGeneratorRef.current?.addShadowCaster(mesh, true)
         })
 
         currentModelContainerRef.current = container
@@ -508,6 +647,10 @@ export function MockupCanvas({
 
     zoomNode.scaling.setAll(zoom)
   }, [sceneReady, zoom])
+
+  // Mirror props to refs for animation frame callback
+  useEffect(() => { zoomRef.current = zoom }, [zoom])
+  useEffect(() => { rotationRef.current = rotation }, [rotation])
 
   const handleResetCamera = useCallback(() => {
     const camera = cameraRef.current
