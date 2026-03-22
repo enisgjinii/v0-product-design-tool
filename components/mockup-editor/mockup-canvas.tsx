@@ -29,7 +29,7 @@ export interface MockupExportHandle {
 interface MockupCanvasProps {
   labelImage: string | null
   modelPath: string
-  productColor: string
+  productColor: string | null
   selectedMaterial: string
   selectedBackground: string
   customBackgroundColor: string | null
@@ -45,6 +45,18 @@ interface MockupCanvasProps {
   onZoomChange: (zoom: number) => void
   onResetView: () => void
   exportRef?: { current: MockupExportHandle | null }
+}
+
+type OriginalMaterialState = {
+  clearcoat?: number
+  clearcoatRoughness?: number
+  color?: string
+  depthWrite: boolean
+  metalness?: number
+  opacity: number
+  roughness?: number
+  transmission?: number
+  transparent: boolean
 }
 
 type CameraDefaults = {
@@ -198,8 +210,37 @@ function cloneMeshMaterials(root: THREE.Object3D) {
   })
 }
 
-function applyMaterialOverrides(root: THREE.Object3D, productColor: string, selectedMaterial: string) {
-  const tint = new THREE.Color(productColor)
+function getOriginalMaterialState(material: THREE.Material): OriginalMaterialState {
+  if (material.userData.mockupOriginalMaterial) {
+    return material.userData.mockupOriginalMaterial as OriginalMaterialState
+  }
+
+  const original: OriginalMaterialState = {
+    depthWrite: material.depthWrite,
+    opacity: material.opacity,
+    transparent: material.transparent,
+  }
+
+  if ("color" in material && material.color instanceof THREE.Color) {
+    original.color = `#${material.color.getHexString()}`
+  }
+
+  if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+    original.metalness = material.metalness
+    original.roughness = material.roughness
+  }
+
+  if (material instanceof THREE.MeshPhysicalMaterial) {
+    original.clearcoat = material.clearcoat
+    original.clearcoatRoughness = material.clearcoatRoughness
+    original.transmission = material.transmission
+  }
+
+  material.userData.mockupOriginalMaterial = original
+  return original
+}
+
+function applyMaterialOverrides(root: THREE.Object3D, productColor: string | null, selectedMaterial: string) {
   const profile = getMaterialProfile(selectedMaterial)
 
   root.traverse((child: THREE.Object3D) => {
@@ -208,11 +249,15 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string, sele
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
     materials.forEach((material: THREE.Material) => {
-      if ("color" in material && material.color instanceof THREE.Color) {
-        material.color.copy(tint)
-      }
+      const original = getOriginalMaterialState(material)
 
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+        if (productColor && "color" in material && material.color instanceof THREE.Color) {
+          material.color.set(productColor)
+        } else if (original.color) {
+          material.color.set(original.color)
+        }
+
         material.roughness = profile.roughness
         material.metalness = profile.metalness
         material.transparent = profile.opacity < 1 || profile.transmission > 0
@@ -224,6 +269,8 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string, sele
           material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
           material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
         }
+      } else if (original.color && "color" in material && material.color instanceof THREE.Color) {
+        material.color.set(productColor ?? original.color)
       }
 
       material.needsUpdate = true

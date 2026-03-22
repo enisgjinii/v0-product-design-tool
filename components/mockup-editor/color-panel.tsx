@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Check, Copy, Plus } from "lucide-react"
+import { Check, Copy, Plus, Undo2 } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 
@@ -38,8 +38,8 @@ const namedColors = [
 ]
 
 interface ColorPanelProps {
-  selectedColor: string
-  onColorChange: (color: string) => void
+  selectedColor: string | null
+  onColorChange: (color: string | null) => void
 }
 
 function normalizeHexColor(value: string) {
@@ -117,12 +117,12 @@ function getNearestColorName(hex: string) {
 
 export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
   const colorInputRef = useRef<HTMLInputElement>(null)
-  const [hexDraft, setHexDraft] = useState(selectedColor.toUpperCase())
+  const [hexDraft, setHexDraft] = useState((selectedColor ?? "").toUpperCase())
   const [savedColors, setSavedColors] = useState<string[]>([])
   const [copied, setCopied] = useState(false)
   const [activeTab, setActiveTab] = useState<"picker" | "presets" | "saved">("picker")
 
-  useEffect(() => { setHexDraft(selectedColor.toUpperCase()) }, [selectedColor])
+  useEffect(() => { setHexDraft((selectedColor ?? "").toUpperCase()) }, [selectedColor])
 
   useEffect(() => {
     try {
@@ -140,17 +140,22 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
 
   const handleHexCommit = () => {
     const n = normalizeHexColor(hexDraft)
-    if (!isValidHexColor(n)) { setHexDraft(selectedColor.toUpperCase()); return }
+    if (!isValidHexColor(n)) {
+      setHexDraft((selectedColor ?? "").toUpperCase())
+      return
+    }
     setHexDraft(n)
     onColorChange(n)
   }
 
   const handleSaveCurrentColor = () => {
+    if (!selectedColor) return
     const n = selectedColor.toUpperCase()
     persistSavedColors([n, ...savedColors.filter((c) => c !== n)].slice(0, 12))
   }
 
   const handleCopyColor = async () => {
+    if (!selectedColor) return
     try {
       await navigator.clipboard.writeText(selectedColor.toUpperCase())
       setCopied(true)
@@ -158,16 +163,22 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
     } catch {}
   }
 
-  const selectedColorName = useMemo(() => getNearestColorName(selectedColor.toUpperCase()), [selectedColor])
-  const harmonyColors = useMemo(() => buildHarmonyColors(selectedColor.toUpperCase()), [selectedColor])
-  const isColorSaved = savedColors.includes(selectedColor.toUpperCase())
+  const selectedColorName = useMemo(
+    () => (selectedColor ? getNearestColorName(selectedColor.toUpperCase()) : "Original"),
+    [selectedColor]
+  )
+  const harmonyColors = useMemo(
+    () => (selectedColor ? buildHarmonyColors(selectedColor.toUpperCase()) : []),
+    [selectedColor]
+  )
+  const isColorSaved = selectedColor ? savedColors.includes(selectedColor.toUpperCase()) : false
 
   return (
     <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <input
         ref={colorInputRef}
         type="color"
-        value={selectedColor}
+        value={selectedColor ?? "#9FE2E0"}
         onChange={(e) => onColorChange(e.target.value.toUpperCase())}
         className="sr-only"
         tabIndex={-1}
@@ -206,19 +217,29 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
                 <button
                   type="button"
                   className="size-12 shrink-0 rounded-full border-2 border-white shadow-md ring-1 ring-slate-200 transition hover:scale-105"
-                  style={{ backgroundColor: selectedColor }}
+                  style={
+                    selectedColor
+                      ? { backgroundColor: selectedColor }
+                      : {
+                          background:
+                            "linear-gradient(135deg, #f8fafc 0%, #f8fafc 45%, #dbe4ee 45%, #dbe4ee 55%, #f8fafc 55%, #f8fafc 100%)",
+                        }
+                  }
                   onClick={() => colorInputRef.current?.click()}
                   aria-label="Open color picker"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-slate-800">{selectedColorName}</p>
-                  <p className="text-xs text-slate-400">Selected color</p>
+                  <p className="text-xs text-slate-400">
+                    {selectedColor ? "Selected color" : "Using model original color"}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleCopyColor()}
-                  className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+                  className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Copy hex"
+                  disabled={!selectedColor}
                 >
                   {copied ? <Check className="size-4 text-[#18bdb6]" /> : <Copy className="size-4" />}
                 </button>
@@ -233,9 +254,11 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
                     onChange={(e) => setHexDraft(normalizeHexColor(e.target.value))}
                     onBlur={handleHexCommit}
                     onKeyDown={(e) => e.key === "Enter" && handleHexCommit()}
-                    className="w-full bg-transparent text-sm font-medium uppercase text-slate-700 outline-none"
+                    className="w-full bg-transparent text-sm font-medium uppercase text-slate-700 outline-none disabled:cursor-not-allowed disabled:text-slate-400"
                     aria-label="Hex color"
                     maxLength={6}
+                    placeholder="ORIGINAL"
+                    disabled={!selectedColor}
                   />
                 </div>
                 <button
@@ -244,6 +267,14 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
                   className="flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 text-sm font-medium text-slate-700 transition hover:bg-white"
                 >
                   Adjust
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onColorChange(null)}
+                  className="flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 text-sm font-medium text-slate-700 transition hover:bg-white"
+                >
+                  <Undo2 className="size-4" />
+                  Original
                 </button>
               </div>
 
@@ -271,7 +302,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
           {activeTab === "presets" && (
             <div className="grid grid-cols-4 gap-2">
               {presetColors.map((preset) => {
-                const isSelected = selectedColor.toUpperCase() === preset.value
+                const isSelected = selectedColor?.toUpperCase() === preset.value
                 return (
                   <button
                     key={preset.value}
@@ -300,7 +331,8 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
               <button
                 type="button"
                 onClick={handleSaveCurrentColor}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#18bdb6] bg-[#f0fffd] text-sm font-medium text-[#0f9f99] transition hover:bg-[#e7fbf9]"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#18bdb6] bg-[#f0fffd] text-sm font-medium text-[#0f9f99] transition hover:bg-[#e7fbf9] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+                disabled={!selectedColor}
               >
                 <Plus className="size-4" />
                 {isColorSaved ? "Update saved color" : "Save current color"}
@@ -313,7 +345,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
               ) : (
                 <div className="grid grid-cols-4 gap-2">
                   {savedColors.map((color) => {
-                    const isSelected = selectedColor.toUpperCase() === color
+                    const isSelected = selectedColor?.toUpperCase() === color
                     return (
                       <button
                         key={color}

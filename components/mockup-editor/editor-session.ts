@@ -26,7 +26,7 @@ export interface EditorSession {
   activeTab: EditorTab
   layers: Layer[]
   selectedModelPath: string
-  productColor: string
+  productColor: string | null
   selectedMaterial: string
   selectedBackground: string
   customBackgroundColor: string | null
@@ -145,7 +145,10 @@ export function normalizeEditorSession(
       typeof input.selectedModelPath === "string" && input.selectedModelPath.length > 0
         ? input.selectedModelPath
         : defaults.selectedModelPath,
-    productColor: typeof input.productColor === "string" ? input.productColor : defaults.productColor,
+    productColor:
+      typeof input.productColor === "string" || input.productColor === null
+        ? input.productColor
+        : defaults.productColor,
     selectedMaterial: normalizeMaterial(input.selectedMaterial, defaults.selectedMaterial),
     selectedBackground:
       typeof input.selectedBackground === "string"
