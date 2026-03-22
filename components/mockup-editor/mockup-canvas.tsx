@@ -66,7 +66,7 @@ const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string
 }
 
 const MODEL_FLOOR_OFFSET = 0.03
-const CONTACT_SHADOW_Y = 0.002
+const SHADOW_Y = 0.002
 
 function getAssetLocation(modelPath: string) {
   const encodedPath = encodeURI(modelPath)
@@ -184,7 +184,6 @@ export function MockupCanvas({
   const engineRef = useRef<Engine | null>(null)
   const sceneRef = useRef<Scene | null>(null)
   const cameraRef = useRef<ArcRotateCamera | null>(null)
-  const contactShadowRef = useRef<Mesh | null>(null)
   const castShadowRef = useRef<Mesh | null>(null)
   const rotationNodeRef = useRef<TransformNode | null>(null)
   const zoomNodeRef = useRef<TransformNode | null>(null)
@@ -212,7 +211,6 @@ export function MockupCanvas({
     const engine = engineRef.current
     const camera = cameraRef.current
     const modelRoot = modelRootRef.current
-    const contactShadow = contactShadowRef.current
     const castShadow = castShadowRef.current
     if (!engine || !camera || !modelRoot) return
 
@@ -228,31 +226,18 @@ export function MockupCanvas({
     modelRoot.scaling.setAll(baseScale)
     modelRoot.computeWorldMatrix(true)
 
-    if (contactShadow) {
-      const footprintX = Math.max(0.7, size.x * baseScale * 0.82)
-      const footprintZ = Math.max(0.7, size.z * baseScale * 0.82)
+    if (castShadow) {
+      const footprintX = Math.max(0.62, size.x * baseScale * 0.76)
+      const footprintZ = Math.max(0.62, size.z * baseScale * 0.76)
 
-      contactShadow.position.x = 0
-      contactShadow.position.y = CONTACT_SHADOW_Y
-      contactShadow.position.z = footprintZ * 0.05
-      contactShadow.scaling.x = footprintX * 1.05
-      contactShadow.scaling.y = 1
-      contactShadow.scaling.z = footprintZ * 1.1
-      contactShadow.isVisible = true
-
-      if (castShadow) {
-        const castOffsetX = footprintX * 0.32
-        const castOffsetZ = footprintZ * 0.16
-
-        castShadow.position.x = castOffsetX
-        castShadow.position.y = CONTACT_SHADOW_Y - 0.0002
-        castShadow.position.z = castOffsetZ
-        castShadow.rotation.y = 0
-        castShadow.scaling.x = Math.max(1.2, footprintX * 2.05)
-        castShadow.scaling.y = 1
-        castShadow.scaling.z = Math.max(1.0, footprintZ * 1.7)
-        castShadow.isVisible = true
-      }
+      castShadow.position.x = footprintX * 0.68
+      castShadow.position.y = SHADOW_Y
+      castShadow.position.z = footprintZ * 0.22
+      castShadow.rotation.y = 0
+      castShadow.scaling.x = Math.max(1.05, footprintX * 1.9)
+      castShadow.scaling.y = 1
+      castShadow.scaling.z = Math.max(0.86, footprintZ * 1.42)
+      castShadow.isVisible = true
     }
 
     const modelHeight = Math.max(0.4, size.y * baseScale)
@@ -351,15 +336,25 @@ export function MockupCanvas({
     fillLight.position = new Vector3(-5, 3, -2)
     fillLight.intensity = 0.14
 
-    const castShadowTexture = new DynamicTexture("mockup-cast-shadow-texture", { width: 768, height: 512 }, scene, false)
+    const castShadowTexture = new DynamicTexture("mockup-cast-shadow-texture", { width: 1024, height: 512 }, scene, false)
     const castShadowContext = castShadowTexture.getContext()
-    const castGradient = castShadowContext.createRadialGradient(320, 256, 28, 320, 256, 238)
-    castGradient.addColorStop(0, "rgba(0, 0, 0, 0.18)")
-    castGradient.addColorStop(0.22, "rgba(0, 0, 0, 0.14)")
-    castGradient.addColorStop(0.62, "rgba(0, 0, 0, 0.07)")
-    castGradient.addColorStop(1, "rgba(0, 0, 0, 0)")
-    castShadowContext.fillStyle = castGradient
-    castShadowContext.fillRect(0, 0, 768, 512)
+    castShadowContext.clearRect(0, 0, 1024, 512)
+
+    const outerShadow = castShadowContext.createRadialGradient(700, 286, 34, 700, 286, 244)
+    outerShadow.addColorStop(0, "rgba(0, 0, 0, 0.19)")
+    outerShadow.addColorStop(0.34, "rgba(0, 0, 0, 0.12)")
+    outerShadow.addColorStop(0.72, "rgba(0, 0, 0, 0.055)")
+    outerShadow.addColorStop(1, "rgba(0, 0, 0, 0)")
+    castShadowContext.fillStyle = outerShadow
+    castShadowContext.fillRect(0, 0, 1024, 512)
+
+    const transitionShadow = castShadowContext.createRadialGradient(560, 270, 18, 560, 270, 150)
+    transitionShadow.addColorStop(0, "rgba(0, 0, 0, 0.055)")
+    transitionShadow.addColorStop(0.55, "rgba(0, 0, 0, 0.024)")
+    transitionShadow.addColorStop(1, "rgba(0, 0, 0, 0)")
+    castShadowContext.fillStyle = transitionShadow
+    castShadowContext.fillRect(0, 0, 1024, 512)
+
     castShadowTexture.hasAlpha = true
     castShadowTexture.update(false)
 
@@ -374,29 +369,6 @@ export function MockupCanvas({
     castShadowMaterial.diffuseTexture = castShadowTexture
     castShadowMaterial.alpha = 0.9
 
-    const contactShadowTexture = new DynamicTexture("mockup-contact-shadow-texture", { width: 512, height: 512 }, scene, false)
-    const contactShadowContext = contactShadowTexture.getContext()
-    const gradient = contactShadowContext.createRadialGradient(256, 256, 18, 256, 256, 220)
-    gradient.addColorStop(0, "rgba(0, 0, 0, 0.28)")
-    gradient.addColorStop(0.32, "rgba(0, 0, 0, 0.18)")
-    gradient.addColorStop(0.68, "rgba(0, 0, 0, 0.06)")
-    gradient.addColorStop(1, "rgba(0, 0, 0, 0)")
-    contactShadowContext.fillStyle = gradient
-    contactShadowContext.fillRect(0, 0, 512, 512)
-    contactShadowTexture.hasAlpha = true
-    contactShadowTexture.update(false)
-
-    const contactShadowMaterial = new StandardMaterial("mockup-contact-shadow-material", scene)
-    contactShadowMaterial.diffuseColor = Color3.Black()
-    contactShadowMaterial.specularColor = Color3.Black()
-    contactShadowMaterial.emissiveColor = Color3.Black()
-    contactShadowMaterial.disableLighting = true
-    contactShadowMaterial.disableDepthWrite = true
-    contactShadowMaterial.backFaceCulling = false
-    contactShadowMaterial.useAlphaFromDiffuseTexture = true
-    contactShadowMaterial.diffuseTexture = contactShadowTexture
-    contactShadowMaterial.alpha = 1
-
     const rotationNode = new TransformNode("model-rotation-root", scene)
     const zoomNode = new TransformNode("model-zoom-root", scene)
     const fitNode = new TransformNode("model-fit-root", scene)
@@ -405,20 +377,12 @@ export function MockupCanvas({
     fitNode.parent = zoomNode
 
     const castShadow = MeshBuilder.CreateGround("mockup-cast-shadow", { width: 1, height: 1 }, scene)
-    castShadow.position.y = CONTACT_SHADOW_Y - 0.0001
+    castShadow.position.y = SHADOW_Y
     castShadow.material = castShadowMaterial
     castShadow.parent = fitNode
     castShadow.isPickable = false
     castShadow.renderingGroupId = 1
     castShadow.isVisible = false
-
-    const contactShadow = MeshBuilder.CreateGround("mockup-contact-shadow", { width: 1, height: 1 }, scene)
-    contactShadow.position.y = CONTACT_SHADOW_Y
-    contactShadow.material = contactShadowMaterial
-    contactShadow.parent = fitNode
-    contactShadow.isPickable = false
-    contactShadow.renderingGroupId = 1
-    contactShadow.isVisible = false
 
     engine.runRenderLoop(() => {
       scene.render()
@@ -434,7 +398,6 @@ export function MockupCanvas({
     engineRef.current = engine
     sceneRef.current = scene
     cameraRef.current = camera
-    contactShadowRef.current = contactShadow
     castShadowRef.current = castShadow
     rotationNodeRef.current = rotationNode
     zoomNodeRef.current = zoomNode
@@ -451,7 +414,6 @@ export function MockupCanvas({
       engineRef.current = null
       sceneRef.current = null
       cameraRef.current = null
-      contactShadowRef.current = null
       castShadowRef.current = null
       rotationNodeRef.current = null
       zoomNodeRef.current = null
