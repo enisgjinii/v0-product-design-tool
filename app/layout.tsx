@@ -11,21 +11,9 @@ export const metadata: Metadata = {
   description: 'Create stunning 3D product mockups with ease',
   generator: 'v0.app',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: '/PackTHC%20Logo%20-%20WHITE.png',
+    shortcut: '/PackTHC%20Logo%20-%20WHITE.png',
+    apple: '/PackTHC%20Logo%20-%20WHITE.png',
   },
 }
 

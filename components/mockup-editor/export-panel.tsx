@@ -19,7 +19,7 @@ const resolutions = [
 
 export function ExportPanel() {
   return (
-    <div className="w-[280px] bg-card border-r border-border p-4 overflow-y-auto">
+    <div className="h-fit max-h-[calc(100vh-2rem)] w-[320px] overflow-y-auto rounded-2xl border border-border bg-card/95 p-4 shadow-lg backdrop-blur">
       <h3 className="font-semibold text-foreground mb-4">Export</h3>
 
       {/* Format Selection */}

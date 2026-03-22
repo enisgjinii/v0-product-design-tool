@@ -9,6 +9,7 @@ import { MaterialPanel } from "./material-panel"
 import { BackgroundPanel } from "./background-panel"
 import { ExportPanel } from "./export-panel"
 import { MockupCanvas } from "./mockup-canvas"
+import { MODEL_OPTIONS } from "./models-catalog"
 
 interface Layer {
   id: string
@@ -20,7 +21,7 @@ interface Layer {
 export function MockupEditor() {
   const [activeTab, setActiveTab] = useState("edit")
   const [layers, setLayers] = useState<Layer[]>([])
-  const [selectedModel, setSelectedModel] = useState("cylinder-1")
+  const [selectedModelPath, setSelectedModelPath] = useState(MODEL_OPTIONS[0].path)
   const [productColor, setProductColor] = useState("#9FE2E0")
   const [selectedMaterial, setSelectedMaterial] = useState("plastic")
   const [selectedBackground, setSelectedBackground] = useState("studio")
@@ -70,8 +71,8 @@ export function MockupEditor() {
       case "models":
         return (
           <ModelsPanel
-            selectedModel={selectedModel}
-            onSelectModel={setSelectedModel}
+            selectedModelPath={selectedModelPath}
+            onSelectModel={setSelectedModelPath}
           />
         )
       case "color":
@@ -110,15 +111,19 @@ export function MockupEditor() {
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Sidebar */}
-      <EditorSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+    <div className="relative h-screen w-screen overflow-hidden bg-background">
+      <MockupCanvas
+        productColor={productColor}
+        labelImage={labelImage}
+        modelPath={selectedModelPath}
+      />
 
-      {/* Panel */}
-      {renderPanel()}
-
-      {/* Canvas */}
-      <MockupCanvas productColor={productColor} labelImage={labelImage} />
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-20 flex items-center gap-2 p-4">
+        <div className="pointer-events-auto">
+          <EditorSidebar activeTab={activeTab} onTabChange={setActiveTab} />
+        </div>
+        <div className="pointer-events-auto">{renderPanel()}</div>
+      </div>
     </div>
   )
 }
