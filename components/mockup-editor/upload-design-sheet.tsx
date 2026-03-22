@@ -1,0 +1,643 @@
+"use client"
+
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import {
+  Hand,
+  ImagePlus,
+  MousePointer2,
+  Redo2,
+  Type,
+  Undo2,
+  Upload,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react"
+import * as THREE from "three"
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
+import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
+import { type Layer } from "./editor-session"
+import { MODEL_OPTIONS } from "./models-catalog"
+
+type UploadDesignTab = "uploads" | "text"
+type SurfaceTool = "select" | "hand"
+
+interface UploadDesignSheetProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  layers: Layer[]
+  labelImage: string | null
+  selectedModelPath: string
+  productColor: string | null
+  selectedMaterial: string
+  onUpload: (file: File) => void
+  onAddText: () => void
+}
+
+type PipPreviewLayout = {
+  cameraPosition: THREE.Vector3
+  modelPosition: THREE.Vector3
+  modelScale: number
+  receiverSize: number
+  target: THREE.Vector3
+}
+
+const NAV_ITEMS: Array<{
+  id: UploadDesignTab
+  label: string
+  icon: React.ComponentType<{ className?: string }>
+}> = [
+  { id: "uploads", label: "Uploads", icon: Upload },
+  { id: "text", label: "Text", icon: Type },
+]
+
+function cloneMeshMaterials(root: THREE.Object3D) {
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+
+    if (Array.isArray(child.material)) {
+      child.material = child.material.map((material: THREE.Material) => material.clone())
+      return
+    }
+
+    if (child.material) {
+      child.material = child.material.clone()
+    }
+  })
+}
+
+function getMaterialProfile(selectedMaterial: string) {
+  switch (selectedMaterial) {
+    case "matte":
+      return { metalness: 0.02, opacity: 1, roughness: 0.94, transmission: 0 }
+    case "glossy":
+      return { metalness: 0.08, opacity: 1, roughness: 0.18, transmission: 0 }
+    case "satin":
+      return { metalness: 0.04, opacity: 1, roughness: 0.42, transmission: 0 }
+    case "frosted":
+      return { metalness: 0.02, opacity: 0.72, roughness: 0.84, transmission: 0.08 }
+    case "translucent":
+      return { metalness: 0.02, opacity: 0.68, roughness: 0.28, transmission: 0.42 }
+    case "soft-touch":
+      return { metalness: 0, opacity: 1, roughness: 1, transmission: 0 }
+    case "hard-plastic":
+      return { metalness: 0.03, opacity: 1, roughness: 0.34, transmission: 0 }
+    case "ceramic":
+      return { metalness: 0.02, opacity: 1, roughness: 0.24, transmission: 0 }
+    case "rubber":
+      return { metalness: 0, opacity: 1, roughness: 0.98, transmission: 0 }
+    default:
+      return { metalness: 0.04, opacity: 1, roughness: 0.56, transmission: 0 }
+  }
+}
+
+function applyMaterialOverrides(root: THREE.Object3D, productColor: string | null, selectedMaterial: string) {
+  const profile = getMaterialProfile(selectedMaterial)
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+
+    const materials = Array.isArray(child.material) ? child.material : [child.material]
+
+    materials.forEach((material: THREE.Material) => {
+      if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+        if (productColor) {
+          material.color.set(productColor)
+        }
+
+        material.roughness = profile.roughness
+        material.metalness = profile.metalness
+        material.transparent = profile.opacity < 1 || profile.transmission > 0
+        material.opacity = profile.opacity
+        material.depthWrite = !material.transparent
+
+        if (material instanceof THREE.MeshPhysicalMaterial) {
+          material.transmission = profile.transmission
+          material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
+          material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
+        }
+      } else if (productColor && "color" in material && material.color instanceof THREE.Color) {
+        material.color.set(productColor)
+      }
+
+      material.needsUpdate = true
+    })
+  })
+}
+
+function computePreviewLayout(object: THREE.Object3D): PipPreviewLayout {
+  object.updateWorldMatrix(true, true)
+
+  const box = new THREE.Box3().setFromObject(object)
+  const size = box.getSize(new THREE.Vector3())
+  const center = box.getCenter(new THREE.Vector3())
+  const maxDimension = Math.max(size.x, size.y, size.z) || 1
+  const modelScale = 1.7 / maxDimension
+  const modelHeight = Math.max(0.5, size.y * modelScale)
+  const modelRadius = Math.max(0.45, size.length() * 0.45 * modelScale)
+  const distance = Math.max(modelRadius * 2.6, 2.45)
+  const azimuth = (26 * Math.PI) / 180
+  const target = new THREE.Vector3(0, Math.max(0.22, modelHeight * 0.48), 0)
+
+  return {
+    cameraPosition: new THREE.Vector3(
+      Math.sin(azimuth) * distance,
+      Math.max(modelHeight * 0.72, distance * 0.4),
+      Math.cos(azimuth) * distance
+    ),
+    modelPosition: new THREE.Vector3(
+      -center.x * modelScale,
+      -box.min.y * modelScale + 0.001,
+      -center.z * modelScale
+    ),
+    modelScale,
+    receiverSize: Math.max(2.7, Math.max(size.x, size.z) * modelScale * 2.8),
+    target,
+  }
+}
+
+function disposeModel(root: THREE.Object3D | null) {
+  if (!root) return
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+    child.geometry?.dispose()
+
+    if (Array.isArray(child.material)) {
+      child.material.forEach((material: THREE.Material) => material.dispose())
+    } else {
+      child.material?.dispose()
+    }
+  })
+}
+
+function PipScene({
+  layout,
+  model,
+}: {
+  layout: PipPreviewLayout | null
+  model: THREE.Object3D | null
+}) {
+  const groupRef = useRef<THREE.Group | null>(null)
+  const { camera } = useThree()
+
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || !layout) return
+
+    camera.fov = 38
+    camera.near = 0.01
+    camera.far = 100
+    camera.position.copy(layout.cameraPosition)
+    camera.lookAt(layout.target)
+    camera.updateProjectionMatrix()
+  }, [camera, layout])
+
+  useFrame((_, delta) => {
+    if (!groupRef.current) return
+    groupRef.current.rotation.y += delta * 0.42
+  })
+
+  return (
+    <>
+      <ambientLight intensity={0.58} />
+      <hemisphereLight args={["#ffffff", "#eef2f7", 1.1]} />
+      <directionalLight
+        castShadow
+        intensity={1.5}
+        position={[3.4, 5.2, 3]}
+        shadow-mapSize-height={1024}
+        shadow-mapSize-width={1024}
+      />
+      <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} visible={!!layout}>
+        <planeGeometry args={[layout?.receiverSize ?? 1, layout?.receiverSize ?? 1]} />
+        <shadowMaterial opacity={0.16} transparent />
+      </mesh>
+      <group ref={groupRef}>
+        {model && layout ? (
+          <primitive
+            object={model}
+            position={layout.modelPosition.toArray()}
+            scale={layout.modelScale}
+          />
+        ) : null}
+      </group>
+    </>
+  )
+}
+
+function ModelPipPreview({
+  modelPath,
+  productColor,
+  selectedMaterial,
+}: {
+  modelPath: string
+  productColor: string | null
+  selectedMaterial: string
+}) {
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
+  const [model, setModel] = useState<THREE.Object3D | null>(null)
+
+  const layout = useMemo(() => (model ? computePreviewLayout(model) : null), [model])
+
+  useEffect(() => {
+    setLoadState("loading")
+
+    let cancelled = false
+    const loader = new GLTFLoader()
+
+    void loader
+      .loadAsync(encodeURI(modelPath))
+      .then((gltf: { scene: THREE.Group; scenes: THREE.Group[] }) => {
+        if (cancelled) return
+
+        const source = gltf.scene || gltf.scenes[0]
+        const instance = cloneSkeleton(source)
+        cloneMeshMaterials(instance)
+        applyMaterialOverrides(instance, productColor, selectedMaterial)
+        setModel((current) => {
+          disposeModel(current)
+          return instance
+        })
+        setLoadState("ready")
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        console.error("Unable to load PiP model preview.", error)
+        setLoadState("error")
+      })
+
+    return () => {
+      cancelled = true
+      setModel((current) => {
+        disposeModel(current)
+        return null
+      })
+    }
+  }, [modelPath, productColor, selectedMaterial])
+
+  useEffect(() => {
+    if (!model) return
+    applyMaterialOverrides(model, productColor, selectedMaterial)
+  }, [model, productColor, selectedMaterial])
+
+  return (
+    <div className="relative mt-4 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f3f4f6_100%)]">
+      <div className="aspect-[1.05] w-full">
+        <Canvas
+          camera={{ fov: 38, near: 0.01, far: 100, position: [0, 1.15, 3.1] }}
+          className="h-full w-full"
+          dpr={[1, 1.5]}
+          gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
+          onCreated={({ gl }) => {
+            gl.outputColorSpace = THREE.SRGBColorSpace
+            gl.shadowMap.enabled = true
+            gl.shadowMap.type = THREE.PCFSoftShadowMap
+            gl.setClearColor("#000000", 0)
+          }}
+          shadows
+        >
+          <PipScene layout={layout} model={model} />
+        </Canvas>
+      </div>
+
+      {loadState !== "ready" ? (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
+          <div className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 shadow-sm">
+            {loadState === "error" ? "Unable to load 3D preview" : "Loading 3D preview..."}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function UploadDesignSheet({
+  open,
+  onOpenChange,
+  layers,
+  labelImage,
+  selectedModelPath,
+  productColor,
+  selectedMaterial,
+  onUpload,
+  onAddText,
+}: UploadDesignSheetProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [activeTab, setActiveTab] = useState<UploadDesignTab>("uploads")
+  const [surfaceTool, setSurfaceTool] = useState<SurfaceTool>("select")
+
+  const currentModel = useMemo(
+    () => MODEL_OPTIONS.find((model) => model.path === selectedModelPath),
+    [selectedModelPath]
+  )
+
+  const imageLayers = useMemo(
+    () => layers.filter((layer) => layer.type === "image"),
+    [layers]
+  )
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (file) {
+      onUpload(file)
+      event.target.value = ""
+    }
+  }
+
+  const handleSheetArtboardDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    const file = event.dataTransfer.files?.[0]
+    if (file) {
+      onUpload(file)
+      setActiveTab("uploads")
+    }
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        className="[&>button]:hidden h-screen rounded-none border-0 bg-[#f8fafc] p-0 text-slate-950"
+      >
+        <SheetTitle className="sr-only">Upload and design studio</SheetTitle>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/svg+xml"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={handleFileChange}
+        />
+
+        <div className="flex h-full flex-col bg-[radial-gradient(circle_at_top,#ffffff_0%,#f8fafc_44%,#eef2f7_100%)]">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => onOpenChange(false)}
+            className="absolute left-4 top-4 z-30 size-9 rounded-lg border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur hover:bg-white hover:text-slate-950"
+          >
+            <X className="size-5" />
+            <span className="sr-only">Close upload and design studio</span>
+          </Button>
+
+          <div className="min-h-0 flex-1 px-3 pb-3 pt-16 sm:px-4 sm:pb-4 sm:pt-18">
+            <div className="grid h-full min-h-0 gap-3 xl:grid-cols-[14rem_minmax(0,1fr)_13rem]">
+              <section className="flex min-h-0 rounded-[1.1rem] border border-slate-200 bg-white/95 p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] backdrop-blur">
+                <div className="flex w-full min-h-0 gap-2.5">
+                  <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-r border-slate-200 pr-2.5">
+                    {NAV_ITEMS.map((item) => {
+                      const Icon = item.icon
+                      const isActive = activeTab === item.id
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveTab(item.id)}
+                          className={cn(
+                            "flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 text-center transition",
+                            isActive
+                              ? "bg-slate-950 text-white shadow-[0_14px_32px_rgba(15,23,42,0.2)]"
+                              : "text-slate-500 hover:bg-slate-100 hover:text-slate-950"
+                          )}
+                        >
+                          <Icon className="size-3.5" />
+                          <span className="text-[10px] font-medium leading-tight">{item.label}</span>
+                        </button>
+                      )
+                    })}
+
+                    <div className="mt-auto w-full rounded-full bg-slate-100 p-0.5">
+                      <div className="h-1 rounded-full bg-slate-300" />
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    {activeTab === "uploads" ? (
+                      <div className="flex h-full min-h-0 flex-col">
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                          <Button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="h-9 w-full rounded-md bg-white text-sm text-slate-950 hover:bg-slate-100"
+                          >
+                            <ImagePlus className="size-4" />
+                            Upload image
+                          </Button>
+                        </div>
+
+                        <div className="mt-3 space-y-2">
+                          <h3 className="text-sm font-semibold text-slate-950">Latest Uploads</h3>
+                          {imageLayers.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-2">
+                              {imageLayers.slice(0, 6).map((layer) => (
+                                <button
+                                  key={layer.id}
+                                  type="button"
+                                  className="flex items-center gap-2 overflow-hidden rounded-lg border border-slate-200 bg-white p-2 text-left transition hover:border-slate-300 hover:bg-slate-50"
+                                >
+                                  <div className="size-12 shrink-0 overflow-hidden rounded-md border border-slate-100 bg-white">
+                                    {layer.preview ? (
+                                      <img
+                                        src={layer.preview}
+                                        alt={layer.name}
+                                        className="h-full w-full object-contain"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full items-center justify-center text-slate-400">
+                                        <ImagePlus className="size-7" />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="truncate text-xs font-medium text-slate-900">{layer.name}</p>
+                                    <p className="mt-0.5 text-[11px] text-slate-500">Image layer</p>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center">
+                              <p className="text-sm font-medium text-slate-900">No uploads yet</p>
+                              <p className="mt-1 text-xs text-slate-500">
+                                Drop an image on the artboard or upload one here.
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                            Image controls
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {imageLayers.length} uploaded image{imageLayers.length === 1 ? "" : "s"}
+                          </p>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {activeTab === "text" ? (
+                      <div className="flex h-full min-h-0 flex-col">
+                        <div className="space-y-3">
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                              Text controls
+                            </p>
+                            <Button
+                              type="button"
+                              onClick={onAddText}
+                              className="mt-3 h-10 w-full rounded-md bg-slate-950 text-white hover:bg-slate-900"
+                            >
+                              <Type className="size-4" />
+                              Add text
+                            </Button>
+                          </div>
+
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                            <p className="text-sm font-semibold text-slate-950">Quick actions</p>
+                            <div className="mt-3 grid gap-2">
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
+                              >
+                                Replace image
+                              </button>
+                              <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
+                                {layers.length} total layer{layers.length === 1 ? "" : "s"}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </section>
+
+              <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[radial-gradient(circle_at_top,#ffffff_0%,#f8fafc_52%,#eef2f7_100%)] shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
+                <div className="min-h-0 flex-1 px-3 pb-20 pt-3 sm:px-6 sm:pt-6">
+                  <div className="flex h-full items-center justify-center">
+                    <div
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={handleSheetArtboardDrop}
+                      className="relative flex aspect-[2.43] w-full max-w-4xl items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] sm:p-6"
+                    >
+                      <div className="absolute inset-4 rounded-[1.1rem] border border-slate-300 bg-[linear-gradient(135deg,rgba(248,250,252,0.96),rgba(255,255,255,1))] sm:inset-5" />
+
+                      <div className="absolute left-[8%] right-[8%] top-[30%] h-px bg-sky-400/90" />
+                      <div className="absolute bottom-[14%] top-[8%] left-[74%] w-px bg-sky-400/90" />
+
+                      <span className="absolute top-[27%] left-1/2 -translate-x-1/2 bg-white px-2 text-sm font-medium text-sky-500">
+                        204 mm
+                      </span>
+                      <span className="absolute left-[71.8%] top-1/2 -translate-y-1/2 bg-white px-2 text-sm font-medium text-sky-500">
+                        84 mm
+                      </span>
+
+                      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden rounded-[1rem] border border-dashed border-slate-200 bg-[linear-gradient(0deg,rgba(248,250,252,0.65),rgba(248,250,252,0.65)),linear-gradient(45deg,rgba(226,232,240,0.4)_25%,transparent_25%,transparent_50%,rgba(226,232,240,0.4)_50%,rgba(226,232,240,0.4)_75%,transparent_75%,transparent)] bg-[length:24px_24px]">
+                        {labelImage ? (
+                          <img
+                            src={labelImage}
+                            alt="Uploaded label artwork"
+                            className="max-h-[78%] max-w-[84%] rounded-lg object-contain shadow-[0_18px_48px_rgba(15,23,42,0.14)]"
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                          >
+                            <ImagePlus className="size-8 text-slate-500" />
+                            <div>
+                              <p className="text-base font-semibold text-slate-950">
+                                Upload your image
+                              </p>
+                              <p className="mt-1 text-sm text-slate-500">PNG, JPG, SVG</p>
+                            </div>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
+                  <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-[0_14px_36px_rgba(15,23,42,0.12)] backdrop-blur">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setSurfaceTool("select")}
+                      className={cn(
+                        "size-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950",
+                        surfaceTool === "select" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+                      )}
+                    >
+                      <MousePointer2 className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setSurfaceTool("hand")}
+                      className={cn(
+                        "size-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950",
+                        surfaceTool === "hand" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+                      )}
+                    >
+                      <Hand className="size-4" />
+                    </Button>
+                    <div className="mx-1 h-6 w-px bg-slate-200" />
+                    {[Undo2, Redo2, ZoomOut, ZoomIn].map((Icon, index) => (
+                      <Button
+                        key={index}
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950"
+                      >
+                        <Icon className="size-4" />
+                      </Button>
+                    ))}
+                    <span className="px-2 text-sm font-medium text-slate-700">100%</span>
+                  </div>
+                </div>
+              </section>
+
+              <section className="flex min-h-0 flex-col gap-4">
+                <div className="rounded-[1.25rem] border border-slate-200 bg-white p-3.5 text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-950">
+                        {currentModel?.name ?? "Selected model"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {currentModel?.category ?? "Package preview"}
+                      </p>
+                    </div>
+                  
+                  </div>
+
+                  <ModelPipPreview
+                    modelPath={selectedModelPath}
+                    productColor={productColor}
+                    selectedMaterial={selectedMaterial}
+                  />
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}

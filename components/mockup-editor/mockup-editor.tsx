@@ -13,6 +13,7 @@ import { ExportPanel } from "./export-panel"
 import { MorePanel } from "./more-panel"
 import { AiPanel } from "./ai-panel"
 import { MockupCanvas, type MockupExportHandle } from "./mockup-canvas"
+import { UploadDesignSheet } from "./upload-design-sheet"
 import {
   type EditorSession,
   type Layer,
@@ -29,6 +30,7 @@ export function MockupEditor() {
   const hasLoggedStorageErrorRef = useRef(false)
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
   const [isPanelOpen, setIsPanelOpen] = useState(true)
+  const [isUploadDesignOpen, setIsUploadDesignOpen] = useState(false)
 
   useEffect(() => {
     let isCancelled = false
@@ -176,6 +178,7 @@ export function MockupEditor() {
           <EditPanel
             layers={layers}
             onUpload={handleUpload}
+            onOpenUploadDesign={() => setIsUploadDesignOpen(true)}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
           />
@@ -306,6 +309,7 @@ export function MockupEditor() {
           <EditPanel
             layers={layers}
             onUpload={handleUpload}
+            onOpenUploadDesign={() => setIsUploadDesignOpen(true)}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
           />
@@ -334,6 +338,18 @@ export function MockupEditor() {
         onZoomChange={handleZoomChange}
         onResetView={handleResetView}
         exportRef={exportHandleRef}
+      />
+
+      <UploadDesignSheet
+        open={isUploadDesignOpen}
+        onOpenChange={setIsUploadDesignOpen}
+        layers={layers}
+        labelImage={labelImage}
+        selectedModelPath={selectedModelPath}
+        productColor={productColor}
+        selectedMaterial={selectedMaterial}
+        onUpload={handleUpload}
+        onAddText={handleAddText}
       />
 
       {isMobile ? (

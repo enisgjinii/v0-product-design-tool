@@ -5,6 +5,11 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
+export const EDITOR_PANEL_FRAME_CLASS =
+  "flex max-h-[calc(100vh-3rem)] min-h-0 w-[calc(100vw-1.5rem)] max-w-[26rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:h-[min(42rem,calc(100vh-3rem))] sm:w-[min(20rem,calc(100vw-7rem))]"
+
+export const EDITOR_PANEL_SCROLL_CLASS = "min-h-0 flex-1"
+
 interface PanelShellProps {
   title: string
   description?: string
@@ -23,7 +28,7 @@ export function PanelShell({
   return (
     <Card
       className={cn(
-        "w-[calc(100vw-1.5rem)] max-w-[26rem] gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]",
+        `${EDITOR_PANEL_FRAME_CLASS} gap-0`,
         className
       )}
     >
@@ -32,8 +37,8 @@ export function PanelShell({
         {description ? <CardDescription className="text-slate-500">{description}</CardDescription> : null}
       </CardHeader>
       <Separator className="bg-slate-200" />
-      <CardContent className="min-h-0 p-0">
-        <ScrollArea className="min-h-0 max-h-[calc(100vh-8.25rem)] sm:max-h-[calc(100vh-2.25rem)]">
+      <CardContent className="min-h-0 flex-1 p-0">
+        <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
           <div className={cn("space-y-3 px-3.5 py-3.5", contentClassName)}>{children}</div>
         </ScrollArea>
       </CardContent>

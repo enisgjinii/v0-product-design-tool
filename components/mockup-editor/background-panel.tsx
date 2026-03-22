@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
+import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
 
 const SOLID_SWATCHES = [
   "#FFFFFF",
@@ -166,7 +167,7 @@ export function BackgroundPanel({
   }
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className={EDITOR_PANEL_FRAME_CLASS}>
       <input
         ref={solidInputRef}
         type="color"
@@ -227,7 +228,7 @@ export function BackgroundPanel({
         </div>
       </div>
 
-      <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
+      <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
         <div className="space-y-5 px-4 pb-4">
           {activeTab === "color" ? (
             <>

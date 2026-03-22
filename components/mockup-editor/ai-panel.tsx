@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Sparkles, RefreshCw } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
+import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
 
 const styleChips = [
   "Minimalist",
@@ -45,7 +46,7 @@ export function AiPanel() {
   }
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className={EDITOR_PANEL_FRAME_CLASS}>
       <div className="px-4 pb-3 pt-4">
         <div className="flex items-center gap-2">
           <span className="flex size-7 items-center justify-center rounded-lg bg-slate-100">
@@ -56,7 +57,7 @@ export function AiPanel() {
         <p className="mt-1 text-xs text-slate-400">Describe your label or choose a style to generate.</p>
       </div>
 
-      <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
+      <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
         <div className="space-y-4 px-4 pb-4">
 
           {/* Prompt textarea */}

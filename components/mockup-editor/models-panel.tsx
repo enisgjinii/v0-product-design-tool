@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
+import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
 
 interface ModelsPanelProps {
   selectedModelPath: string
@@ -127,12 +128,12 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
   }, [modelOptions, selectedModelPath, categoryValue, onSelectModel])
 
   return (
-    <div className="flex max-h-[calc(100vh-3rem)] min-h-0 w-[calc(100vw-1.5rem)] max-w-[26rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className={EDITOR_PANEL_FRAME_CLASS}>
       <div className="px-4 pb-3 pt-4">
         <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Models</h2>
       </div>
 
-      <div className="max-h-[calc(100vh-9rem)] overflow-y-auto px-4 pb-4">
+      <div className={cn(EDITOR_PANEL_SCROLL_CLASS, "overflow-y-auto px-4 pb-4")}>
         <div className="space-y-3">
 
           {/* Search */}
@@ -159,7 +160,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
             <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
               <SelectValue placeholder="Choose a category" />
             </SelectTrigger>
-            <SelectContent className="border-slate-200 bg-white text-slate-900">
+            <SelectContent className="max-h-64 border-slate-200 bg-white text-slate-900">
               {categories.map((c) => (
                 <SelectItem key={c} value={c} className="focus:bg-slate-100 focus:text-slate-900">
                   {c}

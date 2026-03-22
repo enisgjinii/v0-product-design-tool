@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Check, Copy, Plus, Undo2 } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
+import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
 
 const SAVED_COLORS_STORAGE_KEY = "mockup-editor-saved-colors:v1"
 
@@ -174,7 +175,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
   const isColorSaved = selectedColor ? savedColors.includes(selectedColor.toUpperCase()) : false
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className={EDITOR_PANEL_FRAME_CLASS}>
       <input
         ref={colorInputRef}
         type="color"
@@ -207,7 +208,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
         </div>
       </div>
 
-      <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
+      <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
         <div className="space-y-4 px-4 pb-4">
 
           {activeTab === "picker" && (
