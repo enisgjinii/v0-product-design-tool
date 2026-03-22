@@ -18,6 +18,7 @@ import * as THREE from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import { Button } from "@/components/ui/button"
+import { FabricPrintEditor } from "./fabric-print-editor"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
@@ -37,7 +38,6 @@ interface UploadDesignSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   layers: Layer[]
-  labelImage: string | null
   printPreviewUrl: string | null
   printSurfaceDimensions: PrintSurfaceDimensions
   selectedModelPath: string
@@ -45,6 +45,7 @@ interface UploadDesignSheetProps {
   selectedMaterial: string
   printTextureCanvas: HTMLCanvasElement | null
   printTextureVersion: string | null
+  onLayersChange: (layers: Layer[]) => void
   onUpload: (file: File) => void
   onAddText: () => void
 }
@@ -344,7 +345,6 @@ export function UploadDesignSheet({
   open,
   onOpenChange,
   layers,
-  labelImage,
   printPreviewUrl,
   printSurfaceDimensions,
   selectedModelPath,
@@ -352,6 +352,7 @@ export function UploadDesignSheet({
   printTextureVersion,
   productColor,
   selectedMaterial,
+  onLayersChange,
   onUpload,
   onAddText,
 }: UploadDesignSheetProps) {
@@ -583,48 +584,13 @@ export function UploadDesignSheet({
                       </span>
 
                       <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden rounded-[1rem] border border-dashed border-slate-200 bg-[linear-gradient(0deg,rgba(248,250,252,0.65),rgba(248,250,252,0.65)),linear-gradient(45deg,rgba(226,232,240,0.4)_25%,transparent_25%,transparent_50%,rgba(226,232,240,0.4)_50%,rgba(226,232,240,0.4)_75%,transparent_75%,transparent)] bg-[length:24px_24px]">
-                        {printPreviewUrl ? (
-                          <>
-                            <img
-                              src={printPreviewUrl}
-                              alt="Print area artwork preview"
-                              className="absolute inset-[8%] h-[84%] w-[84%] rounded-lg object-contain shadow-[0_18px_48px_rgba(15,23,42,0.14)]"
-                            />
-                            {surfaceInfo.segments.length > 0 ? (
-                              <svg
-                                className="pointer-events-none absolute inset-[8%] h-[84%] w-[84%]"
-                                preserveAspectRatio="none"
-                                viewBox="0 0 1 1"
-                              >
-                                {surfaceInfo.segments.map((segment, index) => (
-                                  <line
-                                    key={index}
-                                    x1={segment.x1}
-                                    x2={segment.x2}
-                                    y1={segment.y1}
-                                    y2={segment.y2}
-                                    stroke="rgba(59,130,246,0.28)"
-                                    strokeWidth={0.002}
-                                  />
-                                ))}
-                              </svg>
-                            ) : null}
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                          >
-                            <ImagePlus className="size-8 text-slate-500" />
-                            <div>
-                              <p className="text-base font-semibold text-slate-950">
-                                Upload your image
-                              </p>
-                              <p className="mt-1 text-sm text-slate-500">PNG, JPG, SVG</p>
-                            </div>
-                          </button>
-                        )}
+                        <FabricPrintEditor
+                          dimensions={surfaceInfo.dimensions}
+                          layers={layers}
+                          onLayersChange={onLayersChange}
+                          onRequestUpload={() => fileInputRef.current?.click()}
+                          uvSegments={surfaceInfo.segments}
+                        />
                       </div>
                     </div>
                   </div>
@@ -675,18 +641,6 @@ export function UploadDesignSheet({
 
               <section className="flex min-h-0 flex-col gap-4">
                 <div className="rounded-[1.25rem] border border-slate-200 bg-white p-3.5 text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-950">
-                        {currentModel?.name ?? "Selected model"}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {currentModel?.category ?? "Package preview"}
-                      </p>
-                    </div>
-                  
-                  </div>
-
                   <ModelPipPreview
                     modelPath={selectedModelPath}
                     onSurfaceInfoChange={setSurfaceInfo}

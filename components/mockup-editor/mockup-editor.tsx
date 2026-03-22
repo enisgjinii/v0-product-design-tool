@@ -404,7 +404,6 @@ export function MockupEditor() {
         open={isUploadDesignOpen}
         onOpenChange={setIsUploadDesignOpen}
         layers={layers}
-        labelImage={labelImage}
         printPreviewUrl={printPreviewUrl}
         printSurfaceDimensions={printSurfaceDimensions}
         selectedModelPath={selectedModelPath}
@@ -412,6 +411,13 @@ export function MockupEditor() {
         printTextureVersion={printPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
+        onLayersChange={(nextLayers) =>
+          updateSession((prev) => ({
+            ...prev,
+            labelImage: nextLayers.find((layer) => layer.type === "image" && layer.preview)?.preview ?? null,
+            layers: nextLayers,
+          }))
+        }
         onUpload={handleUpload}
         onAddText={handleAddText}
       />
