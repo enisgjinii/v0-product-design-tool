@@ -31,6 +31,11 @@ export type UvSegment = {
   y2: number
 }
 
+type UvTriangle = {
+  area: number
+  points: Array<{ x: number; y: number }>
+}
+
 export type PrintSurfaceInfo = {
   dimensions: PrintSurfaceDimensions
   segments: UvSegment[]
@@ -51,6 +56,10 @@ function dedupeKey(x1: number, y1: number, x2: number, y2: number) {
   return a < b ? `${a}|${b}` : `${b}|${a}`
 }
 
+function quantizePoint(x: number, y: number) {
+  return `${x.toFixed(4)}:${y.toFixed(4)}`
+}
+
 function loadImageElement(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
@@ -61,35 +70,16 @@ function loadImageElement(src: string) {
   })
 }
 
-function computeUvAspectRatio(meshes: THREE.Mesh[]) {
-  let minU = Number.POSITIVE_INFINITY
-  let maxU = Number.NEGATIVE_INFINITY
-  let minV = Number.POSITIVE_INFINITY
-  let maxV = Number.NEGATIVE_INFINITY
-
-  meshes.forEach((mesh) => {
-    const uv = mesh.geometry.getAttribute("uv")
-    if (!uv) return
-
-    for (let index = 0; index < uv.count; index += 1) {
-      const u = uv.getX(index)
-      const v = uv.getY(index)
-      minU = Math.min(minU, u)
-      maxU = Math.max(maxU, u)
-      minV = Math.min(minV, v)
-      maxV = Math.max(maxV, v)
-    }
-  })
-
-  const uvWidth = Number.isFinite(minU) && Number.isFinite(maxU) ? Math.max(maxU - minU, 0.01) : 1
-  const uvHeight = Number.isFinite(minV) && Number.isFinite(maxV) ? Math.max(maxV - minV, 0.01) : 1
-
-  return uvWidth / uvHeight
+function computeTriangleArea(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  c: { x: number; y: number }
+) {
+  return Math.abs((a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)) / 2)
 }
 
-function computeUvSegments(meshes: THREE.Mesh[]) {
-  const seen = new Set<string>()
-  const segments: UvSegment[] = []
+function extractUvTriangles(meshes: THREE.Mesh[]) {
+  const triangles: UvTriangle[] = []
 
   meshes.forEach((mesh) => {
     const uv = mesh.geometry.getAttribute("uv")
@@ -99,32 +89,138 @@ function computeUvSegments(meshes: THREE.Mesh[]) {
     const triangleCount = index ? index.count / 3 : uv.count / 3
 
     for (let triangleIndex = 0; triangleIndex < triangleCount; triangleIndex += 1) {
-      const a = index ? index.getX(triangleIndex * 3) : triangleIndex * 3
-      const b = index ? index.getX(triangleIndex * 3 + 1) : triangleIndex * 3 + 1
-      const c = index ? index.getX(triangleIndex * 3 + 2) : triangleIndex * 3 + 2
+      const aIndex = index ? index.getX(triangleIndex * 3) : triangleIndex * 3
+      const bIndex = index ? index.getX(triangleIndex * 3 + 1) : triangleIndex * 3 + 1
+      const cIndex = index ? index.getX(triangleIndex * 3 + 2) : triangleIndex * 3 + 2
 
       const points = [
-        { x: uv.getX(a), y: 1 - uv.getY(a) },
-        { x: uv.getX(b), y: 1 - uv.getY(b) },
-        { x: uv.getX(c), y: 1 - uv.getY(c) },
+        { x: uv.getX(aIndex), y: 1 - uv.getY(aIndex) },
+        { x: uv.getX(bIndex), y: 1 - uv.getY(bIndex) },
+        { x: uv.getX(cIndex), y: 1 - uv.getY(cIndex) },
       ]
 
-      ;[
-        [points[0], points[1]],
-        [points[1], points[2]],
-        [points[2], points[0]],
-      ].forEach(([start, end]) => {
-        const key = dedupeKey(start.x, start.y, end.x, end.y)
-        if (seen.has(key)) return
-        seen.add(key)
-        segments.push({
-          x1: start.x,
-          x2: end.x,
-          y1: start.y,
-          y2: end.y,
+      triangles.push({
+        area: computeTriangleArea(points[0], points[1], points[2]),
+        points,
+      })
+    }
+  })
+
+  return triangles
+}
+
+function getTriangleBounds(triangles: UvTriangle[]) {
+  let minU = Number.POSITIVE_INFINITY
+  let maxU = Number.NEGATIVE_INFINITY
+  let minV = Number.POSITIVE_INFINITY
+  let maxV = Number.NEGATIVE_INFINITY
+
+  triangles.forEach((triangle) => {
+    triangle.points.forEach((point) => {
+      minU = Math.min(minU, point.x)
+      maxU = Math.max(maxU, point.x)
+      minV = Math.min(minV, point.y)
+      maxV = Math.max(maxV, point.y)
+    })
+  })
+
+  if (!Number.isFinite(minU) || !Number.isFinite(maxU) || !Number.isFinite(minV) || !Number.isFinite(maxV)) {
+    return {
+      maxU: 1,
+      maxV: 1,
+      minU: 0,
+      minV: 0,
+    }
+  }
+
+  return { maxU, maxV, minU, minV }
+}
+
+function selectPrimaryUvIsland(triangles: UvTriangle[]) {
+  if (triangles.length === 0) return triangles
+
+  const pointToTriangles = new Map<string, number[]>()
+  const visited = new Set<number>()
+
+  triangles.forEach((triangle, triangleIndex) => {
+    triangle.points.forEach((point) => {
+      const key = quantizePoint(point.x, point.y)
+      const linked = pointToTriangles.get(key)
+      if (linked) {
+        linked.push(triangleIndex)
+      } else {
+        pointToTriangles.set(key, [triangleIndex])
+      }
+    })
+  })
+
+  const groups: UvTriangle[][] = []
+
+  triangles.forEach((triangle, triangleIndex) => {
+    if (visited.has(triangleIndex)) return
+
+    const stack = [triangleIndex]
+    const group: UvTriangle[] = []
+    visited.add(triangleIndex)
+
+    while (stack.length > 0) {
+      const currentIndex = stack.pop()!
+      const currentTriangle = triangles[currentIndex]
+      group.push(currentTriangle)
+
+      currentTriangle.points.forEach((point) => {
+        const key = quantizePoint(point.x, point.y)
+        const neighbours = pointToTriangles.get(key) ?? []
+        neighbours.forEach((neighbourIndex) => {
+          if (visited.has(neighbourIndex)) return
+          visited.add(neighbourIndex)
+          stack.push(neighbourIndex)
         })
       })
     }
+
+    groups.push(group)
+  })
+
+  return groups.sort((a, b) => {
+    const areaA = a.reduce((total, triangle) => total + triangle.area, 0)
+    const areaB = b.reduce((total, triangle) => total + triangle.area, 0)
+    return areaB - areaA
+  })[0] ?? triangles
+}
+
+function computeUvAspectRatio(triangles: UvTriangle[]) {
+  const bounds = getTriangleBounds(triangles)
+  const uvWidth = Math.max(bounds.maxU - bounds.minU, 0.01)
+  const uvHeight = Math.max(bounds.maxV - bounds.minV, 0.01)
+
+  return uvWidth / uvHeight
+}
+
+function computeUvSegments(triangles: UvTriangle[]) {
+  const seen = new Set<string>()
+  const segments: UvSegment[] = []
+
+  const bounds = getTriangleBounds(triangles)
+  const width = Math.max(bounds.maxU - bounds.minU, 0.01)
+  const height = Math.max(bounds.maxV - bounds.minV, 0.01)
+
+  triangles.forEach((triangle) => {
+    ;[
+      [triangle.points[0], triangle.points[1]],
+      [triangle.points[1], triangle.points[2]],
+      [triangle.points[2], triangle.points[0]],
+    ].forEach(([start, end]) => {
+      const key = dedupeKey(start.x, start.y, end.x, end.y)
+      if (seen.has(key)) return
+      seen.add(key)
+      segments.push({
+        x1: (start.x - bounds.minU) / width,
+        x2: (end.x - bounds.minU) / width,
+        y1: (start.y - bounds.minV) / height,
+        y2: (end.y - bounds.minV) / height,
+      })
+    })
   })
 
   return segments.slice(0, 1800)
@@ -219,7 +315,9 @@ export function getPrintSurfaceInfo(root: THREE.Object3D, modelPath: string) {
     } satisfies PrintSurfaceInfo
   }
 
-  const aspectRatio = computeUvAspectRatio(meshes)
+  const allTriangles = extractUvTriangles(meshes)
+  const primaryTriangles = selectPrimaryUvIsland(allTriangles)
+  const aspectRatio = computeUvAspectRatio(primaryTriangles)
   const fallback = getFallbackPrintSurfaceDimensions(modelPath)
   const widthMm = fallback.widthMm
   const heightMm = Math.max(36, Math.round((widthMm / Math.max(aspectRatio, 0.1)) * 10) / 10)
@@ -232,7 +330,7 @@ export function getPrintSurfaceInfo(root: THREE.Object3D, modelPath: string) {
       textureWidth: DEFAULT_TEXTURE_WIDTH,
       widthMm,
     },
-    segments: computeUvSegments(meshes),
+    segments: computeUvSegments(primaryTriangles),
   } satisfies PrintSurfaceInfo
 }
 

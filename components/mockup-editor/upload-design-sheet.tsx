@@ -589,7 +589,6 @@ export function UploadDesignSheet({
                           layers={layers}
                           onLayersChange={onLayersChange}
                           onRequestUpload={() => fileInputRef.current?.click()}
-                          uvSegments={surfaceInfo.segments}
                         />
                       </div>
                     </div>
@@ -639,8 +638,8 @@ export function UploadDesignSheet({
                 </div>
               </section>
 
-              <section className="flex min-h-0 flex-col gap-4">
-                <div className="rounded-[1.25rem] border border-slate-200 bg-white p-3.5 text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
+              <section>
+               
                   <ModelPipPreview
                     modelPath={selectedModelPath}
                     onSurfaceInfoChange={setSurfaceInfo}
@@ -649,8 +648,7 @@ export function UploadDesignSheet({
                     productColor={productColor}
                     selectedMaterial={selectedMaterial}
                   />
-                </div>
-              </section>
+               </section>
             </div>
           </div>
         </div>

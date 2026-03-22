@@ -4,14 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Canvas as FabricCanvas, FabricImage, Textbox } from "fabric"
 import { ImagePlus } from "lucide-react"
 import { type Layer } from "./editor-session"
-import { hasRenderableDesign, type PrintSurfaceDimensions, type UvSegment } from "./print-surface"
+import { hasRenderableDesign, type PrintSurfaceDimensions } from "./print-surface"
 
 interface FabricPrintEditorProps {
   dimensions: PrintSurfaceDimensions
   layers: Layer[]
   onLayersChange: (layers: Layer[]) => void
   onRequestUpload: () => void
-  uvSegments: UvSegment[]
 }
 
 function getObjectLayerId(object: unknown) {
@@ -72,7 +71,6 @@ export function FabricPrintEditor({
   layers,
   onLayersChange,
   onRequestUpload,
-  uvSegments,
 }: FabricPrintEditorProps) {
   const canvasElementRef = useRef<HTMLCanvasElement | null>(null)
   const fabricRef = useRef<FabricCanvas | null>(null)
@@ -247,26 +245,6 @@ export function FabricPrintEditor({
         style={{ display: "block" }}
       />
 
-      {uvSegments.length > 0 ? (
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          preserveAspectRatio="none"
-          viewBox="0 0 1 1"
-        >
-          {uvSegments.map((segment, index) => (
-            <line
-              key={index}
-              x1={segment.x1}
-              x2={segment.x2}
-              y1={segment.y1}
-              y2={segment.y2}
-              stroke="rgba(59,130,246,0.28)"
-              strokeWidth={0.002}
-            />
-          ))}
-        </svg>
-      ) : null}
-
       {!hasDesign ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <button
@@ -276,7 +254,7 @@ export function FabricPrintEditor({
           >
             <ImagePlus className="size-8 text-slate-500" />
             <div>
-              <p className="text-base font-semibold text-slate-950">Upload your image</p>
+              <p className="text-base font-semibold text-slate-950">Upload your images/text</p>
               <p className="mt-1 text-sm text-slate-500">PNG, JPG, SVG</p>
             </div>
           </button>
