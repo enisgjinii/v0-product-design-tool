@@ -339,7 +339,7 @@ export function MockupEditor() {
       <div className="pointer-events-none absolute left-4 top-4 z-20 sm:left-6 sm:top-6">
         <div
           className={[
-            "pointer-events-auto gap-3",
+            "pointer-events-auto gap-2.5",
             isMobile
               ? "flex w-[calc(100vw-2rem)] max-w-[28rem] flex-col"
               : "flex items-start",
@@ -352,14 +352,14 @@ export function MockupEditor() {
               setIsPanelOpen(true)
             }}
           />
-          <div className="relative">
+          <div className="relative flex items-start">
             {isPanelOpen ? (
               <>
                 {renderPanel()}
                 <button
                   type="button"
                   onClick={() => setIsPanelOpen(false)}
-                  className="absolute right-2 top-2 z-30 flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-700"
+                  className="absolute -right-4 top-4 z-30 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
                   aria-label="Collapse panel"
                 >
                   <ChevronLeft className="size-4" />
@@ -369,10 +369,11 @@ export function MockupEditor() {
               <button
                 type="button"
                 onClick={() => setIsPanelOpen(true)}
-                className="mt-2 flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-700"
+                className="flex h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.12)] transition hover:bg-slate-50 hover:text-slate-950"
                 aria-label="Expand panel"
               >
                 <ChevronRight className="size-4" />
+                {!isMobile ? <span>Panel</span> : null}
               </button>
             )}
           </div>

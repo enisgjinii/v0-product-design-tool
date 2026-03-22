@@ -861,9 +861,9 @@ export function MockupCanvas({
         </Badge>
       )}
 
-      <Card className="absolute bottom-4 left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-xl border-border/70 bg-card/95 p-1.5 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/88 sm:bottom-auto sm:left-auto sm:right-4 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-2 sm:p-2">
+      <Card className="absolute bottom-4 left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-6 sm:w-auto sm:-translate-x-0 sm:translate-y-0 sm:gap-1.5 sm:p-1.5">
         <Button
-          className="rounded-lg shadow-none"
+          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
           onClick={() => onRotationChange(rotation - 15)}
           size="icon"
           variant="ghost"
@@ -871,7 +871,7 @@ export function MockupCanvas({
           <RotateCcw className="h-4 w-4" />
         </Button>
         <Button
-          className="rounded-lg shadow-none"
+          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
           onClick={() => onRotationChange(rotation + 15)}
           size="icon"
           variant="ghost"
@@ -879,7 +879,7 @@ export function MockupCanvas({
           <RotateCw className="h-4 w-4" />
         </Button>
         <Button
-          className="rounded-lg shadow-none"
+          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
           onClick={() => onZoomChange(Math.min(2, zoom + 0.1))}
           size="icon"
           variant="ghost"
@@ -887,7 +887,7 @@ export function MockupCanvas({
           <ZoomIn className="h-4 w-4" />
         </Button>
         <Button
-          className="rounded-lg shadow-none"
+          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
           onClick={() => onZoomChange(Math.max(0.5, zoom - 0.1))}
           size="icon"
           variant="ghost"
@@ -895,7 +895,7 @@ export function MockupCanvas({
           <ZoomOut className="h-4 w-4" />
         </Button>
         <Button
-          className="rounded-lg shadow-none"
+          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
           onClick={() => {
             onResetView()
             handleResetCamera()

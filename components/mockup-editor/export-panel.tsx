@@ -350,10 +350,10 @@ export function ExportPanel({
   }
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       {/* Header */}
       <div className="flex items-center justify-between px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Export</h2>
+        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Export</h2>
       </div>
 
       {/* Tab switcher */}
@@ -366,7 +366,7 @@ export function ExportPanel({
               onClick={() => setActiveTab(tab)}
               className={cn(
                 "rounded-[0.7rem] px-3 py-2 text-sm font-medium capitalize text-slate-600 transition",
-                activeTab === tab ? "bg-[#18bdb6] text-white shadow-sm" : "hover:bg-white"
+                activeTab === tab ? "bg-slate-950 text-white shadow-sm" : "hover:bg-white"
               )}
             >
               {tab === "image" ? "Image" : "Animation"}
@@ -386,7 +386,7 @@ export function ExportPanel({
                   <p className="text-sm font-medium text-slate-700">Format</p>
                 </div>
                 <Select value={imageFormat} onValueChange={setImageFormat}>
-                  <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-100 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-200 [&_svg]:text-slate-500">
+                  <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-100 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-slate-200 bg-white text-slate-900">
@@ -411,7 +411,7 @@ export function ExportPanel({
                       className={cn(
                         "rounded-xl border px-2 py-2.5 text-center text-xs font-medium transition",
                         imageResolution === r.id
-                          ? "border-[#18bdb6] bg-[#e9fbfa] text-slate-800"
+                          ? "border-slate-950 bg-slate-100 text-slate-900"
                           : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-white"
                       )}
                     >
@@ -429,7 +429,7 @@ export function ExportPanel({
                 type="button"
                 disabled={exportingImage}
                 onClick={handleDownloadImage}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#18bdb6] text-sm font-medium text-white transition hover:bg-[#15a8a2] disabled:opacity-60"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
               >
                 {exportingImage ? (
                   <>
@@ -453,7 +453,7 @@ export function ExportPanel({
                   <p className="text-sm font-medium text-slate-700">Video format</p>
                 </div>
                 <Select value={videoFormat} onValueChange={setVideoFormat}>
-                  <SelectTrigger className="h-9 w-[88px] rounded-xl border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-700 shadow-none focus-visible:ring-slate-200 [&_svg]:text-slate-500">
+                  <SelectTrigger className="h-9 w-[88px] rounded-xl border-slate-200 bg-slate-100 px-2.5 text-xs text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-slate-200 bg-white text-slate-900">
@@ -476,7 +476,7 @@ export function ExportPanel({
                   return (
                     <div
                       key={anim.id}
-                      className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3"
+                      className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
                     >
                       {/* Preview/stop button */}
                       <button
@@ -484,9 +484,9 @@ export function ExportPanel({
                         disabled={isBusy || isRecording}
                         onClick={() => handlePreviewAnimation(anim.id)}
                         className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition",
+                          "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition",
                           "hover:border-slate-300 hover:bg-slate-50",
-                          isPreviewing && "border-[#18bdb6] bg-[#e9fbfa] text-[#0f9f99]",
+                          isPreviewing && "border-slate-950 bg-slate-100 text-slate-950",
                           (isBusy || isRecording) && "opacity-40"
                         )}
                         aria-label={isPreviewing ? "Stop preview" : "Preview animation"}
@@ -510,7 +510,7 @@ export function ExportPanel({
                         disabled={isBusy || isRecording}
                         onClick={() => handleDownloadAnimation(anim.id)}
                         className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition",
+                          "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition",
                           "hover:border-slate-300 hover:bg-slate-50",
                           isRecording && "border-[#ef4444] bg-[#fef2f2] text-[#ef4444]",
                           isBusy && "opacity-40"

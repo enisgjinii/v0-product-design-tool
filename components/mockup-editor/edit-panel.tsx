@@ -46,7 +46,7 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
   }
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <input
         ref={fileInputRef}
         type="file"
@@ -57,7 +57,7 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
       />
 
       <div className="flex items-center px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Design</h2>
+        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Design</h2>
       </div>
 
       <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
@@ -69,15 +69,15 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             className={cn(
-              "flex aspect-[1.08] w-full flex-col items-center justify-center gap-3 rounded-[1.35rem] border border-dashed transition",
+              "flex aspect-[1.08] w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed transition",
               isDragging
-                ? "border-[#18bdb6] bg-[#e9fbfa]"
-                : "border-[#18bdb6] bg-[#f0fffd] hover:bg-[#e7fbf9]"
+                ? "border-slate-950 bg-slate-100"
+                : "border-slate-300 bg-slate-50 hover:bg-slate-100"
             )}
           >
-            <ImagePlus className="size-7 text-[#0f9f99]" />
+            <ImagePlus className="size-7 text-slate-700" />
             <div className="text-center">
-              <p className="text-base font-medium text-[#0f9f99]">
+              <p className="text-base font-medium text-slate-900">
                 {isDragging ? "Drop to upload" : "Upload image"}
               </p>
               <p className="mt-0.5 text-xs text-slate-400">PNG / JPG · 2048 × 302 px</p>
@@ -85,7 +85,7 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-xl border border-[#18bdb6] bg-white px-5 py-2 text-sm font-medium text-[#0f9f99] transition hover:bg-[#e9fbfa]"
+              className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
             >
               Choose file
             </button>
@@ -96,7 +96,7 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
             <button
               type="button"
               onClick={onAddText}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 text-sm font-medium text-slate-700 transition hover:bg-white"
+              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition hover:bg-white"
             >
               <Type className="size-4 text-slate-500" />
               Add Text
@@ -104,7 +104,7 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
             <button
               type="button"
               onClick={onClearAll}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 text-sm font-medium text-rose-500 transition hover:bg-rose-50"
+              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
             >
               <Trash2 className="size-4" />
               Clear All
@@ -115,7 +115,7 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
           <section className="space-y-3 border-t border-slate-200 pt-4">
             <p className="text-sm font-medium text-slate-700">Layers</p>
             {layers.length === 0 ? (
-              <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50">
+              <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50">
                 <ImageIcon className="size-5 text-slate-300" />
                 <p className="text-xs text-slate-400">No layers yet</p>
               </div>
@@ -124,9 +124,9 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
                 {layers.map((layer) => (
                   <div
                     key={layer.id}
-                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3"
+                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white">
                       {layer.type === "image" ? (
                         <ImageIcon className="size-4 text-slate-400" />
                       ) : (

@@ -174,7 +174,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
   const isColorSaved = selectedColor ? savedColors.includes(selectedColor.toUpperCase()) : false
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <input
         ref={colorInputRef}
         type="color"
@@ -185,7 +185,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
       />
 
       <div className="px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Color</h2>
+        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Color</h2>
       </div>
 
       {/* Tab switcher */}
@@ -198,7 +198,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
               onClick={() => setActiveTab(tab)}
               className={cn(
                 "rounded-[0.7rem] px-2 py-2 text-sm font-medium capitalize text-slate-600 transition",
-                activeTab === tab ? "bg-[#18bdb6] text-white shadow-sm" : "hover:bg-white"
+                activeTab === tab ? "bg-slate-950 text-white shadow-sm" : "hover:bg-white"
               )}
             >
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
@@ -213,7 +213,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
           {activeTab === "picker" && (
             <>
               {/* Color preview row */}
-              <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3">
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
                 <button
                   type="button"
                   className="size-12 shrink-0 rounded-full border-2 border-white shadow-md ring-1 ring-slate-200 transition hover:scale-105"
@@ -237,11 +237,11 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
                 <button
                   type="button"
                   onClick={() => void handleCopyColor()}
-                  className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Copy hex"
                   disabled={!selectedColor}
                 >
-                  {copied ? <Check className="size-4 text-[#18bdb6]" /> : <Copy className="size-4" />}
+                  {copied ? <Check className="size-4 text-slate-950" /> : <Copy className="size-4" />}
                 </button>
               </div>
 
@@ -305,13 +305,13 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
                 const isSelected = selectedColor?.toUpperCase() === preset.value
                 return (
                   <button
-                    key={preset.value}
-                    type="button"
-                    onClick={() => onColorChange(preset.value)}
-                    className={cn(
-                      "flex flex-col items-center gap-1.5 rounded-2xl border py-3 text-center transition",
+                  key={preset.value}
+                  type="button"
+                  onClick={() => onColorChange(preset.value)}
+                  className={cn(
+                      "flex flex-col items-center gap-1.5 rounded-xl border py-3 text-center transition",
                       isSelected
-                        ? "border-[#18bdb6] bg-[#e9fbfa] ring-2 ring-[#18bdb6] ring-offset-1 ring-offset-white"
+                        ? "border-slate-950 bg-slate-100 shadow-sm"
                         : "border-slate-200 bg-slate-50 hover:bg-white"
                     )}
                   >
@@ -331,7 +331,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
               <button
                 type="button"
                 onClick={handleSaveCurrentColor}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#18bdb6] bg-[#f0fffd] text-sm font-medium text-[#0f9f99] transition hover:bg-[#e7fbf9] disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
                 disabled={!selectedColor}
               >
                 <Plus className="size-4" />
@@ -339,7 +339,7 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
               </button>
 
               {savedColors.length === 0 ? (
-                <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50">
+                <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50">
                   <p className="text-xs text-slate-400">Save colors to reuse them here</p>
                 </div>
               ) : (
@@ -352,9 +352,9 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
                         type="button"
                         onClick={() => onColorChange(color)}
                         className={cn(
-                          "flex flex-col items-center gap-1.5 rounded-2xl border py-3 transition",
+                          "flex flex-col items-center gap-1.5 rounded-xl border py-3 transition",
                           isSelected
-                            ? "border-[#18bdb6] bg-[#e9fbfa] ring-2 ring-[#18bdb6] ring-offset-1 ring-offset-white"
+                            ? "border-slate-950 bg-slate-100 shadow-sm"
                             : "border-slate-200 bg-slate-50 hover:bg-white"
                         )}
                       >

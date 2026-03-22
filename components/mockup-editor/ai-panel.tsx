@@ -45,13 +45,13 @@ export function AiPanel() {
   }
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <div className="px-4 pb-3 pt-4">
         <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-[#e9fbfa]">
-            <Sparkles className="size-4 text-[#18bdb6]" />
+          <span className="flex size-7 items-center justify-center rounded-lg bg-slate-100">
+            <Sparkles className="size-4 text-slate-700" />
           </span>
-          <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">AI Design</h2>
+          <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">AI Design</h2>
         </div>
         <p className="mt-1 text-xs text-slate-400">Describe your label or choose a style to generate.</p>
       </div>
@@ -60,7 +60,7 @@ export function AiPanel() {
         <div className="space-y-4 px-4 pb-4">
 
           {/* Prompt textarea */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 focus-within:border-[#18bdb6] focus-within:bg-white transition">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition focus-within:border-slate-950 focus-within:bg-white">
             <textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -96,7 +96,7 @@ export function AiPanel() {
                     className={cn(
                       "rounded-full border px-3 py-1.5 text-xs font-medium transition",
                       isActive
-                        ? "border-[#18bdb6] bg-[#e9fbfa] text-[#0f9f99]"
+                        ? "border-slate-950 bg-slate-950 text-white"
                         : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-white"
                     )}
                   >
@@ -112,7 +112,7 @@ export function AiPanel() {
             type="button"
             onClick={handleGenerate}
             disabled={isGenerating || (!prompt.trim() && selectedStyles.size === 0)}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#18bdb6] text-sm font-semibold text-white shadow-[0_4px_14px_rgba(24,189,182,0.35)] transition hover:bg-[#15aaa3] disabled:opacity-40"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(15,23,42,0.22)] transition hover:bg-slate-800 disabled:opacity-40"
           >
             {isGenerating ? (
               <>
@@ -136,7 +136,7 @@ export function AiPanel() {
                   key={s}
                   type="button"
                   onClick={() => setPrompt(s)}
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs text-slate-600 transition hover:border-[#18bdb6] hover:bg-[#f0fffd] hover:text-slate-800"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-xs text-slate-600 transition hover:border-slate-300 hover:bg-white hover:text-slate-800"
                 >
                   {s}
                 </button>

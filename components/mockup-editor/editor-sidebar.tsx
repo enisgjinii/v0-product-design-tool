@@ -44,7 +44,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
 
   if (isMobile) {
     return (
-      <Card className="grid w-full grid-cols-4 gap-1 rounded-xl border border-border/60 bg-card/96 p-1.5 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/92">
+      <Card className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)]">
         {sidebarItems.map((item) => (
           <Button
             key={item.id}
@@ -52,8 +52,10 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
             onClick={() => onTabChange(item.id)}
             variant={activeTab === item.id ? "default" : "ghost"}
             className={cn(
-              "h-12 flex-col gap-0.5 rounded-lg px-1 text-[9px] shadow-none",
-              activeTab !== item.id && "text-muted-foreground"
+              "h-12 flex-col gap-0.5 rounded-xl px-1 text-[9px] shadow-none",
+              activeTab === item.id
+                ? "bg-slate-950 text-white hover:bg-slate-950"
+                : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             )}
             aria-pressed={activeTab === item.id}
           >
@@ -66,9 +68,9 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
   }
 
   return (
-    <Card className="w-[68px] gap-1 rounded-xl border border-border/60 bg-card/95 px-2 py-2.5 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/92">
+    <Card className="w-[72px] gap-1 rounded-2xl border border-slate-200 bg-white px-2.5 py-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)]">
       <div className="mb-1.5 flex justify-center">
-        <div className="rounded-lg bg-primary p-1.5 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-slate-950 p-1.5 shadow-sm">
           <Image
             src="/PackTHC%20Logo%20-%20WHITE.png"
             alt="PackTHC"
@@ -83,29 +85,33 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
       {sidebarItems.map((item) => (
         <Button
           key={item.id}
-          type="button"
-          onClick={() => onTabChange(item.id)}
-          variant={activeTab === item.id ? "default" : "ghost"}
-          className={cn(
-            "h-10 w-full flex-col gap-0.5 rounded-lg px-1 text-[9px] shadow-none",
-            activeTab !== item.id && "text-muted-foreground"
-          )}
-          aria-pressed={activeTab === item.id}
-        >
+        type="button"
+        onClick={() => onTabChange(item.id)}
+        variant={activeTab === item.id ? "default" : "ghost"}
+        className={cn(
+          "h-10 w-full flex-col gap-0.5 rounded-xl px-1 text-[9px] shadow-none",
+          activeTab === item.id
+            ? "bg-slate-950 text-white hover:bg-slate-950"
+            : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+        )}
+        aria-pressed={activeTab === item.id}
+      >
           {item.icon}
           <span className="font-medium">{item.label}</span>
         </Button>
       ))}
 
-      <Separator className="my-1.5 bg-border/70" />
+      <Separator className="my-1.5 bg-slate-200" />
 
       <Button
         type="button"
         variant="ghost"
         onClick={() => onTabChange("ai")}
         className={cn(
-          "h-10 w-full flex-col gap-0.5 rounded-lg px-1 text-[9px] shadow-none",
-          activeTab === "ai" ? "bg-primary text-primary-foreground hover:bg-primary" : "text-muted-foreground"
+          "h-10 w-full flex-col gap-0.5 rounded-xl px-1 text-[9px] shadow-none",
+          activeTab === "ai"
+            ? "bg-slate-950 text-white hover:bg-slate-950"
+            : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
         )}
         aria-pressed={activeTab === "ai"}
       >

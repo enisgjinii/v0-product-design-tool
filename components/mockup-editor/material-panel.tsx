@@ -33,9 +33,9 @@ export function MaterialPanel({ selectedMaterial, onMaterialChange }: MaterialPa
   const activeMaterialId = MATERIAL_ALIASES[selectedMaterial] ?? selectedMaterial
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <div className="px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Material</h2>
+        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Material</h2>
       </div>
 
       <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
@@ -49,9 +49,9 @@ export function MaterialPanel({ selectedMaterial, onMaterialChange }: MaterialPa
                   type="button"
                   onClick={() => onMaterialChange(material.id)}
                   className={cn(
-                    "flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-3 transition",
+                    "flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border px-3 py-3 transition",
                     isActive
-                      ? "border-[#18bdb6] bg-[#e9fbfa] ring-2 ring-[#18bdb6] ring-offset-2 ring-offset-white"
+                      ? "border-slate-950 bg-slate-100 shadow-sm"
                       : "border-slate-200 bg-slate-50 hover:bg-white"
                   )}
                 >
@@ -63,7 +63,7 @@ export function MaterialPanel({ selectedMaterial, onMaterialChange }: MaterialPa
                     {material.name}
                   </span>
                   {isActive && (
-                    <span className="rounded-full bg-[#18bdb6] px-2 py-0.5 text-[9px] font-semibold text-white">
+                    <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[9px] font-semibold text-white">
                       Active
                     </span>
                   )}

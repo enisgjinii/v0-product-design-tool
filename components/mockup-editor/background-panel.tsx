@@ -166,7 +166,7 @@ export function BackgroundPanel({
   }
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <input
         ref={solidInputRef}
         type="color"
@@ -201,7 +201,7 @@ export function BackgroundPanel({
       />
 
       <div className="flex items-center justify-between px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Background</h2>
+        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Background</h2>
         <span className="flex size-7 items-center justify-center rounded-full text-slate-500">
           <X className="size-4" />
         </span>
@@ -217,7 +217,7 @@ export function BackgroundPanel({
               className={cn(
                 "rounded-[0.7rem] px-3 py-2 text-sm font-medium capitalize text-slate-600 transition",
                 activeTab === tab
-                  ? "bg-[#18bdb6] text-white shadow-sm"
+                  ? "bg-slate-950 text-white shadow-sm"
                   : "hover:bg-white"
               )}
             >
@@ -256,7 +256,7 @@ export function BackgroundPanel({
                         type="button"
                         className={cn(
                           "size-7 rounded-full border border-slate-200 shadow-[0_0_0_1px_rgba(148,163,184,0.18)] transition hover:scale-105",
-                          isSelected && "ring-2 ring-[#18bdb6] ring-offset-2 ring-offset-white"
+                          isSelected && "ring-2 ring-slate-950 ring-offset-2 ring-offset-white"
                         )}
                         style={{ background: color }}
                         onClick={() => onCustomBackgroundColorChange(color)}
@@ -282,7 +282,7 @@ export function BackgroundPanel({
                         type="button"
                         className={cn(
                           "size-7 rounded-full border border-slate-200 transition hover:scale-105",
-                          isSelected && "ring-2 ring-[#18bdb6] ring-offset-2 ring-offset-white"
+                          isSelected && "ring-2 ring-slate-950 ring-offset-2 ring-offset-white"
                         )}
                         style={{ background: `linear-gradient(135deg, ${swatch.start} 0%, ${swatch.end} 100%)` }}
                         onClick={() => onCustomGradientChange(swatch.start, swatch.end)}
@@ -326,7 +326,7 @@ export function BackgroundPanel({
                     onCustomGradientTypeChange(value === "radial" ? "radial" : "linear")
                   }
                 >
-                  <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-100 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-200 [&_svg]:text-slate-500">
+                  <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-100 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
                     <SelectValue placeholder="Linear" />
                   </SelectTrigger>
                   <SelectContent className="border-slate-200 bg-white text-slate-900">
@@ -339,7 +339,7 @@ export function BackgroundPanel({
                   </SelectContent>
                 </Select>
 
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-2">
                   <div className="grid grid-cols-[1.2fr_repeat(4,1fr)] gap-2">
                     <div className="flex items-center rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700">
                       {customGradientAngle}°
@@ -350,8 +350,8 @@ export function BackgroundPanel({
                         key={angle}
                         type="button"
                         className={cn(
-                          "flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50",
-                          customGradientAngle === angle && "border-[#18bdb6] bg-[#e9fbfa] text-slate-900"
+                          "flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50",
+                          customGradientAngle === angle && "border-slate-950 bg-slate-100 text-slate-900"
                         )}
                         onClick={() => onCustomGradientAngleChange(angle)}
                         aria-label={label}
@@ -362,14 +362,14 @@ export function BackgroundPanel({
                   </div>
                 </div>
 
-                <div className="h-20 rounded-2xl border border-white/10" style={{ background: previewGradient }} />
+                <div className="h-20 rounded-xl border border-slate-200" style={{ background: previewGradient }} />
               </section>
             </>
           ) : (
             <section className="space-y-4">
               {backgroundImage ? (
                 <>
-                  <div className="relative overflow-hidden rounded-[1.35rem] border border-slate-200 bg-slate-100">
+                  <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                     <div
                       className="aspect-[1.08] w-full bg-center bg-no-repeat"
                       style={{
@@ -379,7 +379,7 @@ export function BackgroundPanel({
                     />
                     <button
                       type="button"
-                      className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-xl bg-white/90 text-slate-700 transition hover:bg-white"
+                      className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-lg bg-white/90 text-slate-700 transition hover:bg-white"
                       onClick={() => onBackgroundImageChange(null)}
                       aria-label="Remove background image"
                     >
@@ -389,7 +389,7 @@ export function BackgroundPanel({
 
                   <button
                     type="button"
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#18bdb6] bg-[#f0fffd] text-sm font-medium text-[#0f9f99] transition hover:bg-[#e7fbf9]"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
                     onClick={() => imageInputRef.current?.click()}
                   >
                     <ImagePlus className="size-4" />
@@ -399,7 +399,7 @@ export function BackgroundPanel({
               ) : (
                 <button
                   type="button"
-                  className="flex aspect-[1.08] w-full flex-col items-center justify-center gap-3 rounded-[1.35rem] border border-dashed border-[#18bdb6] bg-[#f0fffd] text-[#0f9f99] transition hover:bg-[#e7fbf9]"
+                  className="flex aspect-[1.08] w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-700 transition hover:bg-slate-100"
                   onClick={() => imageInputRef.current?.click()}
                 >
                   <ImagePlus className="size-7" />
@@ -413,7 +413,7 @@ export function BackgroundPanel({
                   onBackgroundImageFitChange(value === "contain" ? "contain" : "cover")
                 }
               >
-                <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-100 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-200 [&_svg]:hidden">
+                <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-100 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:hidden">
                   <SelectValue />
                   <ChevronDown className="size-4 text-slate-500" />
                 </SelectTrigger>

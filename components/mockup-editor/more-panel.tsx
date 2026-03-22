@@ -32,13 +32,13 @@ function OptionGrid({
   cols?: 2 | 3
 }) {
   return (
-    <div className={cn("grid gap-x-4 gap-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3", cols === 3 ? "grid-cols-3" : "grid-cols-2")}>
+    <div className={cn("grid gap-x-4 gap-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3", cols === 3 ? "grid-cols-3" : "grid-cols-2")}>
       {items.map((item) => (
         <label key={item} className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
           <Checkbox
             checked={selected.has(item)}
             onCheckedChange={() => onToggle(item)}
-            className="data-[state=checked]:border-[#18bdb6] data-[state=checked]:bg-[#18bdb6]"
+            className="data-[state=checked]:border-slate-950 data-[state=checked]:bg-slate-950"
           />
           <span>{item}</span>
         </label>
@@ -84,9 +84,9 @@ export function MorePanel() {
   }
 
   return (
-    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <div className="px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Finish</h2>
+        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Finish</h2>
       </div>
 
       <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
@@ -118,7 +118,7 @@ export function MorePanel() {
           </Section>
 
           {/* Summary accordion */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200">
+          <div className="overflow-hidden rounded-xl border border-slate-200">
             <button
               type="button"
               onClick={() => setSummaryOpen((v) => !v)}
@@ -127,7 +127,7 @@ export function MorePanel() {
               <span>
                 Configuration Summary
                 {summary.length > 0 && (
-                  <span className="ml-2 rounded-full bg-[#18bdb6] px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                  <span className="ml-2 rounded-full bg-slate-950 px-1.5 py-0.5 text-[9px] font-semibold text-white">
                     {summary.length}
                   </span>
                 )}
