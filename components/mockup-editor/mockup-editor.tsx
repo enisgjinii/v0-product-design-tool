@@ -245,8 +245,8 @@ export function MockupEditor() {
         onResetView={handleResetView}
       />
 
-      <div className="pointer-events-none absolute inset-y-0 left-4 z-20 flex items-center sm:left-6">
-        <div className="pointer-events-auto flex items-center gap-3">
+      <div className="pointer-events-none absolute left-4 top-4 z-20 sm:left-6 sm:top-6">
+        <div className="pointer-events-auto flex items-start gap-3">
           <EditorSidebar
             activeTab={activeTab}
             onTabChange={(tab) =>

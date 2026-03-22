@@ -1,6 +1,5 @@
 "use client"
-
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ElementRef } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react"
 import { Canvas, useThree } from "@react-three/fiber"
 import { ContactShadows, Environment, OrbitControls, useGLTF } from "@react-three/drei"
 import * as THREE from "three"
@@ -139,59 +138,34 @@ function applyMaterialSettings(material: THREE.Material, productColor: string, s
   if ("color" in nextMaterial && nextMaterial.color instanceof THREE.Color) {
     nextMaterial.color.set(productColor)
   }
-
-  if ("roughness" in nextMaterial) {
-    nextMaterial.roughness = preset.roughness
-  }
-
-  if ("metalness" in nextMaterial) {
-    nextMaterial.metalness = preset.metalness
-  }
-
-  if ("transparent" in nextMaterial) {
-    nextMaterial.transparent = preset.transparent
-  }
-
-  if ("opacity" in nextMaterial) {
-    nextMaterial.opacity = preset.opacity
-  }
-
-  if ("transmission" in nextMaterial) {
-    nextMaterial.transmission = preset.transmission
-  }
-
-  if ("thickness" in nextMaterial) {
-    nextMaterial.thickness = preset.thickness ?? 0
-  }
-
-  if ("ior" in nextMaterial && preset.ior) {
-    nextMaterial.ior = preset.ior
-  }
-
-  if ("clearcoat" in nextMaterial) {
-    nextMaterial.clearcoat = preset.clearcoat
-  }
-
-  if ("clearcoatRoughness" in nextMaterial) {
-    nextMaterial.clearcoatRoughness = preset.clearcoatRoughness
-  }
-
-  if ("envMapIntensity" in nextMaterial) {
-    nextMaterial.envMapIntensity = preset.envMapIntensity
-  }
+  if ("roughness" in nextMaterial) nextMaterial.roughness = preset.roughness
+  if ("metalness" in nextMaterial) nextMaterial.metalness = preset.metalness
+  if ("transparent" in nextMaterial) nextMaterial.transparent = preset.transparent
+  if ("opacity" in nextMaterial) nextMaterial.opacity = preset.opacity
+  if ("transmission" in nextMaterial) nextMaterial.transmission = preset.transmission
+  if ("thickness" in nextMaterial) nextMaterial.thickness = preset.thickness ?? 0
+  if ("ior" in nextMaterial && preset.ior) nextMaterial.ior = preset.ior
+  if ("clearcoat" in nextMaterial) nextMaterial.clearcoat = preset.clearcoat
+  if ("clearcoatRoughness" in nextMaterial) nextMaterial.clearcoatRoughness = preset.clearcoatRoughness
+  if ("envMapIntensity" in nextMaterial) nextMaterial.envMapIntensity = preset.envMapIntensity
 
   nextMaterial.needsUpdate = true
-
   return nextMaterial
 }
 
-function disposeMaterial(material: THREE.Material | THREE.Material[]) {
-  if (Array.isArray(material)) {
-    material.forEach((entry) => entry.dispose())
-    return
-  }
+function disposeClonedMaterials(root: THREE.Object3D) {
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return
 
-  material.dispose()
+    const mat = node.material
+    if (Array.isArray(mat)) {
+      mat.forEach((m) => {
+        m.dispose()
+      })
+    } else {
+      mat.dispose()
+    }
+  })
 }
 
 function ProductModel({
@@ -202,20 +176,33 @@ function ProductModel({
   zoom,
   onModelFit,
 }: ProductModelProps) {
-  const { scene } = useGLTF(encodeURI(modelPath))
+  const assetPath = encodeURI(modelPath)
+  const { scene } = useGLTF(assetPath, true, true, (loader) => {
+    const gltfLoader = loader as typeof loader & {
+      textureLoader?: {
+        isImageBitmapLoader?: boolean
+        setOptions?: (options: { premultiplyAlpha?: string; imageOrientation?: string }) => void
+      }
+    }
+
+    if (gltfLoader.textureLoader?.isImageBitmapLoader && gltfLoader.textureLoader.setOptions) {
+      gltfLoader.textureLoader.setOptions({
+        premultiplyAlpha: "none",
+        imageOrientation: "flipY",
+      })
+    }
+  })
   const { camera } = useThree()
 
   const clonedScene = useMemo(() => {
-    const nextScene = scene.clone(true)
-
-    nextScene.traverse((node) => {
-      if (!(node instanceof THREE.Mesh)) return
-
-      node.castShadow = true
-      node.receiveShadow = true
+    const clone = scene.clone(true)
+    clone.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        node.castShadow = true
+        node.receiveShadow = true
+      }
     })
-
-    return nextScene
+    return clone
   }, [scene])
 
   useEffect(() => {
@@ -225,35 +212,30 @@ function ProductModel({
       if (!(node instanceof THREE.Mesh)) return
 
       if (Array.isArray(node.material)) {
-        node.material = node.material.map((material) => {
-          const nextMaterial = applyMaterialSettings(material, productColor, selectedMaterial)
-          allocatedMaterials.push(nextMaterial)
-          return nextMaterial
+        node.material = node.material.map((mat) => {
+          const next = applyMaterialSettings(mat, productColor, selectedMaterial)
+          allocatedMaterials.push(next)
+          return next
         })
-        return
+      } else {
+        const next = applyMaterialSettings(node.material, productColor, selectedMaterial)
+        allocatedMaterials.push(next)
+        node.material = next
       }
-
-      const nextMaterial = applyMaterialSettings(node.material, productColor, selectedMaterial)
-      allocatedMaterials.push(nextMaterial)
-      node.material = nextMaterial
     })
 
     return () => {
-      allocatedMaterials.forEach((material) => material.dispose())
+      allocatedMaterials.forEach((m) => m.dispose())
     }
   }, [clonedScene, productColor, selectedMaterial])
 
   useEffect(() => {
     return () => {
-      clonedScene.traverse((node) => {
-        if (!(node instanceof THREE.Mesh)) return
-        disposeMaterial(node.material)
-      })
+      disposeClonedMaterials(clonedScene)
     }
   }, [clonedScene])
 
   const { scale, position, modelHeight, modelRadius } = useMemo(() => {
-    // Reset transform in case cached scene was previously mutated
     clonedScene.position.set(0, 0, 0)
     clonedScene.scale.set(1, 1, 1)
     clonedScene.rotation.set(0, 0, 0)
@@ -262,12 +244,9 @@ function ProductModel({
     const box = new THREE.Box3().setFromObject(clonedScene)
     const size = box.getSize(new THREE.Vector3())
     const maxDimension = Math.max(size.x, size.y, size.z) || 1
-
     const s = 2.4 / maxDimension
-
     const center = box.getCenter(new THREE.Vector3())
     const minY = box.min.y
-
     const p = new THREE.Vector3(-center.x * s, -minY * s, -center.z * s)
 
     const sphere = box.getBoundingSphere(new THREE.Sphere())
@@ -287,9 +266,8 @@ function ProductModel({
     const fitHeightDistance = (modelRadius * 1.8) / Math.tan(fov / 2)
     const fitWidthDistance = fitHeightDistance / camera.aspect
     const distance = Math.max(fitHeightDistance, fitWidthDistance)
-    const targetY = Math.max(0.2, modelHeight * 0.5)
 
-    // Pacdora-like default camera angle (slightly elevated 3/4 view).
+    const targetY = Math.max(0.2, modelHeight * 0.5)
     const azimuth = THREE.MathUtils.degToRad(28)
     const cameraX = Math.sin(azimuth) * distance * 0.98
     const cameraZ = Math.cos(azimuth) * distance * 0.98
@@ -315,9 +293,11 @@ function ProductModel({
   )
 
   return (
-    <group rotation={rotation} scale={zoom}>
-      <group position={position} scale={scale}>
-        <primitive object={clonedScene} />
+    <group rotation={rotation}>
+      <group scale={zoom}>
+        <group position={position} scale={scale}>
+          <primitive object={clonedScene} />
+        </group>
       </group>
     </group>
   )
@@ -338,23 +318,30 @@ export function MockupCanvas({
   const [targetY, setTargetY] = useState(0.5)
   const [minDistance, setMinDistance] = useState(0.8)
   const [maxDistance, setMaxDistance] = useState(6)
-  const controlsRef = useRef<ElementRef<typeof OrbitControls> | null>(null)
+  const [contextLost, setContextLost] = useState(false)
+
+  const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
   const defaultCameraPositionRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 1.25, 4.5))
   const defaultTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0.5, 0))
+
   const backgroundPreset = BACKGROUND_PRESETS[selectedBackground] ?? BACKGROUND_PRESETS.studio
 
-  const handleModelFit = useCallback((fit: {
-    targetY: number
-    minDistance: number
-    maxDistance: number
-    cameraPosition: [number, number, number]
-  }) => {
-    setTargetY(fit.targetY)
-    setMinDistance(fit.minDistance)
-    setMaxDistance(fit.maxDistance)
-    defaultTargetRef.current.set(0, fit.targetY, 0)
-    defaultCameraPositionRef.current.set(...fit.cameraPosition)
-  }, [])
+  const handleModelFit = useCallback(
+    (fit: {
+      targetY: number
+      minDistance: number
+      maxDistance: number
+      cameraPosition: [number, number, number]
+    }) => {
+      setTargetY(fit.targetY)
+      setMinDistance(fit.minDistance)
+      setMaxDistance(fit.maxDistance)
+      defaultTargetRef.current.set(0, fit.targetY, 0)
+      defaultCameraPositionRef.current.set(...fit.cameraPosition)
+    },
+    []
+  )
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -363,12 +350,51 @@ export function MockupCanvas({
     controls.update()
   }, [targetY])
 
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const handleContextLost = (event: Event) => {
+      console.warn('WebGL context lost, preventing default and attempting recovery')
+      event.preventDefault()
+      setContextLost(true)
+    }
+
+    const handleContextRestored = () => {
+      console.log('WebGL context restored')
+      setContextLost(false)
+    }
+
+    canvas.addEventListener('webglcontextlost', handleContextLost)
+    canvas.addEventListener('webglcontextrestored', handleContextRestored)
+
+    return () => {
+      canvas.removeEventListener('webglcontextlost', handleContextLost)
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored)
+    }
+  }, [])
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
+      {contextLost && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+          <div className="rounded-lg bg-card p-6 shadow-xl">
+            <p className="text-center text-muted-foreground">
+              WebGL context lost. Attempting to recover...
+            </p>
+          </div>
+        </div>
+      )}
       <Canvas
+        ref={canvasRef}
         shadows
         dpr={[1, 1.25]}
-        gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false }}
+        gl={{ 
+          antialias: true, 
+          powerPreference: "high-performance", 
+          preserveDrawingBuffer: false,
+          failIfMajorPerformanceCaveat: false
+        }}
         camera={{ position: [0, 1.25, 4.5], fov: 42 }}
         className="h-full w-full"
       >
@@ -382,17 +408,11 @@ export function MockupCanvas({
           shadow-mapSize-height={1024}
         />
         <directionalLight intensity={0.3} position={[-5, 3, -2]} />
+
         <color attach="background" args={[backgroundPreset.color]} />
         <Environment preset={backgroundPreset.environment as never} />
-
         <gridHelper args={[24, 24, backgroundPreset.floor[0], backgroundPreset.floor[1]]} position={[0, -0.001, 0]} />
-        <ContactShadows
-          position={[0, 0.001, 0]}
-          opacity={0.35}
-          scale={10}
-          blur={2.2}
-          far={2.5}
-        />
+        <ContactShadows position={[0, 0.001, 0]} opacity={0.35} scale={10} blur={2.2} far={2.5} />
 
         <Suspense fallback={null}>
           <ProductModel
@@ -466,10 +486,8 @@ export function MockupCanvas({
           className="rounded-2xl shadow-none"
           onClick={() => {
             onResetView()
-
             const controls = controlsRef.current
             if (!controls) return
-
             controls.object.position.copy(defaultCameraPositionRef.current)
             controls.target.copy(defaultTargetRef.current)
             controls.update()

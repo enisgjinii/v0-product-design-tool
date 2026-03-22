@@ -90,7 +90,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
       description="Compact catalog with quick category switching."
       contentClassName="space-y-4"
     >
-      <div className="flex items-center justify-between rounded-2xl border border-border/70 bg-muted/40 px-3 py-2">
+      <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/40 px-3 py-2.5">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
             Selected
@@ -113,7 +113,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
               type="button"
               size="sm"
               variant={categoryValue === categoryOption ? "default" : "outline"}
-              className="h-8 rounded-full px-3 text-xs"
+              className="h-8 rounded-md px-3 text-xs"
               onClick={() => {
                 setCategory(categoryOption)
 
@@ -146,7 +146,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search model name"
-            className="rounded-xl pl-9"
+            className="rounded-md pl-9"
           />
         </div>
       </div>
@@ -160,7 +160,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
         </div>
 
         {filteredModels.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+          <div className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
             No models match this search.
           </div>
         ) : (
@@ -173,7 +173,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
                   key={model.id}
                   type="button"
                   variant={isSelected ? "default" : "outline"}
-                  className="h-auto items-start justify-between rounded-2xl px-3 py-3 text-left"
+                  className="h-auto items-start justify-between rounded-lg px-3 py-3 text-left"
                   onClick={() => onSelectModel(model.path)}
                 >
                   <div className="min-w-0">

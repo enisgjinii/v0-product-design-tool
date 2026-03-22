@@ -36,8 +36,8 @@ interface EditorSidebarProps {
 
 export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
   return (
-    <Card className="w-[84px] gap-2 rounded-[1.75rem] border-border/70 bg-card/95 px-2 py-3 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-card/88">
-      <div className="mb-2 rounded-lg bg-primary p-2">
+    <Card className="w-[84px] gap-2 rounded-xl border-border/70 bg-card/95 px-2 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/90">
+      <div className="mb-2 rounded-md bg-primary p-2">
         <Image
           src="/PackTHC%20Logo%20-%20WHITE.png"
           alt="PackTHC"
@@ -55,7 +55,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
           onClick={() => onTabChange(item.id)}
           variant={activeTab === item.id ? "default" : "ghost"}
           className={cn(
-            "h-14 w-full flex-col gap-1 rounded-2xl px-1 text-[10px] shadow-none",
+            "h-14 w-full flex-col gap-1 rounded-lg px-1 text-[10px] shadow-none",
             activeTab !== item.id && "text-muted-foreground"
           )}
           aria-pressed={activeTab === item.id}
