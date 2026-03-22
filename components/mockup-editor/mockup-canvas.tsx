@@ -18,19 +18,17 @@ import {
 import { Button } from "@/components/ui/button"
 
 interface MockupCanvasProps {
-  productColor: string
   labelImage: string | null
   modelPath: string
 }
 
 type ProductModelProps = {
   modelPath: string
-  productColor: string
   rotationY: number
   zoom: number
 }
 
-function ProductModel({ modelPath, productColor, rotationY, zoom }: ProductModelProps) {
+function ProductModel({ modelPath, rotationY, zoom }: ProductModelProps) {
   const [scene, setScene] = useState<THREE.Group | null>(null)
   const [modelRadius, setModelRadius] = useState(1)
   const [modelHeight, setModelHeight] = useState(1)
@@ -84,27 +82,6 @@ function ProductModel({ modelPath, productColor, rotationY, zoom }: ProductModel
 
   useEffect(() => {
     if (!scene) return
-
-    scene.traverse((node) => {
-      if (!(node instanceof THREE.Mesh)) return
-
-      const applyColorToMaterial = (material: THREE.Material) => {
-        if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-          material.color = new THREE.Color(productColor)
-          material.needsUpdate = true
-        }
-      }
-
-      if (Array.isArray(node.material)) {
-        node.material.forEach(applyColorToMaterial)
-      } else if (node.material) {
-        applyColorToMaterial(node.material)
-      }
-    })
-  }, [scene, productColor])
-
-  useEffect(() => {
-    if (!scene) return
     if (!(camera instanceof THREE.PerspectiveCamera)) return
 
     const fov = THREE.MathUtils.degToRad(camera.fov)
@@ -133,7 +110,7 @@ function ProductModel({ modelPath, productColor, rotationY, zoom }: ProductModel
   )
 }
 
-export function MockupCanvas({ productColor, labelImage, modelPath }: MockupCanvasProps) {
+export function MockupCanvas({ labelImage, modelPath }: MockupCanvasProps) {
   const [rotation, setRotation] = useState(0)
   const [zoom, setZoom] = useState(1)
 
@@ -153,7 +130,6 @@ export function MockupCanvas({ productColor, labelImage, modelPath }: MockupCanv
         <Suspense fallback={null}>
           <ProductModel
             modelPath={modelPath}
-            productColor={productColor}
             rotationY={rotation}
             zoom={zoom}
           />

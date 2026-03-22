@@ -113,7 +113,6 @@ export function MockupEditor() {
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-background">
       <MockupCanvas
-        productColor={productColor}
         labelImage={labelImage}
         modelPath={selectedModelPath}
       />

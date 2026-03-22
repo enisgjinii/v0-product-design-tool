@@ -46,6 +46,8 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
     [modelOptions]
   )
 
+  const defaultCategory = categories[0] ?? ""
+
   const selectedModelItem = useMemo(
     () => modelOptions.find((model) => model.path === selectedModelPath) ?? modelOptions[0],
     [modelOptions, selectedModelPath]
@@ -53,17 +55,35 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
 
   const [category, setCategory] = useState(selectedModelItem?.category ?? MODEL_CATEGORIES[0] ?? "")
 
+  const safeCategory = category && categories.includes(category) ? category : defaultCategory
+
   useEffect(() => {
     if (!selectedModelItem) return
     setCategory(selectedModelItem.category)
   }, [selectedModelItem])
 
   const filteredModels = useMemo(
-    () => modelOptions.filter((model) => model.category === category),
-    [category, modelOptions]
+    () => modelOptions.filter((model) => model.category === safeCategory),
+    [safeCategory, modelOptions]
   )
 
   const selectedModelInCategory = filteredModels.some((model) => model.path === selectedModelPath)
+  const safeModelPath = selectedModelInCategory
+    ? selectedModelPath
+    : (filteredModels[0]?.path ?? "")
+
+  useEffect(() => {
+    if (!safeCategory && defaultCategory) {
+      setCategory(defaultCategory)
+    }
+  }, [safeCategory, defaultCategory])
+
+  useEffect(() => {
+    if (!safeModelPath) return
+    if (safeModelPath !== selectedModelPath) {
+      onSelectModel(safeModelPath)
+    }
+  }, [safeModelPath, selectedModelPath, onSelectModel])
 
   const handleCategoryChange = (nextCategory: string) => {
     setCategory(nextCategory)
@@ -92,7 +112,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
             Category
           </p>
           <Select
-            value={category}
+            value={safeCategory}
             onValueChange={handleCategoryChange}
           >
             <SelectTrigger className="w-full bg-background">
@@ -113,7 +133,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
             Model
           </p>
           <Select
-            value={selectedModelInCategory ? selectedModelPath : filteredModels[0]?.path}
+            value={safeModelPath}
             onValueChange={onSelectModel}
           >
             <SelectTrigger className="w-full bg-background">
