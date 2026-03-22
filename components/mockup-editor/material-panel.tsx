@@ -1,7 +1,6 @@
 "use client"
 
-import { PanelShell } from "./panel-shell"
-import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 
 const materials = [
@@ -30,46 +29,50 @@ interface MaterialPanelProps {
   onMaterialChange: (material: string) => void
 }
 
-export function MaterialPanel({
-  selectedMaterial,
-  onMaterialChange,
-}: MaterialPanelProps) {
+export function MaterialPanel({ selectedMaterial, onMaterialChange }: MaterialPanelProps) {
   const activeMaterialId = MATERIAL_ALIASES[selectedMaterial] ?? selectedMaterial
-  const selectedItem = materials.find((material) => material.id === activeMaterialId) ?? materials[0]
 
   return (
-    <PanelShell
-      title="Material"
-      className="border-border/60 bg-card/96 shadow-lg"
-      contentClassName="space-y-3"
-    >
-      <div className="grid grid-cols-2 gap-2.5">
-        {materials.map((material) => (
-          <Button
-            key={material.id}
-            type="button"
-            variant="ghost"
-            className={cn(
-              "h-auto min-h-[82px] flex-col items-center justify-start rounded-lg border px-2.5 py-2.5 text-center shadow-none",
-              activeMaterialId === material.id
-                ? "border-foreground/75 bg-accent/25 text-foreground"
-                : "border-border/60 bg-background text-foreground/90 hover:bg-muted/30"
-            )}
-            onClick={() => onMaterialChange(material.id)}
-          >
-            <span
-              className="mb-2 mt-0.5 size-8 rounded-full border border-black/5 shadow-sm"
-              style={{ background: material.swatch }}
-            />
-            <span className="text-xs font-semibold text-foreground">{material.name}</span>
-            {selectedItem?.id === material.id ? (
-              <span className="mt-1 text-[9px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                Active
-              </span>
-            ) : null}
-          </Button>
-        ))}
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+      <div className="px-4 pb-3 pt-4">
+        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Material</h2>
       </div>
-    </PanelShell>
+
+      <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
+        <div className="px-4 pb-4">
+          <div className="grid grid-cols-2 gap-2.5">
+            {materials.map((material) => {
+              const isActive = activeMaterialId === material.id
+              return (
+                <button
+                  key={material.id}
+                  type="button"
+                  onClick={() => onMaterialChange(material.id)}
+                  className={cn(
+                    "flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border px-3 py-3 transition",
+                    isActive
+                      ? "border-[#18bdb6] bg-[#e9fbfa] ring-2 ring-[#18bdb6] ring-offset-2 ring-offset-white"
+                      : "border-slate-200 bg-slate-50 hover:bg-white"
+                  )}
+                >
+                  <span
+                    className="size-10 rounded-full border border-slate-200 shadow-sm"
+                    style={{ background: material.swatch }}
+                  />
+                  <span className={cn("text-sm font-medium", isActive ? "text-slate-800" : "text-slate-700")}>
+                    {material.name}
+                  </span>
+                  {isActive && (
+                    <span className="rounded-full bg-[#18bdb6] px-2 py-0.5 text-[9px] font-semibold text-white">
+                      Active
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </ScrollArea>
+    </div>
   )
 }

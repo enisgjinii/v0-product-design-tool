@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useIsMobile } from "@/components/ui/use-mobile"
 import { EditorSidebar } from "./editor-sidebar"
 import { EditPanel } from "./edit-panel"
@@ -10,6 +11,7 @@ import { MaterialPanel } from "./material-panel"
 import { BackgroundPanel } from "./background-panel"
 import { ExportPanel } from "./export-panel"
 import { MorePanel } from "./more-panel"
+import { AiPanel } from "./ai-panel"
 import { MockupCanvas, type MockupExportHandle } from "./mockup-canvas"
 import {
   type EditorSession,
@@ -26,6 +28,7 @@ export function MockupEditor() {
   const [isSessionReady, setIsSessionReady] = useState(false)
   const hasLoggedStorageErrorRef = useRef(false)
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
+  const [isPanelOpen, setIsPanelOpen] = useState(true)
 
   useEffect(() => {
     let isCancelled = false
@@ -296,6 +299,8 @@ export function MockupEditor() {
         )
       case "more":
         return <MorePanel />
+      case "ai":
+        return <AiPanel />
       default:
         return (
           <EditPanel
@@ -342,14 +347,22 @@ export function MockupEditor() {
         >
           <EditorSidebar
             activeTab={activeTab}
-            onTabChange={(tab) =>
-              updateSession((prev) => ({
-                ...prev,
-                activeTab: tab,
-              }))
-            }
+            onTabChange={(tab) => {
+              updateSession((prev) => ({ ...prev, activeTab: tab }))
+              setIsPanelOpen(true)
+            }}
           />
-          {renderPanel()}
+          <div className="relative flex items-start gap-1">
+            {isPanelOpen && renderPanel()}
+            <button
+              type="button"
+              onClick={() => setIsPanelOpen((v) => !v)}
+              className="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-500 shadow-sm backdrop-blur transition hover:bg-white hover:text-slate-700"
+              aria-label={isPanelOpen ? "Collapse panel" : "Expand panel"}
+            >
+              {isPanelOpen ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+            </button>
+          </div>
         </div>
       </div>
     </div>

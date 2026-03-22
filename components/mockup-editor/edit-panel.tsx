@@ -1,10 +1,10 @@
 "use client"
 
-import { useCallback, useState } from "react"
-import { ImageIcon, Pencil, Trash2, Type, Upload } from "lucide-react"
-import { PanelShell } from "./panel-shell"
+import { useCallback, useRef, useState } from "react"
+import { ImagePlus, ImageIcon, Trash2, Type } from "lucide-react"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
-import { Button } from "@/components/ui/button"
 
 interface EditPanelProps {
   layers: Layer[]
@@ -14,128 +14,136 @@ interface EditPanelProps {
 }
 
 export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanelProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
 
-  const handleDragOver = useCallback((event: React.DragEvent) => {
-    event.preventDefault()
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
     setIsDragging(true)
   }, [])
 
-  const handleDragLeave = useCallback((event: React.DragEvent) => {
-    event.preventDefault()
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
     setIsDragging(false)
   }, [])
 
   const handleDrop = useCallback(
-    (event: React.DragEvent) => {
-      event.preventDefault()
+    (e: React.DragEvent) => {
+      e.preventDefault()
       setIsDragging(false)
-
-      const files = event.dataTransfer.files
-      if (files.length > 0) {
-        onUpload(files[0])
-      }
+      const file = e.dataTransfer.files[0]
+      if (file) onUpload(file)
     },
     [onUpload]
   )
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files.length > 0) {
-      onUpload(event.target.files[0])
-      event.target.value = ""
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      onUpload(file)
+      e.target.value = ""
     }
   }
 
   return (
-    <PanelShell
-      title="Upload images"
-      className="border-border/60 bg-card/96 shadow-lg"
-      contentClassName="space-y-4"
-    >
-      <div
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={`rounded-xl border border-dashed px-4 py-8 text-center transition-colors ${
-          isDragging ? "border-primary bg-primary/5" : "border-border/70 bg-background/70"
-        }`}
-      >
-        <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-muted/35">
-          <ImageIcon className="size-6 text-muted-foreground" />
-        </div>
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={handleFileChange}
+      />
 
-        <Button asChild className="rounded-lg px-6">
-          <label htmlFor="file-upload">
-            <Upload className="size-4" />
-            Upload
-            <input
-              id="file-upload"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </label>
-        </Button>
-
-        <p className="mt-4 text-[1.35rem] font-semibold tracking-[-0.02em] text-muted-foreground">
-          2048 x 302 px
-        </p>
+      <div className="flex items-center px-4 pb-3 pt-4">
+        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Design</h2>
       </div>
 
-      <Button type="button" variant="outline" className="h-11 w-full justify-center rounded-lg border-border/70 shadow-none">
-        <Pencil className="size-4" />
-        Open Upload & Design
-      </Button>
+      <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
+        <div className="space-y-4 px-4 pb-4">
 
-      <div className="grid grid-cols-2 gap-3">
-        <Button type="button" variant="outline" className="h-11 rounded-lg border-border/70 shadow-none" onClick={onAddText}>
-          <Type className="size-4" />
-          Add Text
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-11 rounded-lg border-border/70 text-destructive shadow-none hover:text-destructive"
-          onClick={onClearAll}
-        >
-          <Trash2 className="size-4" />
-          Clear All
-        </Button>
-      </div>
-
-      <div className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-          Layers
-        </p>
-
-        {layers.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border/70 bg-background/70 px-4 py-8 text-center text-sm text-muted-foreground">
-            No layers added yet
+          {/* Upload zone */}
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={cn(
+              "flex aspect-[1.08] w-full flex-col items-center justify-center gap-3 rounded-[1.35rem] border border-dashed transition",
+              isDragging
+                ? "border-[#18bdb6] bg-[#e9fbfa]"
+                : "border-[#18bdb6] bg-[#f0fffd] hover:bg-[#e7fbf9]"
+            )}
+          >
+            <ImagePlus className="size-7 text-[#0f9f99]" />
+            <div className="text-center">
+              <p className="text-base font-medium text-[#0f9f99]">
+                {isDragging ? "Drop to upload" : "Upload image"}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">PNG / JPG · 2048 × 302 px</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-xl border border-[#18bdb6] bg-white px-5 py-2 text-sm font-medium text-[#0f9f99] transition hover:bg-[#e9fbfa]"
+            >
+              Choose file
+            </button>
           </div>
-        ) : (
-          <div className="space-y-2">
-            {layers.map((layer) => (
-              <div
-                key={layer.id}
-                className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/70 px-3 py-3"
-              >
-                <div className="flex size-10 items-center justify-center rounded-xl bg-muted/35">
-                  {layer.type === "image" ? (
-                    <ImageIcon className="size-4 text-muted-foreground" />
-                  ) : (
-                    <Type className="size-4 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{layer.name}</p>
-                  <p className="mt-0.5 text-xs capitalize text-muted-foreground">{layer.type} layer</p>
-                </div>
+
+          {/* Action buttons */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={onAddText}
+              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 text-sm font-medium text-slate-700 transition hover:bg-white"
+            >
+              <Type className="size-4 text-slate-500" />
+              Add Text
+            </button>
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 text-sm font-medium text-rose-500 transition hover:bg-rose-50"
+            >
+              <Trash2 className="size-4" />
+              Clear All
+            </button>
+          </div>
+
+          {/* Layers */}
+          <section className="space-y-3 border-t border-slate-200 pt-4">
+            <p className="text-sm font-medium text-slate-700">Layers</p>
+            {layers.length === 0 ? (
+              <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50">
+                <ImageIcon className="size-5 text-slate-300" />
+                <p className="text-xs text-slate-400">No layers yet</p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </PanelShell>
+            ) : (
+              <div className="space-y-2">
+                {layers.map((layer) => (
+                  <div
+                    key={layer.id}
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white">
+                      {layer.type === "image" ? (
+                        <ImageIcon className="size-4 text-slate-400" />
+                      ) : (
+                        <Type className="size-4 text-slate-400" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-800">{layer.name}</p>
+                      <p className="text-xs capitalize text-slate-400">{layer.type} layer</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </ScrollArea>
+    </div>
   )
 }

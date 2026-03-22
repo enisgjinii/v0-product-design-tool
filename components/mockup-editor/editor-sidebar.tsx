@@ -102,7 +102,12 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
       <Button
         type="button"
         variant="ghost"
-        className="h-10 w-full flex-col gap-0.5 rounded-lg px-1 text-[9px] text-muted-foreground shadow-none"
+        onClick={() => onTabChange("ai")}
+        className={cn(
+          "h-10 w-full flex-col gap-0.5 rounded-lg px-1 text-[9px] shadow-none",
+          activeTab === "ai" ? "bg-primary text-primary-foreground hover:bg-primary" : "text-muted-foreground"
+        )}
+        aria-pressed={activeTab === "ai"}
       >
         <Bot className="h-5 w-5" />
         <span className="font-medium">AI Design</span>

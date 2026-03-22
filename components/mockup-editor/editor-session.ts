@@ -10,6 +10,7 @@ export const EDITOR_TABS = [
   "background",
   "export",
   "more",
+  "ai",
 ] as const
 
 export type EditorTab = (typeof EDITOR_TABS)[number]

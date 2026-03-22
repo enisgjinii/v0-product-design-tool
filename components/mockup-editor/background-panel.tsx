@@ -227,7 +227,7 @@ export function BackgroundPanel({
         </div>
       </div>
 
-      <ScrollArea className="max-h-[calc(100vh-8.5rem)] pb-4 sm:max-h-[calc(100vh-5rem)]">
+      <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
         <div className="space-y-5 px-4 pb-4">
           {activeTab === "color" ? (
             <>

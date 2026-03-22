@@ -454,6 +454,7 @@ export function MockupCanvas({
     shadowGenerator.normalBias = 0.02
     shadowGenerator.darkness = 0.18
     shadowGenerator.transparencyShadow = true
+    shadowGenerator.transparencyShadow = true
 
     const rotationNode = new TransformNode("model-rotation-root", scene)
     const zoomNode = new TransformNode("model-zoom-root", scene)

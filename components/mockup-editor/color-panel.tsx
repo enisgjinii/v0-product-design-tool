@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Check, Copy, Plus } from "lucide-react"
-import { PanelShell } from "./panel-shell"
-import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { cn } from "@/lib/utils"
 
 const SAVED_COLORS_STORAGE_KEY = "mockup-editor-saved-colors:v1"
 
@@ -54,115 +53,66 @@ function isValidHexColor(value: string) {
 }
 
 function hexToRgb(hex: string) {
-  const normalized = hex.replace("#", "")
-  return {
-    r: Number.parseInt(normalized.slice(0, 2), 16),
-    g: Number.parseInt(normalized.slice(2, 4), 16),
-    b: Number.parseInt(normalized.slice(4, 6), 16),
-  }
+  const n = hex.replace("#", "")
+  return { r: parseInt(n.slice(0, 2), 16), g: parseInt(n.slice(2, 4), 16), b: parseInt(n.slice(4, 6), 16) }
 }
 
 function rgbToHex(r: number, g: number, b: number) {
-  return `#${[r, g, b]
-    .map((channel) => Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase()}`
+  return `#${[r, g, b].map((c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, "0")).join("").toUpperCase()}`
 }
 
 function rgbToHsl(r: number, g: number, b: number) {
-  const red = r / 255
-  const green = g / 255
-  const blue = b / 255
-  const max = Math.max(red, green, blue)
-  const min = Math.min(red, green, blue)
-  const lightness = (max + min) / 2
-  const delta = max - min
-
-  if (delta === 0) {
-    return { h: 0, s: 0, l: lightness }
-  }
-
-  const saturation =
-    lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
-
-  let hue = 0
+  const rd = r / 255, gd = g / 255, bd = b / 255
+  const max = Math.max(rd, gd, bd), min = Math.min(rd, gd, bd)
+  const l = (max + min) / 2
+  const d = max - min
+  if (d === 0) return { h: 0, s: 0, l }
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  let h = 0
   switch (max) {
-    case red:
-      hue = (green - blue) / delta + (green < blue ? 6 : 0)
-      break
-    case green:
-      hue = (blue - red) / delta + 2
-      break
-    default:
-      hue = (red - green) / delta + 4
+    case rd: h = (gd - bd) / d + (gd < bd ? 6 : 0); break
+    case gd: h = (bd - rd) / d + 2; break
+    default: h = (rd - gd) / d + 4
   }
-
-  return { h: hue / 6, s: saturation, l: lightness }
+  return { h: h / 6, s, l }
 }
 
 function hslToRgb(h: number, s: number, l: number) {
-  if (s === 0) {
-    const gray = l * 255
-    return { r: gray, g: gray, b: gray }
-  }
-
-  const hueToRgb = (p: number, q: number, t: number) => {
-    let temp = t
-    if (temp < 0) temp += 1
-    if (temp > 1) temp -= 1
-    if (temp < 1 / 6) return p + (q - p) * 6 * temp
-    if (temp < 1 / 2) return q
-    if (temp < 2 / 3) return p + (q - p) * (2 / 3 - temp) * 6
+  if (s === 0) { const g = l * 255; return { r: g, g, b: g } }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q
+  const t = (t0: number) => {
+    let x = t0; if (x < 0) x += 1; if (x > 1) x -= 1
+    if (x < 1/6) return p + (q - p) * 6 * x
+    if (x < 1/2) return q
+    if (x < 2/3) return p + (q - p) * (2/3 - x) * 6
     return p
   }
-
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s
-  const p = 2 * l - q
-
-  return {
-    r: hueToRgb(p, q, h + 1 / 3) * 255,
-    g: hueToRgb(p, q, h) * 255,
-    b: hueToRgb(p, q, h - 1 / 3) * 255,
-  }
+  return { r: t(h + 1/3) * 255, g: t(h) * 255, b: t(h - 1/3) * 255 }
 }
 
 function buildHarmonyColors(hex: string) {
   if (!isValidHexColor(hex)) return []
-
   const { r, g, b } = hexToRgb(hex)
   const { h, s, l } = rgbToHsl(r, g, b)
-
-  return [-0.08, 0.04, 0.14].map((shift, index) => {
-    const nextHue = (h + shift + 1) % 1
-    const nextSaturation = Math.max(0.08, Math.min(0.4, s * (index === 1 ? 0.5 : 0.72)))
-    const nextLightness = Math.max(0.82, Math.min(0.92, l + (index === 1 ? 0.02 : 0.04)))
-    const harmony = hslToRgb(nextHue, nextSaturation, nextLightness)
-
-    return rgbToHex(harmony.r, harmony.g, harmony.b)
+  return [-0.08, 0.04, 0.14].map((shift, i) => {
+    const nh = (h + shift + 1) % 1
+    const ns = Math.max(0.08, Math.min(0.4, s * (i === 1 ? 0.5 : 0.72)))
+    const nl = Math.max(0.82, Math.min(0.92, l + (i === 1 ? 0.02 : 0.04)))
+    const c = hslToRgb(nh, ns, nl)
+    return rgbToHex(c.r, c.g, c.b)
   })
 }
 
 function getNearestColorName(hex: string) {
   if (!isValidHexColor(hex)) return "Custom"
-
   const target = hexToRgb(hex)
-  let bestMatch = namedColors[0]?.name ?? "Custom"
-  let bestDistance = Number.POSITIVE_INFINITY
-
-  namedColors.forEach((candidate) => {
-    const sample = hexToRgb(candidate.value)
-    const distance =
-      (target.r - sample.r) ** 2 +
-      (target.g - sample.g) ** 2 +
-      (target.b - sample.b) ** 2
-
-    if (distance < bestDistance) {
-      bestDistance = distance
-      bestMatch = candidate.name
-    }
-  })
-
-  return bestMatch
+  let best = namedColors[0]?.name ?? "Custom", bestDist = Infinity
+  for (const c of namedColors) {
+    const s = hexToRgb(c.value)
+    const d = (target.r - s.r) ** 2 + (target.g - s.g) ** 2 + (target.b - s.b) ** 2
+    if (d < bestDist) { bestDist = d; best = c.name }
+  }
+  return best
 }
 
 export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
@@ -170,247 +120,228 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
   const [hexDraft, setHexDraft] = useState(selectedColor.toUpperCase())
   const [savedColors, setSavedColors] = useState<string[]>([])
   const [copied, setCopied] = useState(false)
+  const [activeTab, setActiveTab] = useState<"picker" | "presets" | "saved">("picker")
 
-  useEffect(() => {
-    setHexDraft(selectedColor.toUpperCase())
-  }, [selectedColor])
+  useEffect(() => { setHexDraft(selectedColor.toUpperCase()) }, [selectedColor])
 
   useEffect(() => {
     try {
-      const stored = window.localStorage.getItem(SAVED_COLORS_STORAGE_KEY)
+      const stored = localStorage.getItem(SAVED_COLORS_STORAGE_KEY)
       if (!stored) return
-
       const parsed = JSON.parse(stored) as string[]
-      if (!Array.isArray(parsed)) return
-
-      setSavedColors(parsed.filter((value) => isValidHexColor(value)).slice(0, 12))
-    } catch {
-      // Ignore invalid saved colors.
-    }
+      if (Array.isArray(parsed)) setSavedColors(parsed.filter(isValidHexColor).slice(0, 12))
+    } catch {}
   }, [])
 
-  const persistSavedColors = (nextColors: string[]) => {
-    setSavedColors(nextColors)
-    window.localStorage.setItem(SAVED_COLORS_STORAGE_KEY, JSON.stringify(nextColors))
+  const persistSavedColors = (next: string[]) => {
+    setSavedColors(next)
+    localStorage.setItem(SAVED_COLORS_STORAGE_KEY, JSON.stringify(next))
   }
 
   const handleHexCommit = () => {
-    const normalized = normalizeHexColor(hexDraft)
-    if (!isValidHexColor(normalized)) {
-      setHexDraft(selectedColor.toUpperCase())
-      return
-    }
-
-    setHexDraft(normalized)
-    onColorChange(normalized)
+    const n = normalizeHexColor(hexDraft)
+    if (!isValidHexColor(n)) { setHexDraft(selectedColor.toUpperCase()); return }
+    setHexDraft(n)
+    onColorChange(n)
   }
 
   const handleSaveCurrentColor = () => {
-    const normalized = selectedColor.toUpperCase()
-    const nextColors = [normalized, ...savedColors.filter((color) => color !== normalized)].slice(0, 12)
-    persistSavedColors(nextColors)
+    const n = selectedColor.toUpperCase()
+    persistSavedColors([n, ...savedColors.filter((c) => c !== n)].slice(0, 12))
   }
 
   const handleCopyColor = async () => {
     try {
       await navigator.clipboard.writeText(selectedColor.toUpperCase())
       setCopied(true)
-      window.setTimeout(() => setCopied(false), 1200)
-    } catch {
-      setCopied(false)
-    }
+      setTimeout(() => setCopied(false), 1200)
+    } catch {}
   }
 
-  const selectedColorName = useMemo(
-    () => getNearestColorName(selectedColor.toUpperCase()),
-    [selectedColor]
-  )
-
-  const harmonyColors = useMemo(
-    () => buildHarmonyColors(selectedColor.toUpperCase()),
-    [selectedColor]
-  )
-
+  const selectedColorName = useMemo(() => getNearestColorName(selectedColor.toUpperCase()), [selectedColor])
+  const harmonyColors = useMemo(() => buildHarmonyColors(selectedColor.toUpperCase()), [selectedColor])
   const isColorSaved = savedColors.includes(selectedColor.toUpperCase())
 
   return (
-    <PanelShell
-      title="Color"
-      className="border-border/60 bg-card/96 shadow-lg"
-      contentClassName="space-y-3"
-    >
+    <div className="w-[calc(100vw-1.5rem)] max-w-[26rem] overflow-hidden rounded-[1.8rem] border border-slate-200 bg-white text-slate-900 shadow-[0_28px_60px_rgba(15,23,42,0.14)] sm:w-[min(20rem,calc(100vw-7rem))]">
       <input
         ref={colorInputRef}
         type="color"
         value={selectedColor}
-        onChange={(event) => onColorChange(event.target.value.toUpperCase())}
+        onChange={(e) => onColorChange(e.target.value.toUpperCase())}
         className="sr-only"
-        aria-hidden="true"
         tabIndex={-1}
       />
 
-      <Tabs defaultValue="picker" className="gap-3">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="picker">
-            Picker
-          </TabsTrigger>
-          <TabsTrigger value="presets">
-            Presets
-          </TabsTrigger>
-          <TabsTrigger value="saved">
-            Saved
-          </TabsTrigger>
-        </TabsList>
+      <div className="px-4 pb-3 pt-4">
+        <h2 className="text-[1.1rem] font-medium tracking-[-0.02em] text-slate-900">Color</h2>
+      </div>
 
-        <TabsContent value="picker" className="space-y-4 rounded-lg border border-border/60 bg-background/70 p-3">
-          <div className="flex items-start gap-3">
+      {/* Tab switcher */}
+      <div className="px-4 pb-4">
+        <div className="grid grid-cols-3 rounded-xl border border-slate-200 bg-slate-100 p-1">
+          {(["picker", "presets", "saved"] as const).map((tab) => (
             <button
+              key={tab}
               type="button"
-              className="size-12 shrink-0 rounded-full border border-border/60 shadow-sm"
-              style={{ backgroundColor: selectedColor }}
-              onClick={() => colorInputRef.current?.click()}
-              aria-label="Adjust selected color"
-            />
+              onClick={() => setActiveTab(tab)}
+              className={cn(
+                "rounded-[0.7rem] px-2 py-2 text-sm font-medium capitalize text-slate-600 transition",
+                activeTab === tab ? "bg-[#18bdb6] text-white shadow-sm" : "hover:bg-white"
+              )}
+            >
+              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="text-base font-semibold tracking-[-0.02em] text-foreground">
-                {selectedColorName}
-              </p>
-              <p className="text-xs text-muted-foreground">Selected Color</p>
+      <ScrollArea className="max-h-[calc(100vh-10rem)] sm:max-h-[calc(100vh-7rem)]">
+        <div className="space-y-4 px-4 pb-4">
 
-              <div className="mt-2.5 flex items-center gap-2">
-                <div className="flex h-9 min-w-0 flex-1 items-center rounded-lg border border-border/70 bg-card px-2.5 shadow-none">
+          {activeTab === "picker" && (
+            <>
+              {/* Color preview row */}
+              <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3">
+                <button
+                  type="button"
+                  className="size-12 shrink-0 rounded-full border-2 border-white shadow-md ring-1 ring-slate-200 transition hover:scale-105"
+                  style={{ backgroundColor: selectedColor }}
+                  onClick={() => colorInputRef.current?.click()}
+                  aria-label="Open color picker"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-800">{selectedColorName}</p>
+                  <p className="text-xs text-slate-400">Selected color</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyColor()}
+                  className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50"
+                  aria-label="Copy hex"
+                >
+                  {copied ? <Check className="size-4 text-[#18bdb6]" /> : <Copy className="size-4" />}
+                </button>
+              </div>
+
+              {/* Hex input */}
+              <div className="flex gap-2">
+                <div className="flex h-11 flex-1 items-center rounded-xl border border-slate-200 bg-slate-100 px-3">
+                  <span className="mr-1 text-slate-400">#</span>
                   <input
-                    value={hexDraft}
-                    onChange={(event) => setHexDraft(normalizeHexColor(event.target.value))}
+                    value={hexDraft.replace("#", "")}
+                    onChange={(e) => setHexDraft(normalizeHexColor(e.target.value))}
                     onBlur={handleHexCommit}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        handleHexCommit()
-                      }
-                    }}
-                    className="w-full bg-transparent text-xs font-medium uppercase outline-none"
+                    onKeyDown={(e) => e.key === "Enter" && handleHexCommit()}
+                    className="w-full bg-transparent text-sm font-medium uppercase text-slate-700 outline-none"
                     aria-label="Hex color"
-                  />
-                  <span
-                    className="ml-2 size-4 rounded-full border border-border/60"
-                    style={{ backgroundColor: selectedColor }}
+                    maxLength={6}
                   />
                 </div>
-
-                <Button
+                <button
                   type="button"
-                  variant="outline"
-                  className="h-9 rounded-lg border-border/70 px-3 text-xs shadow-none"
                   onClick={() => colorInputRef.current?.click()}
+                  className="flex h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 text-sm font-medium text-slate-700 transition hover:bg-white"
                 >
                   Adjust
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="size-9 rounded-lg border-border/70 shadow-none"
-                  onClick={() => {
-                    void handleCopyColor()
-                  }}
-                  aria-label="Copy color"
-                >
-                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                </Button>
+                </button>
               </div>
-            </div>
-          </div>
 
-          <div className="space-y-2.5">
-            <p className="text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-              Harmonies
-            </p>
-            <div className="flex items-center justify-center gap-2.5">
-              {harmonyColors.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className="size-7 rounded-full border border-border/70 shadow-sm transition hover:scale-105"
-                  style={{ backgroundColor: color }}
-                  onClick={() => onColorChange(color)}
-                  aria-label={`Select harmony ${color}`}
-                />
-              ))}
-            </div>
-          </div>
-        </TabsContent>
+              {/* Harmony colors */}
+              {harmonyColors.length > 0 && (
+                <section className="space-y-2 border-t border-slate-200 pt-4">
+                  <p className="text-sm font-medium text-slate-700">Harmonies</p>
+                  <div className="flex gap-3">
+                    {harmonyColors.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        className="size-10 rounded-full border-2 border-white shadow-md ring-1 ring-slate-200 transition hover:scale-105"
+                        style={{ backgroundColor: color }}
+                        onClick={() => onColorChange(color)}
+                        aria-label={`Select harmony ${color}`}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
 
-        <TabsContent value="presets" className="space-y-3 rounded-lg border border-border/60 bg-background/70 p-3">
-          <div className="grid grid-cols-4 gap-2">
-            {presetColors.map((preset) => {
-              const isSelected = selectedColor.toUpperCase() === preset.value
-
-              return (
-                <button
-                  key={preset.value}
-                  type="button"
-                  className="flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-card/70 px-1.5 py-2.5 text-center transition hover:bg-muted/30"
-                  onClick={() => onColorChange(preset.value)}
-                >
-                  <span
-                    className="size-8 rounded-full border border-border/60 shadow-sm"
-                    style={{ backgroundColor: preset.value }}
-                  />
-                  <span className="text-[10px] font-medium leading-tight text-foreground">
-                    {preset.name}
-                  </span>
-                  {isSelected ? (
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                      Current
-                    </span>
-                  ) : (
-                    <span className="text-[9px] text-muted-foreground">{preset.value}</span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        </TabsContent>
-
-        <TabsContent value="saved" className="space-y-3 rounded-lg border border-border/60 bg-background/70 p-3">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-9 w-full justify-center rounded-lg border-border/70 text-xs shadow-none"
-            onClick={handleSaveCurrentColor}
-          >
-            <Plus className="size-4" />
-            {isColorSaved ? "Update saved color" : "Save current color"}
-          </Button>
-
-          {savedColors.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-6 text-center text-xs text-muted-foreground">
-              Save colors you want to reuse here.
-            </div>
-          ) : (
+          {activeTab === "presets" && (
             <div className="grid grid-cols-4 gap-2">
-              {savedColors.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className="flex flex-col items-center gap-1.5 rounded-lg border border-border/60 bg-card/70 px-1.5 py-2.5 transition hover:bg-muted/30"
-                  onClick={() => onColorChange(color)}
-                >
-                  <span
-                    className="size-8 rounded-full border border-border/60 shadow-sm"
-                    style={{ backgroundColor: color }}
-                  />
-                  <span className="text-[9px] font-medium uppercase text-muted-foreground">
-                    {color}
-                  </span>
-                </button>
-              ))}
+              {presetColors.map((preset) => {
+                const isSelected = selectedColor.toUpperCase() === preset.value
+                return (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    onClick={() => onColorChange(preset.value)}
+                    className={cn(
+                      "flex flex-col items-center gap-1.5 rounded-2xl border py-3 text-center transition",
+                      isSelected
+                        ? "border-[#18bdb6] bg-[#e9fbfa] ring-2 ring-[#18bdb6] ring-offset-1 ring-offset-white"
+                        : "border-slate-200 bg-slate-50 hover:bg-white"
+                    )}
+                  >
+                    <span
+                      className="size-7 rounded-full border border-slate-200 shadow-sm"
+                      style={{ backgroundColor: preset.value }}
+                    />
+                    <span className="text-[10px] font-medium text-slate-700">{preset.name}</span>
+                  </button>
+                )
+              })}
             </div>
           )}
-        </TabsContent>
-      </Tabs>
-    </PanelShell>
+
+          {activeTab === "saved" && (
+            <>
+              <button
+                type="button"
+                onClick={handleSaveCurrentColor}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#18bdb6] bg-[#f0fffd] text-sm font-medium text-[#0f9f99] transition hover:bg-[#e7fbf9]"
+              >
+                <Plus className="size-4" />
+                {isColorSaved ? "Update saved color" : "Save current color"}
+              </button>
+
+              {savedColors.length === 0 ? (
+                <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50">
+                  <p className="text-xs text-slate-400">Save colors to reuse them here</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-4 gap-2">
+                  {savedColors.map((color) => {
+                    const isSelected = selectedColor.toUpperCase() === color
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => onColorChange(color)}
+                        className={cn(
+                          "flex flex-col items-center gap-1.5 rounded-2xl border py-3 transition",
+                          isSelected
+                            ? "border-[#18bdb6] bg-[#e9fbfa] ring-2 ring-[#18bdb6] ring-offset-1 ring-offset-white"
+                            : "border-slate-200 bg-slate-50 hover:bg-white"
+                        )}
+                      >
+                        <span
+                          className="size-7 rounded-full border border-slate-200 shadow-sm"
+                          style={{ backgroundColor: color }}
+                        />
+                        <span className="text-[9px] font-medium uppercase text-slate-400">
+                          {color.replace("#", "")}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </ScrollArea>
+    </div>
   )
 }
