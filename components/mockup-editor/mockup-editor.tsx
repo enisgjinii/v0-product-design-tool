@@ -118,7 +118,12 @@ export function MockupEditor() {
     selectedMaterial,
     selectedBackground,
     customBackgroundColor,
+    customGradientStart,
+    customGradientEnd,
+    customGradientAngle,
+    customGradientType,
     backgroundImage,
+    backgroundImageFit,
     labelImage,
     rotation,
     zoom,
@@ -214,7 +219,12 @@ export function MockupEditor() {
           <BackgroundPanel
             selectedBackground={selectedBackground}
             customBackgroundColor={customBackgroundColor}
+            customGradientStart={customGradientStart}
+            customGradientEnd={customGradientEnd}
+            customGradientAngle={customGradientAngle}
+            customGradientType={customGradientType}
             backgroundImage={backgroundImage}
+            backgroundImageFit={backgroundImageFit}
             onBackgroundChange={(background) =>
               updateSession((prev) => ({
                 ...prev,
@@ -230,10 +240,41 @@ export function MockupEditor() {
                 backgroundImage: null,
               }))
             }
+            onCustomGradientChange={(start, end) =>
+              updateSession((prev) => ({
+                ...prev,
+                customGradientStart: start,
+                customGradientEnd: end,
+                selectedBackground: "custom-gradient",
+                backgroundImage: null,
+              }))
+            }
+            onCustomGradientAngleChange={(angle) =>
+              updateSession((prev) => ({
+                ...prev,
+                customGradientAngle: angle,
+                selectedBackground: "custom-gradient",
+                backgroundImage: null,
+              }))
+            }
+            onCustomGradientTypeChange={(gradientType) =>
+              updateSession((prev) => ({
+                ...prev,
+                customGradientType: gradientType,
+                selectedBackground: "custom-gradient",
+                backgroundImage: null,
+              }))
+            }
             onBackgroundImageChange={(image) =>
               updateSession((prev) => ({
                 ...prev,
                 backgroundImage: image,
+              }))
+            }
+            onBackgroundImageFitChange={(fit) =>
+              updateSession((prev) => ({
+                ...prev,
+                backgroundImageFit: fit,
               }))
             }
           />
@@ -263,7 +304,12 @@ export function MockupEditor() {
         selectedMaterial={selectedMaterial}
         selectedBackground={selectedBackground}
         customBackgroundColor={customBackgroundColor}
+        customGradientStart={customGradientStart}
+        customGradientEnd={customGradientEnd}
+        customGradientAngle={customGradientAngle}
+        customGradientType={customGradientType}
         backgroundImage={backgroundImage}
+        backgroundImageFit={backgroundImageFit}
         rotation={rotation}
         zoom={zoom}
         onRotationChange={handleRotationChange}

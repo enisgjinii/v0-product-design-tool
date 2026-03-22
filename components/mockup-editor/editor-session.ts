@@ -29,7 +29,12 @@ export interface EditorSession {
   selectedMaterial: string
   selectedBackground: string
   customBackgroundColor: string | null
+  customGradientStart: string | null
+  customGradientEnd: string | null
+  customGradientAngle: number
+  customGradientType: "linear" | "radial"
   backgroundImage: string | null
+  backgroundImageFit: "cover" | "contain"
   labelImage: string | null
   rotation: number
   zoom: number
@@ -77,7 +82,12 @@ export function getDefaultEditorSession(): EditorSession {
     selectedMaterial: "standard",
     selectedBackground: "studio",
     customBackgroundColor: null,
+    customGradientStart: "#22C55E",
+    customGradientEnd: "#0F172A",
+    customGradientAngle: 0,
+    customGradientType: "linear",
     backgroundImage: null,
+    backgroundImageFit: "cover",
     labelImage: null,
     rotation: 0,
     zoom: 1,
@@ -97,6 +107,25 @@ function normalizeZoom(value: unknown, fallback: number) {
 function normalizeRotation(value: unknown, fallback: number) {
   if (typeof value !== "number" || Number.isNaN(value)) return fallback
   return value
+}
+
+function normalizeGradientAngle(value: unknown, fallback: number) {
+  if (typeof value !== "number" || Number.isNaN(value)) return fallback
+  return value
+}
+
+function normalizeGradientType(
+  value: unknown,
+  fallback: EditorSession["customGradientType"]
+): EditorSession["customGradientType"] {
+  return value === "radial" || value === "linear" ? value : fallback
+}
+
+function normalizeBackgroundImageFit(
+  value: unknown,
+  fallback: EditorSession["backgroundImageFit"]
+): EditorSession["backgroundImageFit"] {
+  return value === "contain" || value === "cover" ? value : fallback
 }
 
 export function normalizeEditorSession(
@@ -125,10 +154,30 @@ export function normalizeEditorSession(
       typeof input.customBackgroundColor === "string"
         ? input.customBackgroundColor
         : defaults.customBackgroundColor,
+    customGradientStart:
+      typeof input.customGradientStart === "string"
+        ? input.customGradientStart
+        : defaults.customGradientStart,
+    customGradientEnd:
+      typeof input.customGradientEnd === "string"
+        ? input.customGradientEnd
+        : defaults.customGradientEnd,
+    customGradientAngle: normalizeGradientAngle(
+      input.customGradientAngle,
+      defaults.customGradientAngle
+    ),
+    customGradientType: normalizeGradientType(
+      input.customGradientType,
+      defaults.customGradientType
+    ),
     backgroundImage:
       typeof input.backgroundImage === "string"
         ? input.backgroundImage
         : defaults.backgroundImage,
+    backgroundImageFit: normalizeBackgroundImageFit(
+      input.backgroundImageFit,
+      defaults.backgroundImageFit
+    ),
     labelImage: typeof input.labelImage === "string" ? input.labelImage : defaults.labelImage,
     rotation: normalizeRotation(input.rotation, defaults.rotation),
     zoom: normalizeZoom(input.zoom, defaults.zoom),

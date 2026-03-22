@@ -8,14 +8,12 @@ import {
   DirectionalLight,
   Engine,
   HemisphericLight,
-  Material,
   Mesh,
   MeshBuilder,
-  PBRMaterial,
   Scene,
   SceneLoader,
-  ShadowGenerator,
   StandardMaterial,
+  DynamicTexture,
   TransformNode,
   Vector3,
 } from "@babylonjs/core"
@@ -38,7 +36,12 @@ interface MockupCanvasProps {
   selectedMaterial: string
   selectedBackground: string
   customBackgroundColor: string | null
+  customGradientStart: string | null
+  customGradientEnd: string | null
+  customGradientAngle: number
+  customGradientType: "linear" | "radial"
   backgroundImage: string | null
+  backgroundImageFit: "cover" | "contain"
   rotation: number
   zoom: number
   onRotationChange: (rotation: number) => void
@@ -46,165 +49,9 @@ interface MockupCanvasProps {
   onResetView: () => void
 }
 
-type MaterialPreset = {
-  roughness: number
-  metallic: number
-  alpha: number
-  transmission: number
-  clearcoat: number
-  clearcoatRoughness: number
-  environmentIntensity: number
-  thickness?: number
-  ior?: number
-}
-
 type CameraDefaults = {
   position: Vector3
   target: Vector3
-}
-
-const MATERIAL_PRESETS: Record<string, MaterialPreset> = {
-  standard: {
-    roughness: 0.42,
-    metallic: 0.04,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.25,
-    environmentIntensity: 0.85,
-  },
-  matte: {
-    roughness: 0.92,
-    metallic: 0.02,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0,
-    clearcoatRoughness: 1,
-    environmentIntensity: 0.55,
-  },
-  glossy: {
-    roughness: 0.12,
-    metallic: 0.08,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.06,
-    environmentIntensity: 1.1,
-  },
-  satin: {
-    roughness: 0.4,
-    metallic: 0.05,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.38,
-    clearcoatRoughness: 0.24,
-    environmentIntensity: 0.82,
-  },
-  frosted: {
-    roughness: 0.56,
-    metallic: 0,
-    alpha: 0.82,
-    transmission: 0.58,
-    thickness: 0.6,
-    ior: 1.35,
-    clearcoat: 0.12,
-    clearcoatRoughness: 0.62,
-    environmentIntensity: 0.92,
-  },
-  translucent: {
-    roughness: 0.08,
-    metallic: 0,
-    alpha: 0.72,
-    transmission: 0.9,
-    thickness: 0.7,
-    ior: 1.45,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
-    environmentIntensity: 1.2,
-  },
-  "soft-touch": {
-    roughness: 0.96,
-    metallic: 0.01,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.02,
-    clearcoatRoughness: 0.9,
-    environmentIntensity: 0.45,
-  },
-  "hard-plastic": {
-    roughness: 0.28,
-    metallic: 0.04,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.52,
-    clearcoatRoughness: 0.18,
-    environmentIntensity: 0.88,
-  },
-  plastic: {
-    roughness: 0.42,
-    metallic: 0.04,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.25,
-    environmentIntensity: 0.85,
-  },
-  glass: {
-    roughness: 0.08,
-    metallic: 0,
-    alpha: 0.72,
-    transmission: 0.9,
-    thickness: 0.7,
-    ior: 1.45,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
-    environmentIntensity: 1.2,
-  },
-  metal: {
-    roughness: 0.24,
-    metallic: 0.96,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.12,
-    clearcoatRoughness: 0.16,
-    environmentIntensity: 1.35,
-  },
-  ceramic: {
-    roughness: 0.68,
-    metallic: 0.06,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.2,
-    clearcoatRoughness: 0.3,
-    environmentIntensity: 0.75,
-  },
-  paper: {
-    roughness: 0.92,
-    metallic: 0.02,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0,
-    clearcoatRoughness: 1,
-    environmentIntensity: 0.55,
-  },
-  wood: {
-    roughness: 0.88,
-    metallic: 0.03,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0.08,
-    clearcoatRoughness: 0.65,
-    environmentIntensity: 0.6,
-  },
-  rubber: {
-    roughness: 0.98,
-    metallic: 0,
-    alpha: 1,
-    transmission: 0,
-    clearcoat: 0,
-    clearcoatRoughness: 1,
-    environmentIntensity: 0.35,
-  },
 }
 
 const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string] }> = {
@@ -218,10 +65,8 @@ const BACKGROUND_PRESETS: Record<string, { color: string; floor: [string, string
   concrete: { color: "#a1abb3", floor: ["#a7b0b8", "#c8d0d7"] },
 }
 
-const NEUTRAL_GROUND = {
-  diffuse: "#FFFFFF",
-  specular: "#D7DCE3",
-}
+const MODEL_FLOOR_OFFSET = 0.03
+const CONTACT_SHADOW_Y = 0.002
 
 function getAssetLocation(modelPath: string) {
   const encodedPath = encodeURI(modelPath)
@@ -256,57 +101,64 @@ function toTransparentColor4(hex: string) {
   return color
 }
 
-function getBackgroundPreset(selectedBackground: string, customBackgroundColor: string | null) {
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value))
+}
+
+function mixHexColors(startHex: string, endHex: string, weight = 0.5) {
+  const start = Color3.FromHexString(startHex)
+  const end = Color3.FromHexString(endHex)
+  const t = clamp(weight, 0, 1)
+
+  const mixed = new Color3(
+    start.r + (end.r - start.r) * t,
+    start.g + (end.g - start.g) * t,
+    start.b + (end.b - start.b) * t
+  )
+
+  return mixed.toHexString()
+}
+
+function isLightHexColor(hex: string) {
+  const color = Color3.FromHexString(hex)
+  const luminance = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
+
+  return luminance >= 0.82
+}
+
+function getBackgroundPreset(
+  selectedBackground: string,
+  customBackgroundColor: string | null,
+  customGradientStart: string | null,
+  customGradientEnd: string | null
+) {
   if (selectedBackground === "custom" && customBackgroundColor) {
+    const floor = isLightHexColor(customBackgroundColor)
+      ? (["#F7F8FA", "#FFFFFF"] as [string, string])
+      : ([customBackgroundColor, customBackgroundColor] as [string, string])
+
     return {
       color: customBackgroundColor,
-      floor: [customBackgroundColor, customBackgroundColor] as [string, string],
+      floor,
+    }
+  }
+
+  if (selectedBackground === "custom-gradient" && customGradientStart && customGradientEnd) {
+    const average = mixHexColors(customGradientStart, customGradientEnd, 0.5)
+    const floor = isLightHexColor(average)
+      ? (["#F4F6F8", "#FFFFFF"] as [string, string])
+      : ([
+          mixHexColors(average, "#FFFFFF", 0.18),
+          mixHexColors(average, "#FFFFFF", 0.42),
+        ] as [string, string])
+
+    return {
+      color: average,
+      floor,
     }
   }
 
   return BACKGROUND_PRESETS[selectedBackground] ?? BACKGROUND_PRESETS.studio
-}
-
-function applyMaterialSettings(material: Material, selectedMaterial: string) {
-  const preset = MATERIAL_PRESETS[selectedMaterial] ?? MATERIAL_PRESETS.standard
-
-  if (material instanceof PBRMaterial) {
-    material.metallic = preset.metallic
-    material.roughness = preset.roughness
-    material.alpha = preset.alpha
-    material.environmentIntensity = preset.environmentIntensity
-    material.transparencyMode =
-      preset.alpha < 1 || preset.transmission > 0
-        ? PBRMaterial.PBRMATERIAL_ALPHABLEND
-        : PBRMaterial.PBRMATERIAL_OPAQUE
-    material.useSpecularOverAlpha = true
-    material.backFaceCulling = false
-    material.cullBackFaces = false
-    material.separateCullingPass = false
-    material.twoSidedLighting = true
-    material.indexOfRefraction = preset.ior ?? 1.5
-    material.linkRefractionWithTransparency = preset.transmission > 0
-
-    material.clearCoat.isEnabled = preset.clearcoat > 0
-    material.clearCoat.intensity = preset.clearcoat
-    material.clearCoat.roughness = preset.clearcoatRoughness
-
-    material.subSurface.isRefractionEnabled = preset.transmission > 0
-    material.subSurface.volumeIndexOfRefraction = preset.ior ?? 1.5
-    material.subSurface.minimumThickness = preset.thickness ?? 0
-    material.subSurface.maximumThickness = preset.thickness ?? 0
-    material.subSurface.tintColorAtDistance = Math.max(0.7, preset.thickness ?? 1)
-    return
-  }
-
-  if (material instanceof StandardMaterial) {
-    material.alpha = preset.alpha
-    material.roughness = preset.roughness
-    material.backFaceCulling = false
-    material.cullBackFaces = false
-    material.twoSidedLighting = true
-    material.specularColor = Color3.White().scale(1 - Math.min(0.85, preset.roughness * 0.7))
-  }
 }
 
 export function MockupCanvas({
@@ -316,7 +168,12 @@ export function MockupCanvas({
   selectedMaterial,
   selectedBackground,
   customBackgroundColor,
+  customGradientStart,
+  customGradientEnd,
+  customGradientAngle,
+  customGradientType,
   backgroundImage,
+  backgroundImageFit,
   rotation,
   zoom,
   onRotationChange,
@@ -327,8 +184,8 @@ export function MockupCanvas({
   const engineRef = useRef<Engine | null>(null)
   const sceneRef = useRef<Scene | null>(null)
   const cameraRef = useRef<ArcRotateCamera | null>(null)
-  const shadowGeneratorRef = useRef<ShadowGenerator | null>(null)
-  const groundMaterialRef = useRef<StandardMaterial | null>(null)
+  const contactShadowRef = useRef<Mesh | null>(null)
+  const castShadowRef = useRef<Mesh | null>(null)
   const rotationNodeRef = useRef<TransformNode | null>(null)
   const zoomNodeRef = useRef<TransformNode | null>(null)
   const fitNodeRef = useRef<TransformNode | null>(null)
@@ -351,19 +208,12 @@ export function MockupCanvas({
     modelRootRef.current = null
   }, [])
 
-  const applyCurrentMaterials = useCallback(() => {
-    const container = currentModelContainerRef.current
-    if (!container) return
-
-    container.materials.forEach((material) => {
-      applyMaterialSettings(material, selectedMaterial)
-    })
-  }, [selectedMaterial])
-
   const fitCameraToModel = useCallback(() => {
     const engine = engineRef.current
     const camera = cameraRef.current
     const modelRoot = modelRootRef.current
+    const contactShadow = contactShadowRef.current
+    const castShadow = castShadowRef.current
     if (!engine || !camera || !modelRoot) return
 
     modelRoot.computeWorldMatrix(true)
@@ -374,9 +224,36 @@ export function MockupCanvas({
     const baseScale = 2.4 / maxDimension
     const center = min.add(max).scale(0.5)
 
-    modelRoot.position.set(-center.x * baseScale, -min.y * baseScale, -center.z * baseScale)
+    modelRoot.position.set(-center.x * baseScale, -min.y * baseScale + MODEL_FLOOR_OFFSET, -center.z * baseScale)
     modelRoot.scaling.setAll(baseScale)
     modelRoot.computeWorldMatrix(true)
+
+    if (contactShadow) {
+      const footprintX = Math.max(0.7, size.x * baseScale * 0.82)
+      const footprintZ = Math.max(0.7, size.z * baseScale * 0.82)
+
+      contactShadow.position.x = 0
+      contactShadow.position.y = CONTACT_SHADOW_Y
+      contactShadow.position.z = footprintZ * 0.05
+      contactShadow.scaling.x = footprintX * 1.05
+      contactShadow.scaling.y = 1
+      contactShadow.scaling.z = footprintZ * 1.1
+      contactShadow.isVisible = true
+
+      if (castShadow) {
+        const castOffsetX = footprintX * 0.32
+        const castOffsetZ = footprintZ * 0.16
+
+        castShadow.position.x = castOffsetX
+        castShadow.position.y = CONTACT_SHADOW_Y - 0.0002
+        castShadow.position.z = castOffsetZ
+        castShadow.rotation.y = 0
+        castShadow.scaling.x = Math.max(1.2, footprintX * 2.05)
+        castShadow.scaling.y = 1
+        castShadow.scaling.z = Math.max(1.0, footprintZ * 1.7)
+        castShadow.isVisible = true
+      }
+    }
 
     const modelHeight = Math.max(0.4, size.y * baseScale)
     const modelRadius = Math.max(0.4, size.length() * 0.5 * baseScale)
@@ -413,17 +290,26 @@ export function MockupCanvas({
     if (!canvas) return
 
     const engine = new Engine(canvas, true, {
+      alpha: true,
       antialias: true,
       powerPreference: "high-performance",
+      premultipliedAlpha: false,
       preserveDrawingBuffer: false,
       stencil: true,
     })
     const scene = new Scene(engine)
     const cappedDpr = Math.min(window.devicePixelRatio || 1, 1.25)
-    const initialBackgroundPreset = getBackgroundPreset(selectedBackground, customBackgroundColor)
+    const initialBackgroundPreset = getBackgroundPreset(
+      selectedBackground,
+      customBackgroundColor,
+      customGradientStart,
+      customGradientEnd
+    )
+    const hasGradientBackdrop =
+      selectedBackground === "custom-gradient" && !!customGradientStart && !!customGradientEnd
 
     engine.setHardwareScalingLevel(1 / cappedDpr)
-    scene.clearColor = backgroundImage
+    scene.clearColor = backgroundImage || hasGradientBackdrop
       ? toTransparentColor4(initialBackgroundPreset.color)
       : toColor4(initialBackgroundPreset.color)
 
@@ -445,38 +331,71 @@ export function MockupCanvas({
     camera.attachControl(canvas, true)
 
     const ambientLight = new HemisphericLight("ambient-light", new Vector3(0, 1, 0), scene)
-    ambientLight.intensity = 1.1
+    ambientLight.intensity = 0.78
     ambientLight.groundColor = new Color3(0.94, 0.95, 0.97)
     ambientLight.specular = new Color3(0.18, 0.18, 0.18)
 
     const frontFillLight = new HemisphericLight("front-fill-light", new Vector3(0.4, 0.85, 0.55), scene)
-    frontFillLight.intensity = 0.55
+    frontFillLight.intensity = 0.24
     frontFillLight.groundColor = new Color3(0.96, 0.96, 0.98)
     frontFillLight.specular = new Color3(0.12, 0.12, 0.12)
 
-    const keyLight = new DirectionalLight("key-light", new Vector3(-0.4, -1, -0.4), scene)
-    keyLight.position = new Vector3(4.5, 8, 4.5)
-    keyLight.intensity = 1.45
+    const keyLight = new DirectionalLight("key-light", new Vector3(-0.72, -1.2, 0.22), scene)
+    keyLight.position = new Vector3(7, 8.5, -2.2)
+    keyLight.intensity = 1.35
+    keyLight.autoUpdateExtends = true
+    keyLight.autoCalcShadowZBounds = true
+    keyLight.shadowOrthoScale = 0.35
 
     const fillLight = new DirectionalLight("fill-light", new Vector3(0.75, -0.45, 0.3), scene)
     fillLight.position = new Vector3(-5, 3, -2)
-    fillLight.intensity = 0.72
+    fillLight.intensity = 0.14
 
-    const shadowGenerator = new ShadowGenerator(1024, keyLight)
-    shadowGenerator.useBlurExponentialShadowMap = true
-    shadowGenerator.blurKernel = 16
-    shadowGenerator.normalBias = 0.02
+    const castShadowTexture = new DynamicTexture("mockup-cast-shadow-texture", { width: 768, height: 512 }, scene, false)
+    const castShadowContext = castShadowTexture.getContext()
+    const castGradient = castShadowContext.createRadialGradient(320, 256, 28, 320, 256, 238)
+    castGradient.addColorStop(0, "rgba(0, 0, 0, 0.18)")
+    castGradient.addColorStop(0.22, "rgba(0, 0, 0, 0.14)")
+    castGradient.addColorStop(0.62, "rgba(0, 0, 0, 0.07)")
+    castGradient.addColorStop(1, "rgba(0, 0, 0, 0)")
+    castShadowContext.fillStyle = castGradient
+    castShadowContext.fillRect(0, 0, 768, 512)
+    castShadowTexture.hasAlpha = true
+    castShadowTexture.update(false)
 
-    const ground = MeshBuilder.CreateGround("mockup-ground", { width: 24, height: 24 }, scene)
-    ground.position.y = -0.001
-    ground.receiveShadows = true
+    const castShadowMaterial = new StandardMaterial("mockup-cast-shadow-material", scene)
+    castShadowMaterial.diffuseColor = Color3.Black()
+    castShadowMaterial.specularColor = Color3.Black()
+    castShadowMaterial.emissiveColor = Color3.Black()
+    castShadowMaterial.disableLighting = true
+    castShadowMaterial.disableDepthWrite = true
+    castShadowMaterial.backFaceCulling = false
+    castShadowMaterial.useAlphaFromDiffuseTexture = true
+    castShadowMaterial.diffuseTexture = castShadowTexture
+    castShadowMaterial.alpha = 0.9
 
-    const groundMaterial = new StandardMaterial("mockup-ground-material", scene)
-    // Keep the floor neutral so the shadow does not inherit a color cast from the selected backdrop.
-    groundMaterial.diffuseColor = toColor3(NEUTRAL_GROUND.diffuse)
-    groundMaterial.specularColor = toColor3(NEUTRAL_GROUND.specular).scale(0.12)
-    groundMaterial.alpha = 0.98
-    ground.material = groundMaterial
+    const contactShadowTexture = new DynamicTexture("mockup-contact-shadow-texture", { width: 512, height: 512 }, scene, false)
+    const contactShadowContext = contactShadowTexture.getContext()
+    const gradient = contactShadowContext.createRadialGradient(256, 256, 18, 256, 256, 220)
+    gradient.addColorStop(0, "rgba(0, 0, 0, 0.28)")
+    gradient.addColorStop(0.32, "rgba(0, 0, 0, 0.18)")
+    gradient.addColorStop(0.68, "rgba(0, 0, 0, 0.06)")
+    gradient.addColorStop(1, "rgba(0, 0, 0, 0)")
+    contactShadowContext.fillStyle = gradient
+    contactShadowContext.fillRect(0, 0, 512, 512)
+    contactShadowTexture.hasAlpha = true
+    contactShadowTexture.update(false)
+
+    const contactShadowMaterial = new StandardMaterial("mockup-contact-shadow-material", scene)
+    contactShadowMaterial.diffuseColor = Color3.Black()
+    contactShadowMaterial.specularColor = Color3.Black()
+    contactShadowMaterial.emissiveColor = Color3.Black()
+    contactShadowMaterial.disableLighting = true
+    contactShadowMaterial.disableDepthWrite = true
+    contactShadowMaterial.backFaceCulling = false
+    contactShadowMaterial.useAlphaFromDiffuseTexture = true
+    contactShadowMaterial.diffuseTexture = contactShadowTexture
+    contactShadowMaterial.alpha = 1
 
     const rotationNode = new TransformNode("model-rotation-root", scene)
     const zoomNode = new TransformNode("model-zoom-root", scene)
@@ -484,6 +403,22 @@ export function MockupCanvas({
 
     zoomNode.parent = rotationNode
     fitNode.parent = zoomNode
+
+    const castShadow = MeshBuilder.CreateGround("mockup-cast-shadow", { width: 1, height: 1 }, scene)
+    castShadow.position.y = CONTACT_SHADOW_Y - 0.0001
+    castShadow.material = castShadowMaterial
+    castShadow.parent = fitNode
+    castShadow.isPickable = false
+    castShadow.renderingGroupId = 1
+    castShadow.isVisible = false
+
+    const contactShadow = MeshBuilder.CreateGround("mockup-contact-shadow", { width: 1, height: 1 }, scene)
+    contactShadow.position.y = CONTACT_SHADOW_Y
+    contactShadow.material = contactShadowMaterial
+    contactShadow.parent = fitNode
+    contactShadow.isPickable = false
+    contactShadow.renderingGroupId = 1
+    contactShadow.isVisible = false
 
     engine.runRenderLoop(() => {
       scene.render()
@@ -499,8 +434,8 @@ export function MockupCanvas({
     engineRef.current = engine
     sceneRef.current = scene
     cameraRef.current = camera
-    shadowGeneratorRef.current = shadowGenerator
-    groundMaterialRef.current = groundMaterial
+    contactShadowRef.current = contactShadow
+    castShadowRef.current = castShadow
     rotationNodeRef.current = rotationNode
     zoomNodeRef.current = zoomNode
     fitNodeRef.current = fitNode
@@ -516,8 +451,8 @@ export function MockupCanvas({
       engineRef.current = null
       sceneRef.current = null
       cameraRef.current = null
-      shadowGeneratorRef.current = null
-      groundMaterialRef.current = null
+      contactShadowRef.current = null
+      castShadowRef.current = null
       rotationNodeRef.current = null
       zoomNodeRef.current = null
       fitNodeRef.current = null
@@ -527,8 +462,7 @@ export function MockupCanvas({
   useEffect(() => {
     const scene = sceneRef.current
     const fitNode = fitNodeRef.current
-    const shadowGenerator = shadowGeneratorRef.current
-    if (!scene || !fitNode || !shadowGenerator || !sceneReady) return
+    if (!scene || !fitNode || !sceneReady) return
 
     const requestId = ++loadRequestIdRef.current
     const { rootUrl, sceneFilename } = getAssetLocation(modelPath)
@@ -556,13 +490,11 @@ export function MockupCanvas({
         })
 
         container.meshes.forEach((mesh) => {
-          mesh.receiveShadows = true
-          shadowGenerator.addShadowCaster(mesh, true)
+          mesh.receiveShadows = false
         })
 
         currentModelContainerRef.current = container
         modelRootRef.current = modelRoot
-        applyCurrentMaterials()
         fitCameraToModel()
         setLoadState("ready")
       })
@@ -572,25 +504,34 @@ export function MockupCanvas({
         console.error("Unable to load Babylon model preview.", error)
         setLoadState("error")
       })
-  }, [applyCurrentMaterials, disposeCurrentModel, fitCameraToModel, modelPath, sceneReady])
-
-  useEffect(() => {
-    if (!sceneReady) return
-    applyCurrentMaterials()
-  }, [applyCurrentMaterials, sceneReady])
+  }, [disposeCurrentModel, fitCameraToModel, modelPath, sceneReady])
 
   useEffect(() => {
     const scene = sceneRef.current
-    const groundMaterial = groundMaterialRef.current
-    if (!scene || !groundMaterial || !sceneReady) return
+    if (!scene || !sceneReady) return
 
-    const preset = getBackgroundPreset(selectedBackground, customBackgroundColor)
+    const preset = getBackgroundPreset(
+      selectedBackground,
+      customBackgroundColor,
+      customGradientStart,
+      customGradientEnd
+    )
+    const hasGradientBackdrop =
+      selectedBackground === "custom-gradient" && !!customGradientStart && !!customGradientEnd
+
     scene.clearColor = backgroundImage
       ? toTransparentColor4(preset.color)
+      : hasGradientBackdrop
+      ? toTransparentColor4(preset.color)
       : toColor4(preset.color)
-    groundMaterial.diffuseColor = toColor3(NEUTRAL_GROUND.diffuse)
-    groundMaterial.specularColor = toColor3(NEUTRAL_GROUND.specular).scale(0.12)
-  }, [backgroundImage, customBackgroundColor, sceneReady, selectedBackground])
+  }, [
+    backgroundImage,
+    customBackgroundColor,
+    customGradientEnd,
+    customGradientStart,
+    sceneReady,
+    selectedBackground,
+  ])
 
   useEffect(() => {
     const rotationNode = rotationNodeRef.current
@@ -615,15 +556,30 @@ export function MockupCanvas({
     camera.setPosition(defaults.position.clone())
   }, [])
 
+  const gradientBackdrop =
+    selectedBackground === "custom-gradient" && customGradientStart && customGradientEnd
+      ? customGradientType === "radial"
+        ? `radial-gradient(circle at center, ${customGradientStart} 0%, ${customGradientEnd} 100%)`
+        : `linear-gradient(${customGradientAngle}deg, ${customGradientStart} 0%, ${customGradientEnd} 100%)`
+      : null
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-background">
       {backgroundImage ? (
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url(${backgroundImage})` }}
+          className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
+          style={{
+            backgroundImage: `url(${backgroundImage})`,
+            backgroundSize: backgroundImageFit,
+          }}
+        />
+      ) : gradientBackdrop ? (
+        <div
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{ background: gradientBackdrop }}
         />
       ) : null}
-      <canvas ref={canvasRef} className="h-full w-full touch-none" />
+      <canvas ref={canvasRef} className="relative z-10 h-full w-full touch-none bg-transparent" />
 
       {loadState !== "ready" && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/45 backdrop-blur-sm">
