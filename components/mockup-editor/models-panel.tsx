@@ -1,14 +1,12 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { MODEL_CATEGORIES, MODEL_OPTIONS } from "./models-catalog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Check, Search } from "lucide-react"
+import { MODEL_OPTIONS } from "./models-catalog"
+import { PanelShell } from "./panel-shell"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 
 interface ModelsPanelProps {
   selectedModelPath: string
@@ -17,6 +15,7 @@ interface ModelsPanelProps {
 
 export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelProps) {
   const [modelOptions, setModelOptions] = useState(MODEL_OPTIONS)
+  const [query, setQuery] = useState("")
 
   useEffect(() => {
     let mounted = true
@@ -51,7 +50,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
     [modelOptions, selectedModelPath]
   )
 
-  const [category, setCategory] = useState(selectedModelItem?.category ?? MODEL_CATEGORIES[0] ?? "")
+  const [category, setCategory] = useState(selectedModelItem?.category ?? categories[0] ?? "")
 
   useEffect(() => {
     if (!selectedModelItem) return
@@ -59,16 +58,19 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
   }, [selectedModelItem])
 
   const categoryValue = categories.includes(category) ? category : (categories[0] ?? "")
+  const normalizedQuery = query.trim().toLowerCase()
 
-  const filteredModels = useMemo(
-    () => modelOptions.filter((model) => model.category === categoryValue),
-    [categoryValue, modelOptions]
-  )
+  const filteredModels = useMemo(() => {
+    return modelOptions.filter((model) => {
+      if (model.category !== categoryValue) return false
+      if (!normalizedQuery) return true
 
-  const selectedModelInCategory = filteredModels.some((model) => model.path === selectedModelPath)
-  const modelValue = selectedModelInCategory
-    ? selectedModelPath
-    : (filteredModels[0]?.path ?? "")
+      return (
+        model.name.toLowerCase().includes(normalizedQuery) ||
+        model.category.toLowerCase().includes(normalizedQuery)
+      )
+    })
+  }, [categoryValue, modelOptions, normalizedQuery])
 
   useEffect(() => {
     if (!modelOptions.length) return
@@ -82,76 +84,109 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
     }
   }, [modelOptions, selectedModelPath, categoryValue, onSelectModel])
 
-  const handleCategoryChange = (nextCategory: string) => {
-    setCategory(nextCategory)
-    const firstModelInCategory = modelOptions.find((model) => model.category === nextCategory)
-    if (firstModelInCategory) {
-      onSelectModel(firstModelInCategory.path)
-    }
-  }
-
-  if (!modelOptions.length) {
-    return (
-      <div className="h-fit max-h-[calc(100vh-2rem)] w-[320px] overflow-y-auto rounded-2xl border border-border bg-card/95 p-4 shadow-lg backdrop-blur">
-        <h3 className="mb-4 font-semibold text-foreground">Select Model</h3>
-        <p className="text-sm text-muted-foreground">No models found.</p>
-      </div>
-    )
-  }
-
   return (
-    <div className="h-fit max-h-[calc(100vh-2rem)] w-[320px] overflow-y-auto rounded-2xl border border-border bg-card/95 p-4 shadow-lg backdrop-blur">
-      <h3 className="mb-4 font-semibold text-foreground">Select Model</h3>
-
-      <div className="space-y-4">
+    <PanelShell
+      title="Models"
+      description="Compact catalog with quick category switching."
+      contentClassName="space-y-4"
+    >
+      <div className="flex items-center justify-between rounded-2xl border border-border/70 bg-muted/40 px-3 py-2">
         <div>
-          <p className="mb-1 block text-xs font-medium text-muted-foreground">
-            Category
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Selected
           </p>
-          <Select
-            value={categoryValue}
-            onValueChange={handleCategoryChange}
-          >
-            <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder="Select category" />
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map((categoryOption) => (
-                <SelectItem key={categoryOption} value={categoryOption}>
-                  {categoryOption}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <p className="mb-1 block text-xs font-medium text-muted-foreground">
-            Model
+          <p className="mt-1 text-sm font-semibold text-foreground">
+            {selectedModelItem?.name ?? "No model selected"}
           </p>
-          <Select
-            value={modelValue}
-            onValueChange={onSelectModel}
-          >
-            <SelectTrigger className="w-full bg-background">
-              <SelectValue placeholder="Select model" />
-            </SelectTrigger>
-            <SelectContent>
-              {filteredModels.map((model) => (
-                <SelectItem key={model.id} value={model.path}>
-                  {model.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
+        {selectedModelItem ? <Badge variant="secondary">{selectedModelItem.category}</Badge> : null}
+      </div>
 
-        <div className="rounded-lg border border-border bg-background/60 p-3">
-          <p className="text-xs text-muted-foreground">Currently selected</p>
-          <p className="mt-1 text-sm font-medium text-foreground">{selectedModelItem.name}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{selectedModelItem.category}</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Categories
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {categories.map((categoryOption) => (
+            <Button
+              key={categoryOption}
+              type="button"
+              size="sm"
+              variant={categoryValue === categoryOption ? "default" : "outline"}
+              className="h-8 rounded-full px-3 text-xs"
+              onClick={() => {
+                setCategory(categoryOption)
+
+                const firstModelInCategory = modelOptions.find(
+                  (model) => model.category === categoryOption
+                )
+
+                if (firstModelInCategory && firstModelInCategory.path !== selectedModelPath) {
+                  onSelectModel(firstModelInCategory.path)
+                }
+              }}
+            >
+              {categoryOption}
+            </Button>
+          ))}
         </div>
       </div>
-    </div>
+
+      <div className="space-y-2">
+        <label
+          htmlFor="model-search"
+          className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground"
+        >
+          Search
+        </label>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="model-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search model name"
+            className="rounded-xl pl-9"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Results
+          </p>
+          <Badge variant="outline">{filteredModels.length}</Badge>
+        </div>
+
+        {filteredModels.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+            No models match this search.
+          </div>
+        ) : (
+          <div className="grid gap-2">
+            {filteredModels.map((model) => {
+              const isSelected = model.path === selectedModelPath
+
+              return (
+                <Button
+                  key={model.id}
+                  type="button"
+                  variant={isSelected ? "default" : "outline"}
+                  className="h-auto items-start justify-between rounded-2xl px-3 py-3 text-left"
+                  onClick={() => onSelectModel(model.path)}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{model.name}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{model.category}</p>
+                  </div>
+                  {isSelected ? <Check className="mt-0.5 size-4 shrink-0" /> : null}
+                </Button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </PanelShell>
   )
 }

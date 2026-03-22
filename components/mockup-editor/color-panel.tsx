@@ -1,22 +1,43 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { PanelShell } from "./panel-shell"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
 
 const presetColors = [
-  "#9FE2E0", // Mint/Teal (current)
-  "#FFB6C1", // Light Pink
-  "#98D8C8", // Seafoam
-  "#F7DC6F", // Yellow
-  "#BB8FCE", // Lavender
-  "#F0B27A", // Peach
-  "#85C1E9", // Sky Blue
-  "#FFFFFF", // White
-  "#2C3E50", // Dark Blue
-  "#E74C3C", // Red
-  "#27AE60", // Green
-  "#F39C12", // Orange
+  "#9FE2E0",
+  "#FFB6C1",
+  "#98D8C8",
+  "#F7DC6F",
+  "#BB8FCE",
+  "#F0B27A",
+  "#85C1E9",
+  "#FFFFFF",
+  "#2C3E50",
+  "#E74C3C",
+  "#27AE60",
+  "#F39C12",
+]
+
+const finishes = [
+  {
+    id: "glossy",
+    title: "Glossy",
+    description: "Bright highlights and sharper reflections.",
+  },
+  {
+    id: "matte",
+    title: "Matte",
+    description: "Soft finish with minimal shine.",
+  },
+  {
+    id: "frosted",
+    title: "Frosted",
+    description: "Diffuse appearance for softer surfaces.",
+  },
 ]
 
 interface ColorPanelProps {
@@ -26,77 +47,82 @@ interface ColorPanelProps {
 
 export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
   return (
-    <div className="h-fit max-h-[calc(100vh-2rem)] w-[320px] overflow-y-auto rounded-2xl border border-border bg-card/95 p-4 shadow-lg backdrop-blur">
-      <h3 className="font-semibold text-foreground mb-4">Product Color</h3>
-      
-      {/* Color Picker */}
-      <div className="mb-4">
-        <Label htmlFor="color-picker" className="text-sm text-muted-foreground mb-2 block">
-          Custom Color
+    <PanelShell
+      title="Color"
+      description="Apply product color and choose a surface mood."
+      contentClassName="space-y-5"
+    >
+      <div className="space-y-2">
+        <Label htmlFor="color-picker" className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Custom color
         </Label>
         <div className="flex gap-2">
-          <div
-            className="w-10 h-10 rounded-lg border border-border cursor-pointer overflow-hidden"
+          <label
+            htmlFor="color-picker"
+            className="flex h-11 w-12 cursor-pointer overflow-hidden rounded-2xl border border-border/70 shadow-sm"
             style={{ backgroundColor: selectedColor }}
           >
             <input
               id="color-picker"
               type="color"
               value={selectedColor}
-              onChange={(e) => onColorChange(e.target.value)}
-              className="w-full h-full opacity-0 cursor-pointer"
+              onChange={(event) => onColorChange(event.target.value)}
+              className="h-full w-full cursor-pointer opacity-0"
             />
-          </div>
+          </label>
           <Input
             value={selectedColor.toUpperCase()}
-            onChange={(e) => onColorChange(e.target.value)}
-            className="flex-1 font-mono text-sm uppercase"
+            onChange={(event) => onColorChange(event.target.value)}
+            className="h-11 rounded-2xl font-mono uppercase"
           />
         </div>
       </div>
 
-      {/* Preset Colors */}
-      <div>
-        <Label className="text-sm text-muted-foreground mb-2 block">
-          Preset Colors
-        </Label>
+      <div className="space-y-2">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Presets
+        </p>
         <div className="grid grid-cols-6 gap-2">
           {presetColors.map((color) => (
-            <button
+            <Button
               key={color}
-              onClick={() => onColorChange(color)}
+              type="button"
+              variant="outline"
+              size="icon"
               className={cn(
-                "w-9 h-9 rounded-lg border-2 transition-all hover:scale-110",
-                selectedColor === color
-                  ? "border-primary ring-2 ring-primary/20"
-                  : "border-border"
+                "size-10 rounded-2xl border-2",
+                selectedColor.toLowerCase() === color.toLowerCase() && "border-primary ring-2 ring-primary/20"
               )}
               style={{ backgroundColor: color }}
+              onClick={() => onColorChange(color)}
+              aria-label={`Select ${color}`}
             />
           ))}
         </div>
       </div>
 
-      {/* Opacity Slider */}
-      <div className="mt-6">
-        <Label className="text-sm text-muted-foreground mb-2 block">
-          Surface Finish
-        </Label>
-        <div className="space-y-2">
-          <button className="w-full p-3 rounded-lg border border-border text-left hover:border-primary transition-colors">
-            <span className="text-sm font-medium">Glossy</span>
-            <p className="text-xs text-muted-foreground">High shine reflective finish</p>
-          </button>
-          <button className="w-full p-3 rounded-lg border border-primary bg-primary/5 text-left">
-            <span className="text-sm font-medium">Matte</span>
-            <p className="text-xs text-muted-foreground">Smooth non-reflective finish</p>
-          </button>
-          <button className="w-full p-3 rounded-lg border border-border text-left hover:border-primary transition-colors">
-            <span className="text-sm font-medium">Frosted</span>
-            <p className="text-xs text-muted-foreground">Semi-transparent soft finish</p>
-          </button>
+      <Separator />
+
+      <div className="space-y-2">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Surface finish
+        </p>
+        <div className="grid gap-2">
+          {finishes.map((finish, index) => (
+            <Button
+              key={finish.id}
+              type="button"
+              variant={index === 1 ? "secondary" : "outline"}
+              className="h-auto justify-start rounded-2xl px-4 py-3 text-left"
+            >
+              <div>
+                <p className="text-sm font-medium">{finish.title}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{finish.description}</p>
+              </div>
+            </Button>
+          ))}
         </div>
       </div>
-    </div>
+    </PanelShell>
   )
 }

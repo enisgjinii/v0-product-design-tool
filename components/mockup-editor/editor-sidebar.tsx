@@ -1,6 +1,5 @@
 "use client"
 
-import { cn } from "@/lib/utils"
 import Image from "next/image"
 import {
   Pencil,
@@ -9,12 +8,14 @@ import {
   Layers,
   Image as ImageIcon,
   Download,
-  MoreHorizontal,
-  Sparkles,
 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
+import { type EditorTab } from "./editor-session"
 
 type SidebarItem = {
-  id: string
+  id: EditorTab
   icon: React.ReactNode
   label: string
 }
@@ -26,18 +27,16 @@ const sidebarItems: SidebarItem[] = [
   { id: "material", icon: <Layers className="h-5 w-5" />, label: "Material" },
   { id: "background", icon: <ImageIcon className="h-5 w-5" />, label: "Background" },
   { id: "export", icon: <Download className="h-5 w-5" />, label: "Export" },
-  { id: "more", icon: <MoreHorizontal className="h-5 w-5" />, label: "More" },
-  { id: "ai", icon: <Sparkles className="h-5 w-5" />, label: "AI Design" },
 ]
 
 interface EditorSidebarProps {
-  activeTab: string
-  onTabChange: (tab: string) => void
+  activeTab: EditorTab
+  onTabChange: (tab: EditorTab) => void
 }
 
 export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
   return (
-    <div className="flex h-fit w-[76px] flex-col items-center gap-1 rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
+    <Card className="w-[84px] gap-2 rounded-[1.75rem] border-border/70 bg-card/95 px-2 py-3 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-card/88">
       <div className="mb-2 rounded-lg bg-primary p-2">
         <Image
           src="/PackTHC%20Logo%20-%20WHITE.png"
@@ -50,18 +49,21 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
       </div>
 
       {sidebarItems.map((item) => (
-        <button
+        <Button
           key={item.id}
+          type="button"
           onClick={() => onTabChange(item.id)}
+          variant={activeTab === item.id ? "default" : "ghost"}
           className={cn(
-            "flex flex-col items-center justify-center w-14 h-14 rounded-lg transition-all text-muted-foreground hover:bg-muted hover:text-foreground",
-            activeTab === item.id && "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+            "h-14 w-full flex-col gap-1 rounded-2xl px-1 text-[10px] shadow-none",
+            activeTab !== item.id && "text-muted-foreground"
           )}
+          aria-pressed={activeTab === item.id}
         >
           {item.icon}
-          <span className="text-[10px] mt-1 font-medium">{item.label}</span>
-        </button>
+          <span className="font-medium">{item.label}</span>
+        </Button>
       ))}
-    </div>
+    </Card>
   )
 }

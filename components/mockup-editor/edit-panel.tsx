@@ -1,15 +1,12 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useCallback, useState } from "react"
+import { ImageIcon, Pencil, Trash2, Type, Upload } from "lucide-react"
+import { PanelShell } from "./panel-shell"
+import { type Layer } from "./editor-session"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Upload, ImageIcon, Type, Trash2, Pencil } from "lucide-react"
-
-interface Layer {
-  id: string
-  type: "image" | "text"
-  name: string
-  preview?: string
-}
+import { Separator } from "@/components/ui/separator"
 
 interface EditPanelProps {
   layers: Layer[]
@@ -21,21 +18,22 @@ interface EditPanelProps {
 export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanelProps) {
   const [isDragging, setIsDragging] = useState(false)
 
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
+  const handleDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault()
     setIsDragging(true)
   }, [])
 
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
+  const handleDragLeave = useCallback((event: React.DragEvent) => {
+    event.preventDefault()
     setIsDragging(false)
   }, [])
 
   const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault()
+    (event: React.DragEvent) => {
+      event.preventDefault()
       setIsDragging(false)
-      const files = e.dataTransfer.files
+
+      const files = event.dataTransfer.files
       if (files.length > 0) {
         onUpload(files[0])
       }
@@ -43,93 +41,106 @@ export function EditPanel({ layers, onUpload, onAddText, onClearAll }: EditPanel
     [onUpload]
   )
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      onUpload(e.target.files[0])
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files && event.target.files.length > 0) {
+      onUpload(event.target.files[0])
+      event.target.value = ""
     }
   }
 
   return (
-    <div className="h-fit max-h-[calc(100vh-2rem)] w-[320px] overflow-y-auto rounded-2xl border border-border bg-card/95 p-4 shadow-lg backdrop-blur">
-      <h3 className="font-semibold text-foreground mb-4">Upload images</h3>
-      
-      {/* Upload Area */}
+    <PanelShell
+      title="Edit"
+      description="Upload artwork, add text, and manage layers."
+      contentClassName="space-y-4"
+    >
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center transition-colors ${
-          isDragging ? "border-primary bg-primary/5" : "border-border"
+        className={`rounded-[1.5rem] border border-dashed px-4 py-6 text-center transition-colors ${
+          isDragging ? "border-primary bg-primary/5" : "border-border/70 bg-muted/30"
         }`}
       >
-        <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center mb-4">
-          <ImageIcon className="h-6 w-6 text-muted-foreground" />
+        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-background shadow-sm">
+          <ImageIcon className="size-5 text-muted-foreground" />
         </div>
-        
-        <label htmlFor="file-upload" className="cursor-pointer">
-          <Button className="mb-2">
-            <Upload className="h-4 w-4 mr-2" />
-            Upload
-          </Button>
-          <input
-            id="file-upload"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-        </label>
-        
-        <p className="text-xs text-muted-foreground">2048 x 302 px</p>
+        <p className="text-sm font-medium text-foreground">Drop your label art here</p>
+        <p className="mt-1 text-xs text-muted-foreground">PNG, JPG, or SVG up to your browser limit</p>
+
+        <Button asChild className="mt-4 rounded-full">
+          <label htmlFor="file-upload">
+            <Upload className="size-4" />
+            Upload artwork
+            <input
+              id="file-upload"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          </label>
+        </Button>
       </div>
 
-      {/* Open Upload & Design Button */}
-      <Button variant="outline" className="w-full mt-4 justify-start">
-        <Pencil className="h-4 w-4 mr-2" />
-        Open Upload & Design
-      </Button>
-
-      {/* Action Buttons */}
-      <div className="flex gap-2 mt-4">
-        <Button variant="outline" className="flex-1" onClick={onAddText}>
-          <Type className="h-4 w-4 mr-2" />
-          Add Text
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" variant="outline" className="rounded-2xl" onClick={onAddText}>
+          <Type className="size-4" />
+          Add text
         </Button>
         <Button
+          type="button"
           variant="outline"
-          className="flex-1 text-destructive hover:text-destructive"
+          className="rounded-2xl text-destructive hover:text-destructive"
           onClick={onClearAll}
         >
-          <Trash2 className="h-4 w-4 mr-2" />
-          Clear All
+          <Trash2 className="size-4" />
+          Clear
         </Button>
       </div>
 
-      {/* Layers Section */}
-      <div className="mt-6">
-        <h4 className="text-sm font-medium text-muted-foreground mb-3">LAYERS</h4>
-        {layers.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-4">
-            No layers added yet
+      <Button type="button" variant="secondary" className="w-full rounded-2xl justify-start">
+        <Pencil className="size-4" />
+        Open upload and design
+      </Button>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Layers
           </p>
+          <Badge variant="outline">{layers.length}</Badge>
+        </div>
+
+        {layers.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+            No layers yet. Upload artwork or add a text layer to get started.
+          </div>
         ) : (
           <div className="space-y-2">
             {layers.map((layer) => (
               <div
                 key={layer.id}
-                className="flex items-center gap-2 p-2 rounded-lg bg-muted"
+                className="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/35 px-3 py-3"
               >
-                {layer.type === "image" ? (
-                  <ImageIcon className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <Type className="h-4 w-4 text-muted-foreground" />
-                )}
-                <span className="text-sm truncate flex-1">{layer.name}</span>
+                <div className="flex size-9 items-center justify-center rounded-xl bg-background shadow-sm">
+                  {layer.type === "image" ? (
+                    <ImageIcon className="size-4 text-muted-foreground" />
+                  ) : (
+                    <Type className="size-4 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-foreground">{layer.name}</p>
+                  <p className="mt-1 text-xs text-muted-foreground capitalize">{layer.type} layer</p>
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </PanelShell>
   )
 }

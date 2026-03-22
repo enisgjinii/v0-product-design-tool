@@ -1,14 +1,17 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { PanelShell } from "./panel-shell"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 
 const materials = [
-  { id: "plastic", name: "Plastic", description: "Standard plastic material" },
-  { id: "glass", name: "Glass", description: "Transparent glass material" },
-  { id: "metal", name: "Metal", description: "Aluminum/steel finish" },
-  { id: "ceramic", name: "Ceramic", description: "Matte ceramic look" },
-  { id: "paper", name: "Paper/Cardboard", description: "Eco-friendly paper finish" },
-  { id: "wood", name: "Wood", description: "Natural wood grain texture" },
+  { id: "plastic", name: "Plastic", description: "Clean molded packaging surface" },
+  { id: "glass", name: "Glass", description: "Clear glossy finish with transparency" },
+  { id: "metal", name: "Metal", description: "Reflective aluminum or steel look" },
+  { id: "ceramic", name: "Ceramic", description: "Soft premium coating with low sheen" },
+  { id: "paper", name: "Paper", description: "Printed fiber packaging feel" },
+  { id: "wood", name: "Wood", description: "Warm natural grain-inspired material" },
 ]
 
 interface MaterialPanelProps {
@@ -20,71 +23,43 @@ export function MaterialPanel({
   selectedMaterial,
   onMaterialChange,
 }: MaterialPanelProps) {
-  return (
-    <div className="h-fit max-h-[calc(100vh-2rem)] w-[320px] overflow-y-auto rounded-2xl border border-border bg-card/95 p-4 shadow-lg backdrop-blur">
-      <h3 className="font-semibold text-foreground mb-4">Material</h3>
+  const selectedItem = materials.find((material) => material.id === selectedMaterial) ?? materials[0]
 
-      <div className="space-y-2">
+  return (
+    <PanelShell
+      title="Material"
+      description="Switch the product surface and rendering behavior."
+      contentClassName="space-y-4"
+    >
+      <div className="flex items-center justify-between rounded-2xl border border-border/70 bg-muted/35 px-3 py-2">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Active material
+          </p>
+          <p className="mt-1 text-sm font-semibold">{selectedItem?.name}</p>
+        </div>
+        <Badge variant="secondary">Live</Badge>
+      </div>
+
+      <div className="grid gap-2">
         {materials.map((material) => (
-          <button
+          <Button
             key={material.id}
-            onClick={() => onMaterialChange(material.id)}
+            type="button"
+            variant={selectedMaterial === material.id ? "default" : "outline"}
             className={cn(
-              "w-full p-3 rounded-lg border text-left transition-colors",
-              selectedMaterial === material.id
-                ? "border-primary bg-primary/5"
-                : "border-border hover:border-primary"
+              "h-auto justify-start rounded-2xl px-4 py-3 text-left",
+              selectedMaterial === material.id && "shadow-sm"
             )}
+            onClick={() => onMaterialChange(material.id)}
           >
-            <span className="text-sm font-medium">{material.name}</span>
-            <p className="text-xs text-muted-foreground">{material.description}</p>
-          </button>
+            <div>
+              <p className="text-sm font-medium">{material.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{material.description}</p>
+            </div>
+          </Button>
         ))}
       </div>
-
-      <div className="mt-6">
-        <h4 className="text-sm font-medium text-muted-foreground mb-3">
-          Material Properties
-        </h4>
-        <div className="space-y-4">
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">
-              Roughness
-            </label>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              defaultValue="30"
-              className="w-full accent-primary"
-            />
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">
-              Metalness
-            </label>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              defaultValue="0"
-              className="w-full accent-primary"
-            />
-          </div>
-          <div>
-            <label className="text-xs text-muted-foreground block mb-1">
-              Transparency
-            </label>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              defaultValue="0"
-              className="w-full accent-primary"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
+    </PanelShell>
   )
 }

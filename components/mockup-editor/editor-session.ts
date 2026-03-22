@@ -1,0 +1,227 @@
+"use client"
+
+import { MODEL_OPTIONS } from "./models-catalog"
+
+export const EDITOR_TABS = [
+  "edit",
+  "models",
+  "color",
+  "material",
+  "background",
+  "export",
+] as const
+
+export type EditorTab = (typeof EDITOR_TABS)[number]
+
+export interface Layer {
+  id: string
+  type: "image" | "text"
+  name: string
+  preview?: string
+}
+
+export interface EditorSession {
+  activeTab: EditorTab
+  layers: Layer[]
+  selectedModelPath: string
+  productColor: string
+  selectedMaterial: string
+  selectedBackground: string
+  labelImage: string | null
+  rotation: number
+  zoom: number
+}
+
+const LEGACY_STORAGE_KEY = "mockup-editor-session:v1"
+const DB_NAME = "mockup-editor-db"
+const STORE_NAME = "editor-sessions"
+const SESSION_ID = "primary"
+
+let dbPromise: Promise<IDBDatabase> | null = null
+
+function isEditorTab(value: unknown): value is EditorTab {
+  return typeof value === "string" && EDITOR_TABS.includes(value as EditorTab)
+}
+
+function isLayer(value: unknown): value is Layer {
+  if (!value || typeof value !== "object") return false
+
+  const candidate = value as Partial<Layer>
+
+  if (typeof candidate.id !== "string") return false
+  if (candidate.type !== "image" && candidate.type !== "text") return false
+  if (typeof candidate.name !== "string") return false
+  if (candidate.preview != null && typeof candidate.preview !== "string") return false
+
+  return true
+}
+
+export function getDefaultEditorSession(): EditorSession {
+  return {
+    activeTab: "edit",
+    layers: [],
+    selectedModelPath: MODEL_OPTIONS[0]?.path ?? "",
+    productColor: "#9FE2E0",
+    selectedMaterial: "plastic",
+    selectedBackground: "studio",
+    labelImage: null,
+    rotation: 0,
+    zoom: 1,
+  }
+}
+
+function normalizeZoom(value: unknown, fallback: number) {
+  if (typeof value !== "number" || Number.isNaN(value)) return fallback
+  return Math.min(2, Math.max(0.5, value))
+}
+
+function normalizeRotation(value: unknown, fallback: number) {
+  if (typeof value !== "number" || Number.isNaN(value)) return fallback
+  return value
+}
+
+export function normalizeEditorSession(
+  input: Partial<EditorSession> | null | undefined
+): EditorSession {
+  const defaults = getDefaultEditorSession()
+
+  if (!input || typeof input !== "object") {
+    return defaults
+  }
+
+  return {
+    activeTab: isEditorTab(input.activeTab) ? input.activeTab : defaults.activeTab,
+    layers: Array.isArray(input.layers) ? input.layers.filter(isLayer) : defaults.layers,
+    selectedModelPath:
+      typeof input.selectedModelPath === "string" && input.selectedModelPath.length > 0
+        ? input.selectedModelPath
+        : defaults.selectedModelPath,
+    productColor: typeof input.productColor === "string" ? input.productColor : defaults.productColor,
+    selectedMaterial:
+      typeof input.selectedMaterial === "string" ? input.selectedMaterial : defaults.selectedMaterial,
+    selectedBackground:
+      typeof input.selectedBackground === "string"
+        ? input.selectedBackground
+        : defaults.selectedBackground,
+    labelImage: typeof input.labelImage === "string" ? input.labelImage : defaults.labelImage,
+    rotation: normalizeRotation(input.rotation, defaults.rotation),
+    zoom: normalizeZoom(input.zoom, defaults.zoom),
+  }
+}
+
+function openDb(): Promise<IDBDatabase> {
+  if (dbPromise) {
+    return dbPromise
+  }
+
+  dbPromise = new Promise((resolve, reject) => {
+    const request = window.indexedDB.open(DB_NAME, 1)
+
+    request.onupgradeneeded = () => {
+      const db = request.result
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME)
+      }
+    }
+
+    request.onsuccess = () => {
+      resolve(request.result)
+    }
+
+    request.onerror = () => {
+      reject(request.error)
+    }
+  })
+
+  return dbPromise
+}
+
+function waitForTransaction(transaction: IDBTransaction) {
+  return new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error)
+    transaction.onerror = () => reject(transaction.error)
+  })
+}
+
+async function readFromIndexedDb() {
+  const db = await openDb()
+
+  return new Promise<Partial<EditorSession> | undefined>((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readonly")
+    const store = transaction.objectStore(STORE_NAME)
+    const request = store.get(SESSION_ID)
+
+    request.onsuccess = () => {
+      resolve(request.result as Partial<EditorSession> | undefined)
+    }
+
+    request.onerror = () => {
+      reject(request.error)
+    }
+  })
+}
+
+async function writeToIndexedDb(session: EditorSession) {
+  const db = await openDb()
+  const transaction = db.transaction(STORE_NAME, "readwrite")
+  const store = transaction.objectStore(STORE_NAME)
+
+  store.put(session, SESSION_ID)
+
+  await waitForTransaction(transaction)
+}
+
+function readLegacyLocalStorage() {
+  const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY)
+  if (!raw) return null
+
+  return normalizeEditorSession(JSON.parse(raw) as Partial<EditorSession> | null)
+}
+
+export async function loadEditorSession() {
+  const defaults = getDefaultEditorSession()
+
+  if (typeof window === "undefined") {
+    return defaults
+  }
+
+  try {
+    const stored = await readFromIndexedDb()
+    if (stored) {
+      return normalizeEditorSession(stored)
+    }
+  } catch {
+    // Fall back to legacy localStorage below.
+  }
+
+  try {
+    const legacySession = readLegacyLocalStorage()
+    if (!legacySession) return defaults
+
+    try {
+      await writeToIndexedDb(legacySession)
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY)
+    } catch {
+      // Keep the legacy snapshot as the active fallback.
+    }
+
+    return legacySession
+  } catch {
+    return defaults
+  }
+}
+
+export async function persistEditorSession(session: EditorSession) {
+  if (typeof window === "undefined") return
+
+  const normalizedSession = normalizeEditorSession(session)
+
+  try {
+    await writeToIndexedDb(normalizedSession)
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY)
+    return
+  } catch {
+    window.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(normalizedSession))
+  }
+}
