@@ -36,7 +36,7 @@ interface EditorSidebarProps {
 
 export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
   return (
-    <div className="flex flex-col items-center gap-1 py-4 border-r border-border bg-card w-[72px]">
+    <div className="m-4 flex h-fit w-[76px] flex-col items-center gap-1 rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
       {sidebarItems.map((item) => (
         <button
           key={item.id}
