@@ -735,9 +735,11 @@ export function UploadDesignSheet({
                                       </div>
                                     )}
                                   </div>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate text-[11px] font-medium text-slate-900">{layer.name}</p>
-                                    <p className="mt-0.5 text-[10px] text-slate-500">Image layer</p>
+                                  <div className="min-w-0 w-full flex-1 overflow-hidden">
+                                    <p className="block max-w-full truncate text-[11px] font-medium text-slate-900" title={layer.name}>
+                                      {layer.name}
+                                    </p>
+                                    <p className="mt-0.5 block max-w-full truncate text-[10px] text-slate-500">Image layer</p>
                                   </div>
                                 </button>
                               ))}

@@ -117,7 +117,7 @@ export function EditPanel({
                 {layers.map((layer) => (
                   <div
                     key={layer.id}
-                    className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
+                    className="flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white">
                       {layer.type === "image" ? (
@@ -126,9 +126,11 @@ export function EditPanel({
                         <Type className="size-4 text-slate-400" />
                       )}
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-800">{layer.name}</p>
-                      <p className="text-xs capitalize text-slate-400">{layer.type} layer</p>
+                    <div className="min-w-0 w-full flex-1 overflow-hidden">
+                      <p className="block max-w-full truncate text-sm font-medium text-slate-800" title={layer.name}>
+                        {layer.name}
+                      </p>
+                      <p className="block max-w-full truncate text-xs capitalize text-slate-400">{layer.type} layer</p>
                     </div>
                   </div>
                 ))}
