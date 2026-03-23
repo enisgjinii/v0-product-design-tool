@@ -394,18 +394,14 @@ async function drawPlaceholderState(
   context.lineTo(iconX + iconSize * 0.44, iconY - iconSize * 0.2)
   context.stroke()
 
-  context.fillStyle = isLightBase ? "#0F172A" : "#FFFFFF"
+  context.fillStyle = isLightBase ? "#64748B" : "rgba(255,255,255,0.82)"
   context.textAlign = "center"
   context.textBaseline = "middle"
-  context.font = `600 ${Math.max(34, Math.round(canvasHeight * 0.055))}px Inter, Arial, sans-serif`
-  context.fillText("Upload your images", canvasWidth / 2, titleY, panelWidth * 0.82)
-
-  context.fillStyle = isLightBase ? "#64748B" : "rgba(255,255,255,0.82)"
   context.font = `500 ${Math.max(24, Math.round(canvasHeight * 0.034))}px Inter, Arial, sans-serif`
   context.fillText(
-    `${Math.round(dimensions.widthMm)} x ${Math.round(dimensions.heightMm)} px`,
+    `${dimensions.textureWidth} × ${dimensions.textureHeight} px`,
     canvasWidth / 2,
-    detailY
+    titleY
   )
   context.restore()
 }
