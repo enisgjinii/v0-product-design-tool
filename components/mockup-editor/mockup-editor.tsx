@@ -218,6 +218,11 @@ export function MockupEditor() {
     }
   }, [layers, capPrintDesignCanvas, capPrintSurfaceDimensions, productColor])
 
+  const handlePrintSurfaceInfoChange = useCallback((info: PrintSurfaceInfo) => {
+    setPrintSurfaceDimensions(info.dimensions)
+    setCapPrintSurfaceDimensions(info.capSurface?.dimensions ?? null)
+  }, [])
+
   if (!isSessionReady) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-background">
@@ -277,11 +282,6 @@ export function MockupEditor() {
       labelImage: null,
     }))
   }
-
-  const handlePrintSurfaceInfoChange = useCallback((info: PrintSurfaceInfo) => {
-    setPrintSurfaceDimensions(info.dimensions)
-    setCapPrintSurfaceDimensions(info.capSurface?.dimensions ?? null)
-  }, [])
 
   const renderPanel = () => {
     switch (activeTab) {
