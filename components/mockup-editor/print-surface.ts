@@ -147,6 +147,10 @@ function getTriangleBounds(triangles: UvTriangle[]) {
   return { maxU, maxV, minU, minV }
 }
 
+function clamp01(value: number) {
+  return Math.min(1, Math.max(0, value))
+}
+
 function selectPrimaryUvIsland(triangles: UvTriangle[]) {
   if (triangles.length === 0) return triangles
 
@@ -503,6 +507,48 @@ export function getPrintSurfaceInfo(root: THREE.Object3D, modelPath: string) {
     },
     segments: computeUvSegments(primaryTriangles),
   } satisfies PrintSurfaceInfo
+}
+
+export function getPrintAreaFacingRotationDegrees(root: THREE.Object3D, modelPath?: string) {
+  const mesh = findPrimaryPrintAreaMeshes(root, modelPath)[0]
+  if (!mesh) return 0
+
+  const position = mesh.geometry.getAttribute("position")
+  const uv = mesh.geometry.getAttribute("uv")
+  if (!position || !uv) return 0
+
+  root.updateWorldMatrix(true, true)
+  const modelCenter = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3())
+  const candidate = new THREE.Vector3()
+  const direction = new THREE.Vector3()
+  let totalWeight = 0
+
+  for (let index = 0; index < Math.min(position.count, uv.count); index += 1) {
+    const uWeight = 1 - Math.abs(uv.getX(index) - 0.5) / 0.16
+    const vWeight = 1 - Math.abs(uv.getY(index) - 0.5) / 0.42
+    const weight = clamp01(uWeight) * clamp01(vWeight)
+    if (weight <= 0) continue
+
+    candidate
+      .set(position.getX(index), position.getY(index), position.getZ(index))
+      .applyMatrix4(mesh.matrixWorld)
+      .sub(modelCenter)
+
+    candidate.y = 0
+    if (candidate.lengthSq() < 0.0000001) continue
+    direction.addScaledVector(candidate.normalize(), weight)
+    totalWeight += weight
+  }
+
+  if (totalWeight <= 0 || direction.lengthSq() < 0.0000001) {
+    const meshCenter = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).sub(modelCenter)
+    meshCenter.y = 0
+    if (meshCenter.lengthSq() < 0.0000001) return 0
+    return THREE.MathUtils.radToDeg(-Math.atan2(meshCenter.x, meshCenter.z))
+  }
+
+  direction.normalize()
+  return THREE.MathUtils.radToDeg(-Math.atan2(direction.x, direction.z))
 }
 
 export async function drawPrintDesignToCanvas(

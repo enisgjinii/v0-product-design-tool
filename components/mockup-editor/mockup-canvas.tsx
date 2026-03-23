@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/card"
 import {
   applyPrintTexture,
   findPrimaryPrintAreaMeshes,
+  getPrintAreaFacingRotationDegrees,
   getPrintSurfaceInfo,
   type PrintSurfaceDimensions,
 } from "./print-surface"
@@ -452,6 +453,8 @@ function SceneContents({
   model,
   onControlsInteractionEnd,
   onControlsInteractionStart,
+  autoPrintRotationAnimatedRef,
+  autoPrintRotationRef,
   rotationRef,
   shadowReceiverRef,
   zoomRef,
@@ -467,6 +470,8 @@ function SceneContents({
   model: THREE.Object3D | null
   onControlsInteractionEnd: () => void
   onControlsInteractionStart: () => void
+  autoPrintRotationAnimatedRef: React.RefObject<number>
+  autoPrintRotationRef: React.RefObject<number>
   rotationRef: React.RefObject<number>
   shadowReceiverRef: React.RefObject<THREE.Mesh | null>
   zoomRef: React.RefObject<number>
@@ -490,7 +495,9 @@ function SceneContents({
     }
 
     const anim = animationActiveRef.current
-    const baseRotY = (rotationRef.current * Math.PI) / 180
+    const autoFacingDelta = autoPrintRotationRef.current - autoPrintRotationAnimatedRef.current
+    autoPrintRotationAnimatedRef.current += autoFacingDelta * 0.1
+    const baseRotY = ((rotationRef.current + autoPrintRotationAnimatedRef.current) * Math.PI) / 180
     const baseZoom = zoomRef.current
 
     if (anim) {
@@ -749,6 +756,8 @@ export function MockupCanvas({
   const savedClearSpecRef = useRef<ClearSpec | null>(null)
   const zoomRef = useRef(zoom)
   const rotationRef = useRef(rotation)
+  const autoPrintRotationRef = useRef(0)
+  const autoPrintRotationAnimatedRef = useRef(0)
   const [autoRotate, setAutoRotate] = useState(false)
   const [canRedoView, setCanRedoView] = useState(false)
   const [canUndoView, setCanUndoView] = useState(false)
@@ -987,6 +996,8 @@ export function MockupCanvas({
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
         onPrintSurfaceDimensionsChange?.(getPrintSurfaceInfo(instance, modelPath).dimensions)
+        autoPrintRotationAnimatedRef.current = 0
+        autoPrintRotationRef.current = getPrintAreaFacingRotationDegrees(instance, modelPath)
         applyMaterialOverrides(
           instance,
           modelPath,
@@ -1001,6 +1012,8 @@ export function MockupCanvas({
       .catch((error: unknown) => {
         if (cancelled) return
         console.error("Unable to load Three.js model preview.", error)
+        autoPrintRotationAnimatedRef.current = 0
+        autoPrintRotationRef.current = 0
         setLoadState("error")
       })
 
@@ -1268,6 +1281,8 @@ export function MockupCanvas({
         <SceneContents
           animationActiveRef={animationActiveRef}
           autoRotate={autoRotate}
+          autoPrintRotationAnimatedRef={autoPrintRotationAnimatedRef}
+          autoPrintRotationRef={autoPrintRotationRef}
           cameraTransitionRef={cameraTransitionRef}
           controlsRef={controlsRef}
           gridColors={gridColors}
