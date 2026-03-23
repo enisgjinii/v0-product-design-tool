@@ -1306,12 +1306,6 @@ export function MockupCanvas({
         </div>
       )}
 
-      {labelImage && (
-        <Badge className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full px-3 py-1">
-          Label uploaded
-        </Badge>
-      )}
-
       <Card
         className={[
           "absolute bottom-20 left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[18rem] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-[0_18px_48px_rgba(15,23,42,0.12)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[5.25rem] sm:top-1/2 sm:w-64 sm:-translate-x-0 sm:-translate-y-1/2",

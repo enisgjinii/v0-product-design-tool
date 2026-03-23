@@ -314,9 +314,10 @@ function ModelPipPreview({
 }) {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [model, setModel] = useState<THREE.Object3D | null>(null)
-  const [isExpanded, setIsExpanded] = useState(false)
+  const [previewSize, setPreviewSize] = useState<"compact" | "large">("compact")
 
   const layout = useMemo(() => (model ? computePreviewLayout(model) : null), [model])
+  const isExpanded = previewSize === "large"
 
   useEffect(() => {
     setLoadState("loading")
@@ -382,10 +383,10 @@ function ModelPipPreview({
     <div
       className={cn(
         "relative mt-4 overflow-hidden rounded-[1.6rem] border border-slate-200 bg-[linear-gradient(180deg,#f5f6f8_0%,#eef1f5_100%)] shadow-[0_14px_36px_rgba(15,23,42,0.08)] transition-all duration-200",
-        isExpanded ? "xl:scale-[1.04]" : ""
+        isExpanded ? "xl:scale-[1.03]" : ""
       )}
     >
-      <div className={cn("w-full transition-all duration-200", isExpanded ? "aspect-[1.12]" : "aspect-square")}>
+      <div className={cn("w-full transition-all duration-200", isExpanded ? "aspect-[1.18]" : "aspect-square")}>
         <Canvas
           camera={{ fov: 38, near: 0.01, far: 100, position: [0, 1.15, 3.1] }}
           className="h-full w-full"
@@ -407,16 +408,34 @@ function ModelPipPreview({
         3D
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => setIsExpanded((current) => !current)}
-        className="absolute bottom-3 left-3 z-10 size-8 rounded-full border border-slate-200/90 bg-white/92 text-slate-600 shadow-sm backdrop-blur hover:bg-white hover:text-slate-950"
-      >
-        {isExpanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
-        <span className="sr-only">{isExpanded ? "Reduce preview size" : "Expand preview size"}</span>
-      </Button>
+      <div className="absolute bottom-3 left-3 z-10">
+        <div className="flex items-center gap-1 rounded-full border border-slate-200/90 bg-white/92 p-1 shadow-sm backdrop-blur">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setPreviewSize("compact")}
+            className={cn(
+              "h-8 rounded-full px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              previewSize === "compact" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+            )}
+          >
+            <Minimize2 className="mr-1 size-3.5" />
+            Fit
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setPreviewSize("large")}
+            className={cn(
+              "h-8 rounded-full px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+              previewSize === "large" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+            )}
+          >
+            <Maximize2 className="mr-1 size-3.5" />
+            Large
+          </Button>
+        </div>
+      </div>
 
       <div className="pointer-events-none absolute bottom-0 left-0 h-10 w-10 overflow-hidden rounded-tr-[1.1rem]">
         <div className="absolute -bottom-3 -left-3 h-10 w-10 rotate-45 border-r border-t border-slate-300/80" />
@@ -676,12 +695,13 @@ export function UploadDesignSheet({
                         {Math.round(surfaceInfo.dimensions.heightMm)} mm
                       </span>
 
-                      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-hidden rounded-[1rem] border border-dashed border-slate-200 bg-[linear-gradient(0deg,rgba(248,250,252,0.65),rgba(248,250,252,0.65)),linear-gradient(45deg,rgba(226,232,240,0.4)_25%,transparent_25%,transparent_50%,rgba(226,232,240,0.4)_50%,rgba(226,232,240,0.4)_75%,transparent_75%,transparent)] bg-[length:24px_24px]">
+                      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-visible rounded-[1rem] border border-dashed border-slate-200 bg-[linear-gradient(0deg,rgba(248,250,252,0.65),rgba(248,250,252,0.65)),linear-gradient(45deg,rgba(226,232,240,0.4)_25%,transparent_25%,transparent_50%,rgba(226,232,240,0.4)_50%,rgba(226,232,240,0.4)_75%,transparent_75%,transparent)] bg-[length:24px_24px]">
                         <FabricPrintEditor
                           dimensions={surfaceInfo.dimensions}
                           layers={layers}
                           onLayersChange={onLayersChange}
                           onRequestUpload={() => fileInputRef.current?.click()}
+                          printPreviewUrl={printPreviewUrl}
                         />
                       </div>
                     </div>

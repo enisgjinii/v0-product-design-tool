@@ -658,13 +658,24 @@ export async function drawPrintDesignToCanvas(
   loadedImages.forEach(({ image, layer }, index) => {
     const frame = getLayerFrame(layer, canvas.width, canvas.height, index)
     const rect = getContainRect(image.width, image.height, frame.width, frame.height, frame.x, frame.y)
-    context.drawImage(image, rect.x, rect.y, rect.width, rect.height)
+    context.save()
+    context.globalAlpha = layer.opacity ?? 1
+
+    const centerX = rect.x + rect.width / 2
+    const centerY = rect.y + rect.height / 2
+
+    context.translate(centerX, centerY)
+    context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
+    context.drawImage(image, -rect.width / 2, -rect.height / 2, rect.width, rect.height)
+    context.restore()
   })
 
   texts.forEach((layer, index) => {
     const frame = getLayerFrame(layer, canvas.width, canvas.height, index)
     const fontSize = Math.max(34, Math.round((layer.fontSize ?? 0.075) * canvas.height))
 
+    context.save()
+    context.globalAlpha = layer.opacity ?? 1
     context.font = `600 ${fontSize}px Inter, Arial, sans-serif`
     context.fillStyle = layer.color ?? "#0F172A"
     context.textAlign = "center"
@@ -674,7 +685,10 @@ export async function drawPrintDesignToCanvas(
     const centerX = frame.x + frame.width / 2
     const centerY = frame.y + frame.height / 2
 
-    context.fillText(text, centerX, centerY, frame.width * 0.9)
+    context.translate(centerX, centerY)
+    context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
+    context.fillText(text, 0, 0, frame.width * 0.9)
+    context.restore()
   })
 }
 

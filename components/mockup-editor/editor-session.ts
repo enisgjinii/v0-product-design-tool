@@ -20,9 +20,13 @@ export interface Layer {
   type: "image" | "text"
   name: string
   color?: string
+  flipX?: boolean
+  flipY?: boolean
   fontSize?: number
   preview?: string
   height?: number
+  locked?: boolean
+  opacity?: number
   text?: string
   width?: number
   x?: number
@@ -77,9 +81,13 @@ function isLayer(value: unknown): value is Layer {
   if (candidate.type !== "image" && candidate.type !== "text") return false
   if (typeof candidate.name !== "string") return false
   if (candidate.color != null && typeof candidate.color !== "string") return false
+  if (candidate.flipX != null && typeof candidate.flipX !== "boolean") return false
+  if (candidate.flipY != null && typeof candidate.flipY !== "boolean") return false
   if (candidate.fontSize != null && typeof candidate.fontSize !== "number") return false
   if (candidate.preview != null && typeof candidate.preview !== "string") return false
   if (candidate.height != null && typeof candidate.height !== "number") return false
+  if (candidate.locked != null && typeof candidate.locked !== "boolean") return false
+  if (candidate.opacity != null && typeof candidate.opacity !== "number") return false
   if (candidate.text != null && typeof candidate.text !== "string") return false
   if (candidate.width != null && typeof candidate.width !== "number") return false
   if (candidate.x != null && typeof candidate.x !== "number") return false
