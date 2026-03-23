@@ -45,11 +45,7 @@ function getFrame(layer: Layer, dimensions: PrintSurfaceDimensions, index: numbe
     height: (layer.height ?? defaultHeight) * dimensions.textureHeight,
     width: (layer.width ?? defaultWidth) * dimensions.textureWidth,
     x: (layer.x ?? (1 - (layer.width ?? defaultWidth)) / 2) * dimensions.textureWidth,
-    y:
-      (layer.y ??
-        (layer.type === "image"
-          ? (1 - (layer.height ?? defaultHeight)) / 2
-          : 0.16 + index * 0.13)) * dimensions.textureHeight,
+    y: (layer.y ?? (1 - (layer.height ?? defaultHeight)) / 2) * dimensions.textureHeight,
   }
 }
 

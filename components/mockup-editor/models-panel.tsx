@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { Search } from "lucide-react"
-import { MODEL_OPTIONS } from "./models-catalog"
+import { MODEL_OPTIONS, type ModelOption } from "./models-catalog"
 import {
   Select,
   SelectContent,
@@ -17,6 +17,9 @@ interface ModelsPanelProps {
   selectedModelPath: string
   onSelectModel: (path: string) => void
 }
+
+let cachedModelOptions: ModelOption[] | null = null
+let manifestRequest: Promise<ModelOption[] | null> | null = null
 
 const MODEL_COLOR_MAP: Record<string, string> = {
   black: "#1a1a1a",
@@ -71,25 +74,53 @@ function getModelDisplayName(name: string, category: string) {
 }
 
 export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelProps) {
-  const [modelOptions, setModelOptions] = useState(MODEL_OPTIONS)
+  const [modelOptions, setModelOptions] = useState<ModelOption[]>(() => cachedModelOptions ?? MODEL_OPTIONS)
   const [query, setQuery] = useState("")
   const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
+    if (cachedModelOptions?.length) {
+      setModelOptions(cachedModelOptions)
+      return
+    }
+
     let mounted = true
-    void fetch("/models-manifest.json")
-      .then((r) => r.json())
-      .then((data: { models?: typeof MODEL_OPTIONS }) => {
-        if (mounted && data.models?.length) setModelOptions(data.models)
-      })
-      .catch(() => {})
-    return () => { mounted = false }
+
+    if (!manifestRequest) {
+      manifestRequest = fetch("/models-manifest.json")
+        .then((response) => response.json())
+        .then((data: { models?: ModelOption[] }) => {
+          const nextOptions = data.models?.length ? data.models : null
+          if (nextOptions) cachedModelOptions = nextOptions
+          return nextOptions
+        })
+        .catch(() => null)
+    }
+
+    void manifestRequest.then((nextOptions) => {
+      if (!mounted || !nextOptions?.length) return
+      setModelOptions(nextOptions)
+    })
+
+    return () => {
+      mounted = false
+    }
   }, [])
 
-  const categories = useMemo(
-    () => Array.from(new Set(modelOptions.map((m) => m.category))),
-    [modelOptions]
-  )
+  const modelsByCategory = useMemo(() => {
+    const grouped = new Map<string, ModelOption[]>()
+    for (const option of modelOptions) {
+      const group = grouped.get(option.category)
+      if (group) {
+        group.push(option)
+      } else {
+        grouped.set(option.category, [option])
+      }
+    }
+    return grouped
+  }, [modelOptions])
+
+  const categories = useMemo(() => Array.from(modelsByCategory.keys()), [modelsByCategory])
 
   const selectedModelItem = useMemo(
     () => modelOptions.find((m) => m.path === selectedModelPath) ?? modelOptions[0],
@@ -104,28 +135,19 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
   }, [selectedModelItem])
 
   const categoryValue = categories.includes(category) ? category : (categories[0] ?? "")
-  const normalizedQuery = query.trim().toLowerCase()
+  const deferredQuery = useDeferredValue(query)
+  const normalizedQuery = deferredQuery.trim().toLowerCase()
+  const categoryModels = modelsByCategory.get(categoryValue) ?? []
 
   const filteredModels = useMemo(() => {
-    return modelOptions.filter((m) => {
-      if (!showAll && m.category !== categoryValue) return false
+    const sourceModels = showAll ? modelOptions : categoryModels
+    return sourceModels.filter((m) => {
       if (!normalizedQuery) return true
       return m.name.toLowerCase().includes(normalizedQuery) || m.category.toLowerCase().includes(normalizedQuery)
     })
-  }, [categoryValue, modelOptions, normalizedQuery, showAll])
+  }, [categoryModels, modelOptions, normalizedQuery, showAll])
 
-  const categoryResultCount = useMemo(
-    () => modelOptions.filter((m) => m.category === categoryValue).length,
-    [categoryValue, modelOptions]
-  )
-
-  useEffect(() => {
-    if (!modelOptions.length) return
-    const selectedExists = modelOptions.some((m) => m.path === selectedModelPath)
-    if (selectedExists) return
-    const fallback = modelOptions.find((m) => m.category === categoryValue) ?? modelOptions[0]
-    if (fallback && fallback.path !== selectedModelPath) onSelectModel(fallback.path)
-  }, [modelOptions, selectedModelPath, categoryValue, onSelectModel])
+  const categoryResultCount = categoryModels.length
 
   return (
     <div className={EDITOR_PANEL_FRAME_CLASS}>
@@ -153,8 +175,6 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
             onValueChange={(next) => {
               setCategory(next)
               setShowAll(false)
-              const first = modelOptions.find((m) => m.category === next)
-              if (first && first.path !== selectedModelPath) onSelectModel(first.path)
             }}
           >
             <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">

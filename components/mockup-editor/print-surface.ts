@@ -45,6 +45,10 @@ const MAIN_PRINT_AREA_NAME_SET = new Set(MAIN_PRINT_AREA_NAMES.map((name) => nor
 const DEFAULT_PRINT_WIDTH_MM = 204
 const DEFAULT_PRINT_HEIGHT_MM = 84
 const DEFAULT_TEXTURE_WIDTH = 4096
+const PLACEHOLDER_LOGO_DARK_SRC = "/PackTHC Logo - DARK.png"
+const PLACEHOLDER_LOGO_LIGHT_SRC = "/PackTHC Logo - WHITE.png"
+const imageElementCache = new Map<string, Promise<HTMLImageElement>>()
+const placeholderPatternTileCache = new Map<string, HTMLCanvasElement>()
 
 function normalizeMeshName(name: string) {
   return name
@@ -72,13 +76,19 @@ function quantizePoint(x: number, y: number) {
 }
 
 function loadImageElement(src: string) {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
+  const cached = imageElementCache.get(src)
+  if (cached) return cached
+
+  const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
     image.decoding = "async"
     image.onload = () => resolve(image)
     image.onerror = () => reject(new Error(`Unable to load design image: ${src.slice(0, 48)}`))
     image.src = src
   })
+
+  imageElementCache.set(src, promise)
+  return promise
 }
 
 function computeTriangleArea(
@@ -247,11 +257,7 @@ function getLayerFrame(layer: Layer, textureWidth: number, textureHeight: number
   const width = (layer.width ?? defaultWidth) * textureWidth
   const height = (layer.height ?? defaultHeight) * textureHeight
   const x = (layer.x ?? (1 - (layer.width ?? defaultWidth)) / 2) * textureWidth
-  const y =
-    (layer.y ??
-      (layer.type === "image"
-        ? (1 - (layer.height ?? defaultHeight)) / 2
-        : 0.16 + index * 0.13)) * textureHeight
+  const y = (layer.y ?? (1 - (layer.height ?? defaultHeight)) / 2) * textureHeight
 
   return { height, width, x, y }
 }
@@ -276,11 +282,68 @@ function getContainRect(
   }
 }
 
-function drawPlaceholderState(
+function isLightPlaceholderBase(baseColor?: string | null) {
+  if (!baseColor) return true
+
+  try {
+    const color = new THREE.Color(baseColor)
+    const luminance = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
+    return luminance >= 0.62
+  } catch {
+    return true
+  }
+}
+
+function drawPlaceholderPattern(
   context: CanvasRenderingContext2D,
   canvasWidth: number,
   canvasHeight: number,
-  dimensions: PrintSurfaceDimensions
+  logo: HTMLImageElement,
+  isLightBase: boolean
+) {
+  if (typeof document === "undefined") return
+
+  const cacheKey = `${logo.src}:${isLightBase ? "light" : "dark"}`
+  let tileCanvas = placeholderPatternTileCache.get(cacheKey)
+
+  if (!tileCanvas) {
+    const tileSize = 360
+    const logoAspect = logo.width / Math.max(logo.height, 1)
+    const logoWidth = tileSize * 0.56
+    const logoHeight = logoWidth / Math.max(logoAspect, 0.01)
+    tileCanvas = document.createElement("canvas")
+    tileCanvas.width = tileSize
+    tileCanvas.height = tileSize
+
+    const tileContext = tileCanvas.getContext("2d")
+    if (!tileContext) return
+
+    tileContext.globalAlpha = isLightBase ? 0.1 : 0.16
+    tileContext.imageSmoothingEnabled = true
+    tileContext.imageSmoothingQuality = "high"
+    tileContext.drawImage(logo, 26, 36, logoWidth, logoHeight)
+    tileContext.drawImage(logo, 172, 192, logoWidth, logoHeight)
+    placeholderPatternTileCache.set(cacheKey, tileCanvas)
+  }
+
+  const pattern = context.createPattern(tileCanvas, "repeat")
+  if (!pattern) return
+
+  context.save()
+  context.translate(canvasWidth / 2, canvasHeight / 2)
+  context.rotate((-18 * Math.PI) / 180)
+  context.translate(-canvasWidth / 2, -canvasHeight / 2)
+  context.fillStyle = pattern
+  context.fillRect(-canvasWidth * 0.2, -canvasHeight * 0.2, canvasWidth * 1.4, canvasHeight * 1.4)
+  context.restore()
+}
+
+async function drawPlaceholderState(
+  context: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  dimensions: PrintSurfaceDimensions,
+  baseColor?: string | null
 ) {
   const panelWidth = canvasWidth * 0.52
   const panelHeight = canvasHeight * 0.36
@@ -289,6 +352,12 @@ function drawPlaceholderState(
   const radius = Math.min(canvasWidth, canvasHeight) * 0.035
   const titleY = panelY + panelHeight * 0.47
   const detailY = panelY + panelHeight * 0.67
+  const isLightBase = isLightPlaceholderBase(baseColor)
+
+  try {
+    const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
+    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase)
+  } catch {}
 
   context.save()
   context.fillStyle = "rgba(255,255,255,0.92)"
@@ -317,16 +386,16 @@ function drawPlaceholderState(
   context.lineTo(iconX + iconSize * 0.44, iconY - iconSize * 0.2)
   context.stroke()
 
-  context.fillStyle = "#0F172A"
+  context.fillStyle = isLightBase ? "#0F172A" : "#FFFFFF"
   context.textAlign = "center"
   context.textBaseline = "middle"
   context.font = `600 ${Math.max(34, Math.round(canvasHeight * 0.055))}px Inter, Arial, sans-serif`
-  context.fillText("Upload your text / image", canvasWidth / 2, titleY, panelWidth * 0.82)
+  context.fillText("Upload your images", canvasWidth / 2, titleY, panelWidth * 0.82)
 
-  context.fillStyle = "#64748B"
+  context.fillStyle = isLightBase ? "#64748B" : "rgba(255,255,255,0.82)"
   context.font = `500 ${Math.max(24, Math.round(canvasHeight * 0.034))}px Inter, Arial, sans-serif`
   context.fillText(
-    `${Math.round(dimensions.widthMm)} x ${Math.round(dimensions.heightMm)} mm`,
+    `${Math.round(dimensions.widthMm)} x ${Math.round(dimensions.heightMm)} px`,
     canvasWidth / 2,
     detailY
   )
@@ -572,7 +641,7 @@ export async function drawPrintDesignToCanvas(
   context.fillRect(0, 0, canvas.width, canvas.height)
 
   if (!hasRenderableDesign(layers)) {
-    drawPlaceholderState(context, canvas.width, canvas.height, dimensions)
+    await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
     return
   }
 

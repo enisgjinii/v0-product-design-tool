@@ -180,8 +180,6 @@ export function MockupEditor() {
     const reader = new FileReader()
     reader.onload = (e) => {
       const result = e.target?.result as string
-      const imageLayerCount = layers.filter((layer) => layer.type === "image").length
-      const offset = Math.min(imageLayerCount * 0.04, 0.14)
       const newLayer: Layer = {
         height: 0.72,
         id: `layer-${Date.now()}`,
@@ -189,8 +187,8 @@ export function MockupEditor() {
         name: file.name,
         preview: result,
         width: 0.72,
-        x: 0.14 + offset,
-        y: 0.14 + offset,
+        x: 0.14,
+        y: 0.14,
       }
       updateSession((prev) => ({
         ...prev,
@@ -202,18 +200,17 @@ export function MockupEditor() {
   }
 
   const handleAddText = () => {
-    const textLayerCount = layers.filter((layer) => layer.type === "text").length
     const newLayer: Layer = {
       color: "#0F172A",
       fontSize: 0.085,
       id: `layer-${Date.now()}`,
       type: "text",
       name: "Text Layer",
-      text: `Your text ${textLayerCount + 1}`,
+      text: "Your text",
       height: 0.14,
       width: 0.62,
       x: 0.19,
-      y: 0.16 + Math.min(textLayerCount * 0.13, 0.46),
+      y: 0.43,
     }
     updateLayerSession(newLayer)
   }
