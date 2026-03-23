@@ -376,32 +376,18 @@ async function drawPlaceholderState(
   context.fill()
   context.stroke()
 
-  const iconSize = Math.min(panelWidth, panelHeight) * 0.2
-  const iconX = canvasWidth / 2
-  const iconY = panelY + panelHeight * 0.26
-  context.strokeStyle = "#64748B"
-  context.lineWidth = Math.max(3, canvasWidth * 0.0024)
-  context.lineCap = "round"
-  context.lineJoin = "round"
-  context.beginPath()
-  context.rect(iconX - iconSize * 0.42, iconY - iconSize * 0.3, iconSize * 0.62, iconSize * 0.62)
-  context.moveTo(iconX - iconSize * 0.22, iconY + iconSize * 0.14)
-  context.lineTo(iconX - iconSize * 0.04, iconY - iconSize * 0.02)
-  context.lineTo(iconX + iconSize * 0.12, iconY + iconSize * 0.16)
-  context.moveTo(iconX + iconSize * 0.3, iconY - iconSize * 0.34)
-  context.lineTo(iconX + iconSize * 0.3, iconY - iconSize * 0.06)
-  context.moveTo(iconX + iconSize * 0.16, iconY - iconSize * 0.2)
-  context.lineTo(iconX + iconSize * 0.44, iconY - iconSize * 0.2)
-  context.stroke()
-
-  context.fillStyle = isLightBase ? "#64748B" : "rgba(255,255,255,0.82)"
+  context.fillStyle = isLightBase ? "#0F172A" : "#FFFFFF"
   context.textAlign = "center"
   context.textBaseline = "middle"
+  context.font = `600 ${Math.max(34, Math.round(canvasHeight * 0.055))}px Inter, Arial, sans-serif`
+  context.fillText("Upload your images", canvasWidth / 2, titleY, panelWidth * 0.82)
+
+  context.fillStyle = isLightBase ? "#64748B" : "rgba(255,255,255,0.82)"
   context.font = `500 ${Math.max(24, Math.round(canvasHeight * 0.034))}px Inter, Arial, sans-serif`
   context.fillText(
     `${dimensions.textureWidth} × ${dimensions.textureHeight} px`,
     canvasWidth / 2,
-    titleY
+    detailY
   )
   context.restore()
 }
