@@ -54,6 +54,10 @@ function isPetJarModelPath(modelPath?: string) {
   return modelPath?.toLowerCase().includes("/models/pet-jars/") ?? false
 }
 
+function isDomeJarModelPath(modelPath?: string) {
+  return modelPath?.toLowerCase().includes("/models/dome-jars/") ?? false
+}
+
 function dedupeKey(x1: number, y1: number, x2: number, y2: number) {
   const a = `${x1.toFixed(4)}:${y1.toFixed(4)}`
   const b = `${x2.toFixed(4)}:${y2.toFixed(4)}`
@@ -403,6 +407,13 @@ function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) 
   return cylinder003 ? [cylinder003] : null
 }
 
+function findPreferredDomeJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!isDomeJarModelPath(modelPath)) return null
+
+  const plane = meshes.find((mesh) => normalizeMeshName(mesh.name) === "plane")
+  return plane ? [plane] : null
+}
+
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
   const meshes = findMainPrintAreaMeshes(root)
   if (meshes.length <= 1) return meshes
@@ -412,6 +423,9 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
 
   const preferredPetJarMeshes = findPreferredPetJarPrintMesh(meshes, modelPath)
   if (preferredPetJarMeshes) return preferredPetJarMeshes
+
+  const preferredDomeJarMeshes = findPreferredDomeJarPrintMesh(meshes, modelPath)
+  if (preferredDomeJarMeshes) return preferredDomeJarMeshes
 
   const preferredMeshes = findPreferred13DramPrintMesh(meshes, modelPath)
   if (preferredMeshes) return preferredMeshes
@@ -594,10 +608,12 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
       texture.minFilter = THREE.LinearMipmapLinearFilter
       texture.magFilter = THREE.LinearFilter
       texture.anisotropy = 16
-      texture.repeat.x = isPetJarModelPath(modelPath) ? -1 : 1
+      texture.repeat.x = 1
       texture.repeat.y = 1
-      texture.offset.x = isPetJarModelPath(modelPath) ? 1 : 0
+      texture.offset.x = 0
       texture.offset.y = 0
+      texture.center.set(0.5, 0.5)
+      texture.rotation = 0
       texture.needsUpdate = true
 
       typedMaterial.map = texture
