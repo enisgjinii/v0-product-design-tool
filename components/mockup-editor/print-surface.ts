@@ -47,7 +47,10 @@ const DEFAULT_PRINT_HEIGHT_MM = 84
 const DEFAULT_TEXTURE_WIDTH = 4096
 
 function normalizeMeshName(name: string) {
-  return name.trim().toLowerCase()
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
 }
 
 function isPetJarModelPath(modelPath?: string) {
