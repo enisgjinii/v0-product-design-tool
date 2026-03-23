@@ -44,10 +44,14 @@ export type PrintSurfaceInfo = {
 const MAIN_PRINT_AREA_NAME_SET = new Set(MAIN_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const DEFAULT_PRINT_WIDTH_MM = 204
 const DEFAULT_PRINT_HEIGHT_MM = 84
-const DEFAULT_TEXTURE_WIDTH = 2048
+const DEFAULT_TEXTURE_WIDTH = 4096
 
 function normalizeMeshName(name: string) {
   return name.trim().toLowerCase()
+}
+
+function isPetJarModelPath(modelPath?: string) {
+  return modelPath?.toLowerCase().includes("/models/pet-jars/") ?? false
 }
 
 function dedupeKey(x1: number, y1: number, x2: number, y2: number) {
@@ -382,9 +386,32 @@ function findPreferredGrinderPrintMesh(meshes: THREE.Mesh[], modelPath?: string)
   return cylinder003 && hasCylinder001 ? [cylinder003] : null
 }
 
+function findPreferredCorkedGlassTubePrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (modelPath !== "/Users/enisgjini/Desktop/v0-product-design-tool/public/models/preroll-tubes/CORKED GLASS PRE-ROLL TUBE - CLEAR.glb" &&
+      modelPath !== "/models/preroll-tubes/CORKED GLASS PRE-ROLL TUBE - CLEAR.glb") {
+    return null
+  }
+
+  const cylinder003 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
+  return cylinder003 ? [cylinder003] : null
+}
+
+function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!modelPath?.toLowerCase().includes("/models/pet-jars/")) return null
+
+  const cylinder003 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
+  return cylinder003 ? [cylinder003] : null
+}
+
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
   const meshes = findMainPrintAreaMeshes(root)
   if (meshes.length <= 1) return meshes
+
+  const preferredCorkedGlassTubeMeshes = findPreferredCorkedGlassTubePrintMesh(meshes, modelPath)
+  if (preferredCorkedGlassTubeMeshes) return preferredCorkedGlassTubeMeshes
+
+  const preferredPetJarMeshes = findPreferredPetJarPrintMesh(meshes, modelPath)
+  if (preferredPetJarMeshes) return preferredPetJarMeshes
 
   const preferredMeshes = findPreferred13DramPrintMesh(meshes, modelPath)
   if (preferredMeshes) return preferredMeshes
@@ -561,6 +588,16 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
 
       texture.colorSpace = THREE.SRGBColorSpace
       texture.flipY = false
+      texture.wrapS = THREE.ClampToEdgeWrapping
+      texture.wrapT = THREE.ClampToEdgeWrapping
+      texture.generateMipmaps = true
+      texture.minFilter = THREE.LinearMipmapLinearFilter
+      texture.magFilter = THREE.LinearFilter
+      texture.anisotropy = 16
+      texture.repeat.x = isPetJarModelPath(modelPath) ? -1 : 1
+      texture.repeat.y = 1
+      texture.offset.x = isPetJarModelPath(modelPath) ? 1 : 0
+      texture.offset.y = 0
       texture.needsUpdate = true
 
       typedMaterial.map = texture
