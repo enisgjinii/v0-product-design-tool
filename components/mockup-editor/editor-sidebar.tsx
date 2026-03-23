@@ -34,6 +34,11 @@ const sidebarItems: SidebarItem[] = [
   { id: "more", icon: <Ellipsis className="h-5 w-5" />, label: "More" },
 ]
 
+const mobileSidebarItems: SidebarItem[] = [
+  ...sidebarItems,
+  { id: "ai", icon: <Bot className="h-5 w-5" />, label: "AI" },
+]
+
 interface EditorSidebarProps {
   activeTab: EditorTab
   onTabChange: (tab: EditorTab) => void
@@ -44,15 +49,16 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
 
   if (isMobile) {
     return (
-      <Card className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)]">
-        {sidebarItems.map((item) => (
+      <Card className="w-full rounded-[1.35rem] border border-slate-200 bg-white/96 p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur">
+        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {mobileSidebarItems.map((item) => (
           <Button
             key={item.id}
             type="button"
             onClick={() => onTabChange(item.id)}
             variant={activeTab === item.id ? "default" : "ghost"}
             className={cn(
-              "h-12 flex-col gap-0.5 rounded-xl px-1 text-[9px] shadow-none",
+              "h-12 min-w-[4.5rem] shrink-0 flex-col gap-0.5 rounded-xl px-2 text-[10px] shadow-none",
               activeTab === item.id
                 ? "bg-slate-950 text-white hover:bg-slate-950"
                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -63,6 +69,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
             <span className="truncate font-medium">{item.label}</span>
           </Button>
         ))}
+        </div>
       </Card>
     )
   }

@@ -42,6 +42,17 @@ export function MockupEditor() {
   )
   const [printPreviewUrl, setPrintPreviewUrl] = useState<string | null>(null)
 
+  const mobileTabLabels: Record<EditorSession["activeTab"], string> = {
+    ai: "AI Design",
+    background: "Background",
+    color: "Color",
+    edit: "Design",
+    export: "Export",
+    material: "Material",
+    models: "Models",
+    more: "More",
+  }
+
   useEffect(() => {
     let isCancelled = false
 
@@ -369,6 +380,16 @@ export function MockupEditor() {
     }
   }
 
+  const handleSidebarTabChange = (tab: EditorSession["activeTab"]) => {
+    if (isMobile && activeTab === tab && isPanelOpen) {
+      setIsPanelOpen(false)
+      return
+    }
+
+    updateSession((prev) => ({ ...prev, activeTab: tab }))
+    setIsPanelOpen(true)
+  }
+
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-background">
       <MockupCanvas
@@ -418,50 +439,58 @@ export function MockupEditor() {
       />
 
       {isMobile ? (
-        <div className="pointer-events-none absolute left-4 top-4 z-20 w-[calc(100vw-2rem)] max-w-[28rem]">
-          <div className="pointer-events-auto flex flex-col gap-2.5">
-            <EditorSidebar
-              activeTab={activeTab}
-              onTabChange={(tab) => {
-                updateSession((prev) => ({ ...prev, activeTab: tab }))
-                setIsPanelOpen(true)
-              }}
-            />
-            <div className="relative flex items-start">
-              {isPanelOpen ? (
-                <>
-                  {renderPanel()}
+        <>
+          {isPanelOpen ? (
+            <div className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-20 px-3">
+              <div className="pointer-events-auto mx-auto h-[min(50dvh,32rem)] max-w-[32rem] overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white/96 shadow-[0_24px_60px_rgba(15,23,42,0.18)] backdrop-blur">
+                <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                  <div className="flex flex-1 justify-center">
+                    <div className="h-1.5 w-12 rounded-full bg-slate-200" />
+                  </div>
                   <button
                     type="button"
                     onClick={() => setIsPanelOpen(false)}
-                    className="absolute -right-4 top-4 z-30 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
+                    className="ml-3 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
                     aria-label="Collapse panel"
                   >
                     <ChevronLeft className="size-4" />
                   </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsPanelOpen(true)}
-                  className="flex h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.12)] transition hover:bg-slate-50 hover:text-slate-950"
-                  aria-label="Expand panel"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              )}
+                </div>
+                <div className="h-[calc(100%-4.25rem)] [&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none">
+                  {renderPanel()}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+            <div className="pointer-events-auto mx-auto flex max-w-[32rem] flex-col gap-2">
+              {!isPanelOpen ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setIsPanelOpen(true)}
+                    className="flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white/96 px-3 text-sm font-medium text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur transition hover:bg-slate-50 hover:text-slate-950"
+                    aria-label="Open active panel"
+                  >
+                    <ChevronRight className="size-4" />
+                    {mobileTabLabels[activeTab]}
+                  </button>
+                </div>
+              ) : null}
+              <EditorSidebar
+                activeTab={activeTab}
+                onTabChange={handleSidebarTabChange}
+              />
             </div>
           </div>
-        </div>
+        </>
       ) : (
         <div className="pointer-events-none absolute left-6 top-1/2 z-20 -translate-y-1/2">
           <div className="pointer-events-auto flex items-start gap-3">
             <EditorSidebar
               activeTab={activeTab}
-              onTabChange={(tab) => {
-                updateSession((prev) => ({ ...prev, activeTab: tab }))
-                setIsPanelOpen(true)
-              }}
+              onTabChange={handleSidebarTabChange}
             />
             <div className="relative flex items-start">
               {isPanelOpen ? (

@@ -21,7 +21,7 @@ import { OrbitControls as ThreeOrbitControls } from "three/examples/jsm/controls
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import { Button } from "@/components/ui/button"
-import { FabricPrintEditor } from "./fabric-print-editor"
+import { KonvaPrintEditor } from "./konva-print-editor"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
@@ -486,6 +486,54 @@ export function UploadDesignSheet({
     [layers]
   )
 
+  const faceAreaLayout = useMemo(() => {
+    const aspectRatio = Math.max(surfaceInfo.dimensions.aspectRatio || 1, 0.1)
+    const maxWidthRatio = 0.9
+    const maxHeightRatio = 0.72
+    const maxAspectRatio = maxWidthRatio / maxHeightRatio
+
+    let widthRatio = maxWidthRatio
+    let heightRatio = maxHeightRatio
+
+    if (aspectRatio >= maxAspectRatio) {
+      heightRatio = widthRatio / aspectRatio
+    } else {
+      widthRatio = heightRatio * aspectRatio
+    }
+
+    const leftRatio = (1 - widthRatio) / 2
+    const topRatio = (1 - heightRatio) / 2
+    const horizontalGuideY = topRatio + heightRatio * 0.32
+    const verticalGuideX = leftRatio + widthRatio * 0.78
+
+    return {
+      frame: {
+        height: `${heightRatio * 100}%`,
+        left: `${leftRatio * 100}%`,
+        top: `${topRatio * 100}%`,
+        width: `${widthRatio * 100}%`,
+      },
+      heightLabel: {
+        left: `${(verticalGuideX + 0.008) * 100}%`,
+        top: "50%",
+      },
+      horizontalGuide: {
+        left: `${leftRatio * 100}%`,
+        top: `${horizontalGuideY * 100}%`,
+        width: `${widthRatio * 100}%`,
+      },
+      verticalGuide: {
+        height: `${heightRatio * 100}%`,
+        left: `${verticalGuideX * 100}%`,
+        top: `${topRatio * 100}%`,
+      },
+      widthLabel: {
+        left: "50%",
+        top: `${(horizontalGuideY - 0.015) * 100}%`,
+      },
+    }
+  }, [surfaceInfo.dimensions.aspectRatio])
+
   useEffect(() => {
     setSurfaceInfo({
       dimensions: printSurfaceDimensions,
@@ -540,8 +588,8 @@ export function UploadDesignSheet({
           </Button>
 
           <div className="min-h-0 flex-1 px-3 pb-3 pt-16 sm:px-4 sm:pb-4 sm:pt-18">
-            <div className="grid h-full min-h-0 gap-3 xl:grid-cols-[14rem_minmax(0,1fr)_13rem]">
-              <section className="flex min-h-0 rounded-[1.1rem] border border-slate-200 bg-white/95 p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] backdrop-blur">
+            <div className="relative flex h-full min-h-0 flex-col gap-3 xl:px-[15rem] xl:pr-[14rem]">
+              <section className="flex min-h-0 rounded-[1.1rem] border border-slate-200 bg-white/95 p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] backdrop-blur xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[14rem]">
                 <div className="flex w-full min-h-0 gap-2.5">
                   <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-r border-slate-200 pr-2.5">
                     {NAV_ITEMS.map((item) => {
@@ -675,7 +723,7 @@ export function UploadDesignSheet({
                 </div>
               </section>
 
-              <section className="relative flex min-h-0 flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[radial-gradient(circle_at_top,#ffffff_0%,#f8fafc_52%,#eef2f7_100%)] shadow-[0_18px_48px_rgba(15,23,42,0.08)]">
+              <section className="relative flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-[1.5rem] border border-[#3A3737] bg-[#373434] shadow-[0_18px_48px_rgba(15,23,42,0.18)] xl:min-h-0">
                 <div className="min-h-0 flex-1 px-3 pb-20 pt-3 sm:px-6 sm:pt-6">
                   <div className="flex h-full items-center justify-center">
                     <div
@@ -683,25 +731,44 @@ export function UploadDesignSheet({
                       onDrop={handleSheetArtboardDrop}
                       className="relative flex aspect-[2.43] w-full max-w-4xl items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] sm:p-6"
                     >
-                      <div className="absolute inset-4 rounded-[1.1rem] border border-slate-300 bg-[linear-gradient(135deg,rgba(248,250,252,0.96),rgba(255,255,255,1))] sm:inset-5" />
+                      <div className="absolute inset-4 rounded-[1.1rem] border border-white bg-white sm:inset-5" />
 
-                      <div className="absolute left-[8%] right-[8%] top-[30%] h-px bg-sky-400/90" />
-                      <div className="absolute bottom-[14%] top-[8%] left-[74%] w-px bg-sky-400/90" />
+                      <div
+                        className="absolute rounded-[0.9rem] border-2 border-sky-400 bg-white"
+                        style={faceAreaLayout.frame}
+                      />
 
-                      <span className="absolute top-[27%] left-1/2 -translate-x-1/2 bg-white px-2 text-sm font-medium text-sky-500">
+                      <div
+                        className="absolute h-px bg-sky-300"
+                        style={faceAreaLayout.horizontalGuide}
+                      />
+                      <div
+                        className="absolute w-px bg-sky-300"
+                        style={faceAreaLayout.verticalGuide}
+                      />
+
+                      <span
+                        className="absolute -translate-x-1/2 px-2 text-[0.72rem] font-medium text-sky-200"
+                        style={faceAreaLayout.widthLabel}
+                      >
                         {Math.round(surfaceInfo.dimensions.widthMm)} mm
                       </span>
-                      <span className="absolute left-[71.8%] top-1/2 -translate-y-1/2 bg-white px-2 text-sm font-medium text-sky-500">
+                      <span
+                        className="absolute -translate-y-1/2 px-2 text-[0.72rem] font-medium text-sky-200"
+                        style={faceAreaLayout.heightLabel}
+                      >
                         {Math.round(surfaceInfo.dimensions.heightMm)} mm
                       </span>
 
-                      <div className="relative z-10 flex h-full w-full items-center justify-center overflow-visible rounded-[1rem] border border-dashed border-slate-200 bg-[linear-gradient(0deg,rgba(248,250,252,0.65),rgba(248,250,252,0.65)),linear-gradient(45deg,rgba(226,232,240,0.4)_25%,transparent_25%,transparent_50%,rgba(226,232,240,0.4)_50%,rgba(226,232,240,0.4)_75%,transparent_75%,transparent)] bg-[length:24px_24px]">
-                        <FabricPrintEditor
+                      <div
+                        className="absolute z-10 overflow-visible rounded-[0.9rem] bg-white"
+                        style={faceAreaLayout.frame}
+                      >
+                        <KonvaPrintEditor
                           dimensions={surfaceInfo.dimensions}
                           layers={layers}
                           onLayersChange={onLayersChange}
                           onRequestUpload={() => fileInputRef.current?.click()}
-                          printPreviewUrl={printPreviewUrl}
                         />
                       </div>
                     </div>
@@ -751,8 +818,7 @@ export function UploadDesignSheet({
                 </div>
               </section>
 
-              <section>
-               
+              <section className="xl:absolute xl:right-0 xl:top-6 xl:z-20 xl:w-[12.75rem]">
                   <ModelPipPreview
                     modelPath={selectedModelPath}
                     onSurfaceInfoChange={setSurfaceInfo}

@@ -27,6 +27,7 @@ export interface Layer {
   height?: number
   locked?: boolean
   opacity?: number
+  rotation?: number
   text?: string
   width?: number
   x?: number
@@ -88,6 +89,7 @@ function isLayer(value: unknown): value is Layer {
   if (candidate.height != null && typeof candidate.height !== "number") return false
   if (candidate.locked != null && typeof candidate.locked !== "boolean") return false
   if (candidate.opacity != null && typeof candidate.opacity !== "number") return false
+  if (candidate.rotation != null && typeof candidate.rotation !== "number") return false
   if (candidate.text != null && typeof candidate.text !== "string") return false
   if (candidate.width != null && typeof candidate.width !== "number") return false
   if (candidate.x != null && typeof candidate.x !== "number") return false

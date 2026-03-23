@@ -262,26 +262,6 @@ function getLayerFrame(layer: Layer, textureWidth: number, textureHeight: number
   return { height, width, x, y }
 }
 
-function getContainRect(
-  sourceWidth: number,
-  sourceHeight: number,
-  frameWidth: number,
-  frameHeight: number,
-  x: number,
-  y: number
-) {
-  const scale = Math.min(frameWidth / Math.max(sourceWidth, 1), frameHeight / Math.max(sourceHeight, 1))
-  const width = sourceWidth * scale
-  const height = sourceHeight * scale
-
-  return {
-    height,
-    width,
-    x: x + (frameWidth - width) / 2,
-    y: y + (frameHeight - height) / 2,
-  }
-}
-
 function isLightPlaceholderBase(baseColor?: string | null) {
   if (!baseColor) return true
 
@@ -657,16 +637,16 @@ export async function drawPrintDesignToCanvas(
 
   loadedImages.forEach(({ image, layer }, index) => {
     const frame = getLayerFrame(layer, canvas.width, canvas.height, index)
-    const rect = getContainRect(image.width, image.height, frame.width, frame.height, frame.x, frame.y)
     context.save()
     context.globalAlpha = layer.opacity ?? 1
 
-    const centerX = rect.x + rect.width / 2
-    const centerY = rect.y + rect.height / 2
+    const centerX = frame.x + frame.width / 2
+    const centerY = frame.y + frame.height / 2
 
     context.translate(centerX, centerY)
+    context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
     context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
-    context.drawImage(image, -rect.width / 2, -rect.height / 2, rect.width, rect.height)
+    context.drawImage(image, -frame.width / 2, -frame.height / 2, frame.width, frame.height)
     context.restore()
   })
 
@@ -686,6 +666,7 @@ export async function drawPrintDesignToCanvas(
     const centerY = frame.y + frame.height / 2
 
     context.translate(centerX, centerY)
+    context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
     context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
     context.fillText(text, 0, 0, frame.width * 0.9)
     context.restore()
