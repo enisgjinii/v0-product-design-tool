@@ -667,10 +667,10 @@ export function UploadDesignSheet({
           </Button>
 
           <div className="min-h-0 flex-1 px-3 pb-3 pt-16 sm:px-4 sm:pb-4 sm:pt-18">
-            <div className="relative flex h-full min-h-0 flex-col gap-3 xl:px-[15rem] xl:pr-[14rem]">
-              <section className="flex min-h-0 rounded-[1.1rem] border border-slate-200 bg-white/95 p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] backdrop-blur xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[14rem]">
-                <div className="flex w-full min-h-0 gap-2.5">
-                  <div className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-r border-slate-200 pr-2.5">
+            <div className="relative flex h-full min-h-0 flex-col gap-2.5 xl:px-[13.25rem] xl:pr-[14rem]">
+              <section className="flex min-h-0 rounded-[1rem] border border-slate-200 bg-white/95 p-2 shadow-[0_14px_36px_rgba(15,23,42,0.08)] backdrop-blur xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[12.5rem]">
+                <div className="flex w-full min-h-0 gap-2">
+                  <div className="flex w-10 shrink-0 flex-col items-center gap-1 border-r border-slate-200 pr-2">
                     {NAV_ITEMS.map((item) => {
                       const Icon = item.icon
                       const isActive = activeTab === item.id
@@ -681,14 +681,14 @@ export function UploadDesignSheet({
                           type="button"
                           onClick={() => setActiveTab(item.id)}
                           className={cn(
-                            "flex w-full flex-col items-center gap-1 rounded-lg px-1 py-2 text-center transition",
+                            "flex w-full flex-col items-center gap-0.5 rounded-md px-0.5 py-1.5 text-center transition",
                             isActive
                               ? "bg-slate-950 text-white shadow-[0_14px_32px_rgba(15,23,42,0.2)]"
                               : "text-slate-500 hover:bg-slate-100 hover:text-slate-950"
                           )}
                         >
-                          <Icon className="size-3.5" />
-                          <span className="text-[10px] font-medium leading-tight">{item.label}</span>
+                          <Icon className="size-3" />
+                          <span className="text-[9px] font-medium leading-tight">{item.label}</span>
                         </button>
                       )
                     })}
@@ -701,28 +701,28 @@ export function UploadDesignSheet({
                   <div className="min-w-0 flex-1">
                     {activeTab === "uploads" ? (
                       <div className="flex h-full min-h-0 flex-col">
-                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+                        <div className="rounded-md border border-slate-200 bg-slate-50 p-1.5">
                           <Button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="h-9 w-full rounded-md bg-white text-sm text-slate-950 hover:bg-slate-100"
+                            className="h-8 w-full rounded-md bg-white text-xs font-medium text-slate-950 hover:bg-slate-100"
                           >
-                            <ImagePlus className="size-4" />
+                            <ImagePlus className="size-3.5" />
                             Upload image
                           </Button>
                         </div>
 
-                        <div className="mt-3 space-y-2">
-                          <h3 className="text-sm font-semibold text-slate-950">Latest Uploads</h3>
+                        <div className="mt-2.5 space-y-1.5">
+                          <h3 className="text-[0.95rem] font-semibold text-slate-950">Latest Uploads</h3>
                           {imageLayers.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-2">
+                            <div className="grid grid-cols-1 gap-1.5">
                               {imageLayers.slice(0, 6).map((layer) => (
                                 <button
                                   key={layer.id}
                                   type="button"
-                                  className="flex items-center gap-2 overflow-hidden rounded-lg border border-slate-200 bg-white p-2 text-left transition hover:border-slate-300 hover:bg-slate-50"
+                                  className="flex items-center gap-2 overflow-hidden rounded-md border border-slate-200 bg-white p-1.5 text-left transition hover:border-slate-300 hover:bg-slate-50"
                                 >
-                                  <div className="size-12 shrink-0 overflow-hidden rounded-md border border-slate-100 bg-white">
+                                  <div className="size-10 shrink-0 overflow-hidden rounded-md border border-slate-100 bg-white">
                                     {layer.preview ? (
                                       <img
                                         src={layer.preview}
@@ -736,27 +736,27 @@ export function UploadDesignSheet({
                                     )}
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="truncate text-xs font-medium text-slate-900">{layer.name}</p>
-                                    <p className="mt-0.5 text-[11px] text-slate-500">Image layer</p>
+                                    <p className="truncate text-[11px] font-medium text-slate-900">{layer.name}</p>
+                                    <p className="mt-0.5 text-[10px] text-slate-500">Image layer</p>
                                   </div>
                                 </button>
                               ))}
                             </div>
                           ) : (
-                            <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center">
-                              <p className="text-sm font-medium text-slate-900">No uploads yet</p>
-                              <p className="mt-1 text-xs text-slate-500">
+                            <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-2.5 py-3 text-center">
+                              <p className="text-[0.95rem] font-medium text-slate-900">No uploads yet</p>
+                              <p className="mt-0.5 text-xs text-slate-500">
                                 Drop an image on the artboard or upload one here.
                               </p>
                             </div>
                           )}
                         </div>
 
-                        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        <div className="mt-2.5 rounded-md border border-slate-200 bg-slate-50 p-2.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                             Image controls
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-[11px] text-slate-500">
                             {imageLayers.length} uploaded image{imageLayers.length === 1 ? "" : "s"}
                           </p>
                         </div>
