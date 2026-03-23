@@ -1055,12 +1055,6 @@ export function MockupCanvas({
     disposeCurrentModel,
     modelPath,
     onPrintSurfaceInfoChange,
-    printTextureCanvas,
-    printTextureVersion,
-    capPrintTextureCanvas,
-    capPrintTextureVersion,
-    productColor,
-    selectedMaterial,
   ])
 
   useEffect(() => {
