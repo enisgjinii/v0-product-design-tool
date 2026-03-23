@@ -330,6 +330,22 @@ function drawPlaceholderPattern(
   context.restore()
 }
 
+async function drawPersistentWatermark(
+  context: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  baseColor?: string | null
+) {
+  const isLightBase = isLightPlaceholderBase(baseColor)
+
+  try {
+    const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
+    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase)
+  } catch {
+    // Keep rendering even if logo asset is temporarily unavailable.
+  }
+}
+
 async function drawPlaceholderState(
   context: CanvasRenderingContext2D,
   canvasWidth: number,
@@ -773,6 +789,8 @@ export async function drawPrintDesignToCanvas(
   context.fillStyle = options?.baseColor ?? "#ffffff"
   context.fillRect(0, 0, canvas.width, canvas.height)
 
+  await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor)
+
   if (!hasRenderableDesign(layers)) {
     await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
     return
@@ -781,12 +799,28 @@ export async function drawPrintDesignToCanvas(
   const images = layers.filter((layer) => layer.type === "image" && layer.preview)
   const texts = layers.filter((layer) => layer.type === "text")
 
-  const loadedImages = await Promise.all(
+  const loadedImageResults = await Promise.allSettled(
     images.map(async (layer) => ({
       image: await loadImageElement(layer.preview!),
       layer,
     }))
   )
+
+  const loadedImages = loadedImageResults
+    .filter(
+      (
+        result
+      ): result is PromiseFulfilledResult<{
+        image: HTMLImageElement
+        layer: Layer
+      }> => result.status === "fulfilled"
+    )
+    .map((result) => result.value)
+
+  if (loadedImages.length === 0 && texts.length === 0) {
+    await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
+    return
+  }
 
   loadedImages.forEach(({ image, layer }, index) => {
     const frame = getLayerFrame(layer, canvas.width, canvas.height, index)

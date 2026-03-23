@@ -572,6 +572,12 @@ export function UploadDesignSheet({
     setActiveSurface("main")
   }, [capPrintSurfaceDimensions, printSurfaceDimensions, selectedModelPath])
 
+  useEffect(() => {
+    if (!open) return
+    setActiveTab("uploads")
+    setActiveSurface("main")
+  }, [open])
+
   const mergeSurfaceLayers = (surface: LayerSurface, nextSurfaceLayers: Layer[]) => {
     const preservedLayers = layers.filter((layer) => (layer.surface ?? "main") !== surface)
     onLayersChange([...preservedLayers, ...nextSurfaceLayers])

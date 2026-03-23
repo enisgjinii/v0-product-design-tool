@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Slider } from "@/components/ui/slider"
 import { type Layer } from "./editor-session"
-import { hasRenderableDesign, type PrintSurfaceDimensions } from "./print-surface"
+import { type PrintSurfaceDimensions } from "./print-surface"
 
 interface KonvaPrintEditorProps {
   dimensions: PrintSurfaceDimensions
@@ -175,7 +175,21 @@ export function KonvaPrintEditor({
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null)
   const [isRemovingBackground, setIsRemovingBackground] = useState(false)
   const imageMap = useLoadedImages(layers)
-  const hasDesign = useMemo(() => hasRenderableDesign(layers), [layers])
+  const hasDesign = useMemo(
+    () =>
+      layers.some((layer) => {
+        if (layer.type === "text") {
+          return Boolean(layer.text ?? layer.name)
+        }
+
+        if (layer.type === "image") {
+          return Boolean(layer.preview && imageMap[layer.preview])
+        }
+
+        return false
+      }),
+    [imageMap, layers]
+  )
 
   useEffect(() => {
     const container = containerRef.current
