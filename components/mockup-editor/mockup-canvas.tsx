@@ -1308,7 +1308,7 @@ export function MockupCanvas({
 
       <Card
         className={[
-          "absolute bottom-20 left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[18rem] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-[0_18px_48px_rgba(15,23,42,0.12)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[5.25rem] sm:top-1/2 sm:w-64 sm:-translate-x-0 sm:-translate-y-1/2",
+          "absolute bottom-[calc(env(safe-area-inset-bottom)+10.5rem)] left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[18rem] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-[0_18px_48px_rgba(15,23,42,0.12)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[5.25rem] sm:top-1/2 sm:w-64 sm:-translate-x-0 sm:-translate-y-1/2",
           isViewsPanelOpen
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none translate-y-2 opacity-0",
@@ -1367,7 +1367,7 @@ export function MockupCanvas({
         </div>
       </Card>
 
-      <Card className="absolute bottom-4 left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-1.5 sm:p-1.5">
+      <Card className="absolute bottom-[calc(env(safe-area-inset-bottom)+5.1rem)] left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-1.5 sm:p-1.5">
         <Button
           className={
             interactionMode === "rotate"

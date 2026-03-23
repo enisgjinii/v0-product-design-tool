@@ -49,7 +49,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
 
   if (isMobile) {
     return (
-      <Card className="w-full rounded-[1.35rem] border border-slate-200 bg-white/96 p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur">
+      <Card className="w-full rounded-[1.4rem] border border-slate-200/90 bg-white/98 p-1.5 shadow-[0_22px_56px_rgba(15,23,42,0.18)] backdrop-blur">
         <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {mobileSidebarItems.map((item) => (
           <Button
@@ -58,7 +58,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
             onClick={() => onTabChange(item.id)}
             variant={activeTab === item.id ? "default" : "ghost"}
             className={cn(
-              "h-12 min-w-[4.5rem] shrink-0 flex-col gap-0.5 rounded-xl px-2 text-[10px] shadow-none",
+              "h-14 min-w-[4.8rem] shrink-0 flex-col gap-1 rounded-[1rem] px-2.5 text-[10px] shadow-none",
               activeTab === item.id
                 ? "bg-slate-950 text-white hover:bg-slate-950"
                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"

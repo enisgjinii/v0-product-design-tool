@@ -440,44 +440,55 @@ export function MockupEditor() {
 
       {isMobile ? (
         <>
-          {isPanelOpen ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-20 px-3">
-              <div className="pointer-events-auto mx-auto h-[min(50dvh,32rem)] max-w-[32rem] overflow-hidden rounded-[1.6rem] border border-slate-200 bg-white/96 shadow-[0_24px_60px_rgba(15,23,42,0.18)] backdrop-blur">
-                <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                  <div className="flex flex-1 justify-center">
-                    <div className="h-1.5 w-12 rounded-full bg-slate-200" />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsPanelOpen(false)}
-                    className="ml-3 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
-                    aria-label="Collapse panel"
-                  >
-                    <ChevronLeft className="size-4" />
-                  </button>
+          <div
+            className={[
+              "pointer-events-none absolute inset-x-0 z-20 px-3 transition-all duration-300 ease-out",
+              isPanelOpen
+                ? "bottom-[calc(env(safe-area-inset-bottom)+6.4rem)] translate-y-0 opacity-100"
+                : "bottom-[calc(env(safe-area-inset-bottom)+5.4rem)] translate-y-6 opacity-0",
+            ].join(" ")}
+          >
+            <div className="pointer-events-auto mx-auto max-w-[32rem] overflow-hidden rounded-t-[1.75rem] rounded-b-[1.4rem] border border-slate-200 bg-white/98 shadow-[0_28px_80px_rgba(15,23,42,0.2)] backdrop-blur">
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 pb-3 pt-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-950">{mobileTabLabels[activeTab]}</p>
+                  <p className="text-xs text-slate-500">Tools and settings</p>
                 </div>
-                <div className="h-[calc(100%-4.25rem)] [&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none">
-                  {renderPanel()}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsPanelOpen(false)}
+                  className="flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+                  aria-label="Collapse panel"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+              </div>
+              <div className="flex justify-center border-b border-slate-100 px-4 pb-3">
+                <div className="h-1.5 w-12 rounded-full bg-slate-200" />
+              </div>
+              <div className="h-[50dvh] max-h-[32rem] [&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none">
+                {renderPanel()}
               </div>
             </div>
-          ) : null}
+          </div>
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-            <div className="pointer-events-auto mx-auto flex max-w-[32rem] flex-col gap-2">
-              {!isPanelOpen ? (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setIsPanelOpen(true)}
-                    className="flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white/96 px-3 text-sm font-medium text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur transition hover:bg-slate-50 hover:text-slate-950"
-                    aria-label="Open active panel"
-                  >
-                    <ChevronRight className="size-4" />
-                    {mobileTabLabels[activeTab]}
-                  </button>
+            <div className="pointer-events-auto mx-auto max-w-[32rem]">
+              <div className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Current panel</p>
+                  <p className="truncate text-sm font-medium text-slate-900">{mobileTabLabels[activeTab]}</p>
                 </div>
-              ) : null}
+                <button
+                  type="button"
+                  onClick={() => setIsPanelOpen((current) => !current)}
+                  className="flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+                  aria-label={isPanelOpen ? "Close active panel" : "Open active panel"}
+                >
+                  {isPanelOpen ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+                  {isPanelOpen ? "Close" : "Open"}
+                </button>
+              </div>
               <EditorSidebar
                 activeTab={activeTab}
                 onTabChange={handleSidebarTabChange}
