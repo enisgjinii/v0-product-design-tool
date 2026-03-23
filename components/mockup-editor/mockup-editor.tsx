@@ -278,6 +278,11 @@ export function MockupEditor() {
     }))
   }
 
+  const handlePrintSurfaceInfoChange = useCallback((info: PrintSurfaceInfo) => {
+    setPrintSurfaceDimensions(info.dimensions)
+    setCapPrintSurfaceDimensions(info.capSurface?.dimensions ?? null)
+  }, [])
+
   const renderPanel = () => {
     switch (activeTab) {
       case "edit":
@@ -458,10 +463,7 @@ export function MockupEditor() {
         onRotationChange={handleRotationChange}
         onZoomChange={handleZoomChange}
         onResetView={handleResetView}
-        onPrintSurfaceInfoChange={(info: PrintSurfaceInfo) => {
-          setPrintSurfaceDimensions(info.dimensions)
-          setCapPrintSurfaceDimensions(info.capSurface?.dimensions ?? null)
-        }}
+        onPrintSurfaceInfoChange={handlePrintSurfaceInfoChange}
         exportRef={exportHandleRef}
         isMobile={isMobile}
         isMobilePanelOpen={isMobile ? isPanelOpen : false}
