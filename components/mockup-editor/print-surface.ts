@@ -361,6 +361,8 @@ async function drawPlaceholderState(
   const titleY = panelY + panelHeight * 0.47
   const detailY = panelY + panelHeight * 0.67
   const isLightBase = isLightPlaceholderBase(baseColor)
+  const widthMmLabel = Math.round(dimensions.widthMm * 10) / 10
+  const heightMmLabel = Math.round(dimensions.heightMm * 10) / 10
 
   try {
     const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
@@ -385,7 +387,7 @@ async function drawPlaceholderState(
   context.fillStyle = isLightBase ? "#64748B" : "rgba(255,255,255,0.82)"
   context.font = `500 ${Math.max(24, Math.round(canvasHeight * 0.034))}px Inter, Arial, sans-serif`
   context.fillText(
-    `${dimensions.textureWidth} × ${dimensions.textureHeight} px`,
+    `${widthMmLabel} × ${heightMmLabel} mm`,
     canvasWidth / 2,
     detailY
   )
