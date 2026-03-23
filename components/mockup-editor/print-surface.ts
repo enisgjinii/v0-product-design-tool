@@ -261,6 +261,63 @@ function getContainRect(
   }
 }
 
+function drawPlaceholderState(
+  context: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  dimensions: PrintSurfaceDimensions
+) {
+  const panelWidth = canvasWidth * 0.52
+  const panelHeight = canvasHeight * 0.36
+  const panelX = (canvasWidth - panelWidth) / 2
+  const panelY = (canvasHeight - panelHeight) / 2
+  const radius = Math.min(canvasWidth, canvasHeight) * 0.035
+  const titleY = panelY + panelHeight * 0.47
+  const detailY = panelY + panelHeight * 0.67
+
+  context.save()
+  context.fillStyle = "rgba(255,255,255,0.92)"
+  context.strokeStyle = "rgba(148,163,184,0.22)"
+  context.lineWidth = Math.max(2, canvasWidth * 0.0018)
+  context.beginPath()
+  context.roundRect(panelX, panelY, panelWidth, panelHeight, radius)
+  context.fill()
+  context.stroke()
+
+  const iconSize = Math.min(panelWidth, panelHeight) * 0.2
+  const iconX = canvasWidth / 2
+  const iconY = panelY + panelHeight * 0.26
+  context.strokeStyle = "#64748B"
+  context.lineWidth = Math.max(3, canvasWidth * 0.0024)
+  context.lineCap = "round"
+  context.lineJoin = "round"
+  context.beginPath()
+  context.rect(iconX - iconSize * 0.42, iconY - iconSize * 0.3, iconSize * 0.62, iconSize * 0.62)
+  context.moveTo(iconX - iconSize * 0.22, iconY + iconSize * 0.14)
+  context.lineTo(iconX - iconSize * 0.04, iconY - iconSize * 0.02)
+  context.lineTo(iconX + iconSize * 0.12, iconY + iconSize * 0.16)
+  context.moveTo(iconX + iconSize * 0.3, iconY - iconSize * 0.34)
+  context.lineTo(iconX + iconSize * 0.3, iconY - iconSize * 0.06)
+  context.moveTo(iconX + iconSize * 0.16, iconY - iconSize * 0.2)
+  context.lineTo(iconX + iconSize * 0.44, iconY - iconSize * 0.2)
+  context.stroke()
+
+  context.fillStyle = "#0F172A"
+  context.textAlign = "center"
+  context.textBaseline = "middle"
+  context.font = `600 ${Math.max(34, Math.round(canvasHeight * 0.055))}px Inter, Arial, sans-serif`
+  context.fillText("Upload your text / image", canvasWidth / 2, titleY, panelWidth * 0.82)
+
+  context.fillStyle = "#64748B"
+  context.font = `500 ${Math.max(24, Math.round(canvasHeight * 0.034))}px Inter, Arial, sans-serif`
+  context.fillText(
+    `${Math.round(dimensions.widthMm)} x ${Math.round(dimensions.heightMm)} mm`,
+    canvasWidth / 2,
+    detailY
+  )
+  context.restore()
+}
+
 export function hasRenderableDesign(layers: Layer[]) {
   return layers.some((layer) => {
     if (layer.type === "image") return Boolean(layer.preview)
@@ -282,6 +339,52 @@ export function findMainPrintAreaMeshes(root: THREE.Object3D) {
   })
 
   return meshes
+}
+
+function getPrimaryUvAreaForMesh(mesh: THREE.Mesh) {
+  const triangles = selectPrimaryUvIsland(extractUvTriangles([mesh]))
+  return triangles.reduce((total, triangle) => total + triangle.area, 0)
+}
+
+function findPreferred13DramPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!modelPath?.toLowerCase().includes("/models/13-dram/")) return null
+
+  const plane002 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "plane002")
+  const hasCylinder001 = meshes.some((mesh) => normalizeMeshName(mesh.name) === "cylinder001")
+
+  return plane002 && hasCylinder001 ? [plane002] : null
+}
+
+function findPreferred30DramPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!modelPath?.toLowerCase().includes("/models/30-dram/")) return null
+
+  const plane001 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "plane001")
+  const hasCylinder003 = meshes.some((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
+
+  return plane001 && hasCylinder003 ? [plane001] : null
+}
+
+export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
+  const meshes = findMainPrintAreaMeshes(root)
+  if (meshes.length <= 1) return meshes
+
+  const preferredMeshes = findPreferred13DramPrintMesh(meshes, modelPath)
+  if (preferredMeshes) return preferredMeshes
+
+  const preferred30DramMeshes = findPreferred30DramPrintMesh(meshes, modelPath)
+  if (preferred30DramMeshes) return preferred30DramMeshes
+
+  let bestMesh: THREE.Mesh | null = null
+  let bestArea = Number.NEGATIVE_INFINITY
+
+  meshes.forEach((mesh) => {
+    const area = getPrimaryUvAreaForMesh(mesh)
+    if (area <= bestArea) return
+    bestArea = area
+    bestMesh = mesh
+  })
+
+  return bestMesh ? [bestMesh] : meshes.slice(0, 1)
 }
 
 export function getFallbackPrintSurfaceDimensions(modelPath: string) {
@@ -307,7 +410,7 @@ export function getFallbackPrintSurfaceDimensions(modelPath: string) {
 }
 
 export function getPrintSurfaceInfo(root: THREE.Object3D, modelPath: string) {
-  const meshes = findMainPrintAreaMeshes(root)
+  const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
   if (meshes.length === 0) {
     return {
       dimensions: getFallbackPrintSurfaceDimensions(modelPath),
@@ -354,6 +457,11 @@ export async function drawPrintDesignToCanvas(
   context.fillStyle = options?.baseColor ?? "#ffffff"
   context.fillRect(0, 0, canvas.width, canvas.height)
 
+  if (!hasRenderableDesign(layers)) {
+    drawPlaceholderState(context, canvas.width, canvas.height, dimensions)
+    return
+  }
+
   const images = layers.filter((layer) => layer.type === "image" && layer.preview)
   const texts = layers.filter((layer) => layer.type === "text")
 
@@ -387,8 +495,8 @@ export async function drawPrintDesignToCanvas(
   })
 }
 
-export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null) {
-  const meshes = findMainPrintAreaMeshes(root)
+export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null, modelPath?: string) {
+  const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
 
   meshes.forEach((mesh) => {
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]

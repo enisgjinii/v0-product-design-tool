@@ -23,7 +23,12 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { applyPrintTexture, isMainPrintAreaMesh } from "./print-surface"
+import {
+  applyPrintTexture,
+  findPrimaryPrintAreaMeshes,
+  getPrintSurfaceInfo,
+  type PrintSurfaceDimensions,
+} from "./print-surface"
 
 export interface MockupExportHandle {
   captureScene(width: number, height: number, mimeType: string): Promise<string>
@@ -56,6 +61,7 @@ interface MockupCanvasProps {
   onRotationChange: (rotation: number) => void
   onZoomChange: (zoom: number) => void
   onResetView: () => void
+  onPrintSurfaceDimensionsChange?: (dimensions: PrintSurfaceDimensions) => void
   exportRef?: { current: MockupExportHandle | null }
 }
 
@@ -332,15 +338,17 @@ function getOriginalMaterialState(material: THREE.Material): OriginalMaterialSta
 
 function applyMaterialOverrides(
   root: THREE.Object3D,
+  modelPath: string,
   productColor: string | null,
   selectedMaterial: string,
   hasPrintTexture: boolean
 ) {
   const profile = getMaterialProfile(selectedMaterial)
+  const printAreaTargets = new Set(findPrimaryPrintAreaMeshes(root, modelPath))
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
-    const isPrintArea = isMainPrintAreaMesh(child)
+    const isPrintArea = printAreaTargets.has(child)
 
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
@@ -715,6 +723,7 @@ export function MockupCanvas({
   onRotationChange,
   onZoomChange,
   onResetView,
+  onPrintSurfaceDimensionsChange,
   exportRef,
 }: MockupCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -977,8 +986,15 @@ export function MockupCanvas({
         const source = gltf.scene || gltf.scenes[0]
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
-        applyMaterialOverrides(instance, productColor, selectedMaterial, Boolean(printTextureCanvas))
-        applyPrintTexture(instance, printTextureCanvas)
+        onPrintSurfaceDimensionsChange?.(getPrintSurfaceInfo(instance, modelPath).dimensions)
+        applyMaterialOverrides(
+          instance,
+          modelPath,
+          productColor,
+          selectedMaterial,
+          Boolean(printTextureCanvas)
+        )
+        applyPrintTexture(instance, printTextureCanvas, modelPath)
         setModelInstance(instance)
         setLoadState("ready")
       })
@@ -992,17 +1008,31 @@ export function MockupCanvas({
       cancelled = true
       disposeCurrentModel()
     }
-  }, [disposeCurrentModel, modelPath, printTextureCanvas, printTextureVersion, productColor, selectedMaterial])
+  }, [
+    disposeCurrentModel,
+    modelPath,
+    onPrintSurfaceDimensionsChange,
+    printTextureCanvas,
+    printTextureVersion,
+    productColor,
+    selectedMaterial,
+  ])
 
   useEffect(() => {
     if (!modelInstance) return
-    applyMaterialOverrides(modelInstance, productColor, selectedMaterial, Boolean(printTextureCanvas))
-  }, [modelInstance, productColor, selectedMaterial, printTextureCanvas])
+    applyMaterialOverrides(
+      modelInstance,
+      modelPath,
+      productColor,
+      selectedMaterial,
+      Boolean(printTextureCanvas)
+    )
+  }, [modelInstance, modelPath, productColor, selectedMaterial, printTextureCanvas])
 
   useEffect(() => {
     if (!modelInstance) return
-    applyPrintTexture(modelInstance, printTextureCanvas)
-  }, [modelInstance, printTextureCanvas, printTextureVersion])
+    applyPrintTexture(modelInstance, printTextureCanvas, modelPath)
+  }, [modelInstance, modelPath, printTextureCanvas, printTextureVersion])
 
   useEffect(() => {
     if (!layout || !cameraRef.current) return

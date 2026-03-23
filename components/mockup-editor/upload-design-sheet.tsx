@@ -28,8 +28,8 @@ import { type Layer } from "./editor-session"
 import { MODEL_OPTIONS } from "./models-catalog"
 import {
   applyPrintTexture,
+  findPrimaryPrintAreaMeshes,
   getPrintSurfaceInfo,
-  isMainPrintAreaMesh,
   type PrintSurfaceDimensions,
   type PrintSurfaceInfo,
 } from "./print-surface"
@@ -112,15 +112,17 @@ function getMaterialProfile(selectedMaterial: string) {
 
 function applyMaterialOverrides(
   root: THREE.Object3D,
+  modelPath: string,
   productColor: string | null,
   selectedMaterial: string,
   hasPrintTexture: boolean
 ) {
   const profile = getMaterialProfile(selectedMaterial)
+  const printAreaTargets = new Set(findPrimaryPrintAreaMeshes(root, modelPath))
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
-    const isPrintArea = isMainPrintAreaMesh(child)
+    const isPrintArea = printAreaTargets.has(child)
 
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
@@ -330,8 +332,14 @@ function ModelPipPreview({
         const source = gltf.scene || gltf.scenes[0]
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
-        applyMaterialOverrides(instance, productColor, selectedMaterial, Boolean(printTextureCanvas))
-        applyPrintTexture(instance, printTextureCanvas)
+        applyMaterialOverrides(
+          instance,
+          modelPath,
+          productColor,
+          selectedMaterial,
+          Boolean(printTextureCanvas)
+        )
+        applyPrintTexture(instance, printTextureCanvas, modelPath)
         onSurfaceInfoChange(getPrintSurfaceInfo(instance, modelPath))
         setModel((current) => {
           disposeModel(current)
@@ -356,13 +364,19 @@ function ModelPipPreview({
 
   useEffect(() => {
     if (!model) return
-    applyMaterialOverrides(model, productColor, selectedMaterial, Boolean(printTextureCanvas))
-  }, [model, productColor, selectedMaterial, printTextureCanvas])
+    applyMaterialOverrides(
+      model,
+      modelPath,
+      productColor,
+      selectedMaterial,
+      Boolean(printTextureCanvas)
+    )
+  }, [model, modelPath, productColor, selectedMaterial, printTextureCanvas])
 
   useEffect(() => {
     if (!model) return
-    applyPrintTexture(model, printTextureCanvas)
-  }, [model, printTextureCanvas, printTextureVersion])
+    applyPrintTexture(model, printTextureCanvas, modelPath)
+  }, [model, modelPath, printTextureCanvas, printTextureVersion])
 
   return (
     <div

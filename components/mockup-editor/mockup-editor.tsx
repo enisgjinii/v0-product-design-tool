@@ -24,7 +24,7 @@ import {
 import {
   drawPrintDesignToCanvas,
   getFallbackPrintSurfaceDimensions,
-  hasRenderableDesign,
+  type PrintSurfaceDimensions,
 } from "./print-surface"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -37,6 +37,9 @@ export function MockupEditor() {
   const [isPanelOpen, setIsPanelOpen] = useState(true)
   const [isUploadDesignOpen, setIsUploadDesignOpen] = useState(false)
   const [printDesignCanvas, setPrintDesignCanvas] = useState<HTMLCanvasElement | null>(null)
+  const [printSurfaceDimensions, setPrintSurfaceDimensions] = useState<PrintSurfaceDimensions>(() =>
+    getFallbackPrintSurfaceDimensions(getDefaultEditorSession().selectedModelPath)
+  )
   const [printPreviewUrl, setPrintPreviewUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -131,10 +134,9 @@ export function MockupEditor() {
     zoom,
   } = session
 
-  const printSurfaceDimensions = useMemo(
-    () => getFallbackPrintSurfaceDimensions(selectedModelPath),
-    [selectedModelPath]
-  )
+  useEffect(() => {
+    setPrintSurfaceDimensions(getFallbackPrintSurfaceDimensions(selectedModelPath))
+  }, [selectedModelPath])
 
   useEffect(() => {
     if (typeof document === "undefined") return
@@ -143,13 +145,6 @@ export function MockupEditor() {
 
   useEffect(() => {
     if (!printDesignCanvas) return
-
-    if (!hasRenderableDesign(layers)) {
-      const context = printDesignCanvas.getContext("2d")
-      context?.clearRect(0, 0, printDesignCanvas.width, printDesignCanvas.height)
-      setPrintPreviewUrl(null)
-      return
-    }
 
     let cancelled = false
 
@@ -382,7 +377,7 @@ export function MockupEditor() {
       <MockupCanvas
         labelImage={labelImage}
         modelPath={selectedModelPath}
-        printTextureCanvas={printPreviewUrl ? printDesignCanvas : null}
+        printTextureCanvas={printDesignCanvas}
         printTextureVersion={printPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
@@ -399,6 +394,7 @@ export function MockupEditor() {
         onRotationChange={handleRotationChange}
         onZoomChange={handleZoomChange}
         onResetView={handleResetView}
+        onPrintSurfaceDimensionsChange={setPrintSurfaceDimensions}
         exportRef={exportHandleRef}
       />
 
@@ -409,7 +405,7 @@ export function MockupEditor() {
         printPreviewUrl={printPreviewUrl}
         printSurfaceDimensions={printSurfaceDimensions}
         selectedModelPath={selectedModelPath}
-        printTextureCanvas={printPreviewUrl ? printDesignCanvas : null}
+        printTextureCanvas={printDesignCanvas}
         printTextureVersion={printPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
