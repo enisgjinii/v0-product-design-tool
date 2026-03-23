@@ -1215,14 +1215,14 @@
     {
       "id": "dram-13-dram-golden",
       "name": "13 DRAM GOLDEN",
-      "category": "Dram",
-      "path": "/models/dram/13 DRAM GOLDEN.glb"
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM GOLDEN.glb"
     },
     {
       "id": "dram-13-dram-white",
       "name": "13 DRAM WHITE",
-      "category": "Dram",
-      "path": "/models/dram/13 DRAM WHITE.glb"
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM WHITE.glb"
     },
     {
       "id": "grinders-grinder-with-4oz-storage-jar-mattalic-golden",

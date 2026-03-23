@@ -364,6 +364,24 @@ function findPreferred30DramPrintMesh(meshes: THREE.Mesh[], modelPath?: string) 
   return plane001 && hasCylinder003 ? [plane001] : null
 }
 
+function findPreferred90DramPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!modelPath?.toLowerCase().includes("/models/90-dram/")) return null
+
+  const plane = meshes.find((mesh) => normalizeMeshName(mesh.name) === "plane")
+  const hasCylinder001 = meshes.some((mesh) => normalizeMeshName(mesh.name) === "cylinder001")
+
+  return plane && hasCylinder001 ? [plane] : null
+}
+
+function findPreferredGrinderPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!modelPath?.toLowerCase().includes("/models/grinders/")) return null
+
+  const cylinder003 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
+  const hasCylinder001 = meshes.some((mesh) => normalizeMeshName(mesh.name) === "cylinder001")
+
+  return cylinder003 && hasCylinder001 ? [cylinder003] : null
+}
+
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
   const meshes = findMainPrintAreaMeshes(root)
   if (meshes.length <= 1) return meshes
@@ -373,6 +391,12 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
 
   const preferred30DramMeshes = findPreferred30DramPrintMesh(meshes, modelPath)
   if (preferred30DramMeshes) return preferred30DramMeshes
+
+  const preferred90DramMeshes = findPreferred90DramPrintMesh(meshes, modelPath)
+  if (preferred90DramMeshes) return preferred90DramMeshes
+
+  const preferredGrinderMeshes = findPreferredGrinderPrintMesh(meshes, modelPath)
+  if (preferredGrinderMeshes) return preferredGrinderMeshes
 
   let bestMesh: THREE.Mesh | null = null
   let bestArea = Number.NEGATIVE_INFINITY
