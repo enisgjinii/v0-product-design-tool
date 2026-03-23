@@ -93,7 +93,7 @@ export function getDefaultEditorSession(): EditorSession {
     activeTab: "edit",
     layers: [],
     selectedModelPath: MODEL_OPTIONS[0]?.path ?? "",
-    productColor: "#9FE2E0",
+    productColor: null,
     selectedMaterial: "standard",
     selectedBackground: "custom",
     customBackgroundColor: "#E5E7EB",
@@ -197,8 +197,8 @@ export function normalizeEditorSession(
       defaults.backgroundImageFit
     ),
     labelImage: typeof input.labelImage === "string" ? input.labelImage : defaults.labelImage,
-    rotation: normalizeRotation(input.rotation, defaults.rotation),
-    zoom: normalizeZoom(input.zoom, defaults.zoom),
+    rotation: defaults.rotation,
+    zoom: defaults.zoom,
   }
 }
 

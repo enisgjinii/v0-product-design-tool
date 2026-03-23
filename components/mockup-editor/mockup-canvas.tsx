@@ -330,7 +330,12 @@ function getOriginalMaterialState(material: THREE.Material): OriginalMaterialSta
   return original
 }
 
-function applyMaterialOverrides(root: THREE.Object3D, productColor: string | null, selectedMaterial: string) {
+function applyMaterialOverrides(
+  root: THREE.Object3D,
+  productColor: string | null,
+  selectedMaterial: string,
+  hasPrintTexture: boolean
+) {
   const profile = getMaterialProfile(selectedMaterial)
 
   root.traverse((child: THREE.Object3D) => {
@@ -341,10 +346,12 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
 
     materials.forEach((material: THREE.Material) => {
       const original = getOriginalMaterialState(material)
+      const shouldApplyProductColor = Boolean(productColor) && (!isPrintArea || !hasPrintTexture)
+      const activeColor = productColor ?? original.color ?? null
 
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-        if (!isPrintArea && productColor && "color" in material && material.color instanceof THREE.Color) {
-          material.color.set(productColor)
+        if (shouldApplyProductColor && activeColor && "color" in material && material.color instanceof THREE.Color) {
+          material.color.set(activeColor)
         } else if (original.color) {
           material.color.set(original.color)
         }
@@ -360,8 +367,8 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
           material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
           material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
         }
-      } else if (!isPrintArea && original.color && "color" in material && material.color instanceof THREE.Color) {
-        material.color.set(productColor ?? original.color)
+      } else if (original.color && "color" in material && material.color instanceof THREE.Color) {
+        material.color.set(shouldApplyProductColor && activeColor ? activeColor : original.color)
       }
 
       material.needsUpdate = true
@@ -970,7 +977,7 @@ export function MockupCanvas({
         const source = gltf.scene || gltf.scenes[0]
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
-        applyMaterialOverrides(instance, productColor, selectedMaterial)
+        applyMaterialOverrides(instance, productColor, selectedMaterial, Boolean(printTextureCanvas))
         applyPrintTexture(instance, printTextureCanvas)
         setModelInstance(instance)
         setLoadState("ready")
@@ -989,8 +996,8 @@ export function MockupCanvas({
 
   useEffect(() => {
     if (!modelInstance) return
-    applyMaterialOverrides(modelInstance, productColor, selectedMaterial)
-  }, [modelInstance, productColor, selectedMaterial])
+    applyMaterialOverrides(modelInstance, productColor, selectedMaterial, Boolean(printTextureCanvas))
+  }, [modelInstance, productColor, selectedMaterial, printTextureCanvas])
 
   useEffect(() => {
     if (!modelInstance) return

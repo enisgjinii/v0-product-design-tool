@@ -337,7 +337,10 @@ export function getPrintSurfaceInfo(root: THREE.Object3D, modelPath: string) {
 export async function drawPrintDesignToCanvas(
   canvas: HTMLCanvasElement,
   layers: Layer[],
-  dimensions: PrintSurfaceDimensions
+  dimensions: PrintSurfaceDimensions,
+  options?: {
+    baseColor?: string | null
+  }
 ) {
   canvas.width = dimensions.textureWidth
   canvas.height = dimensions.textureHeight
@@ -346,7 +349,9 @@ export async function drawPrintDesignToCanvas(
   if (!context) return
 
   context.clearRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = "#ffffff"
+  context.imageSmoothingEnabled = true
+  context.imageSmoothingQuality = "high"
+  context.fillStyle = options?.baseColor ?? "#ffffff"
   context.fillRect(0, 0, canvas.width, canvas.height)
 
   const images = layers.filter((layer) => layer.type === "image" && layer.preview)
@@ -395,6 +400,9 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
       if (!("mockupOriginalMap" in typedMaterial.userData)) {
         typedMaterial.userData.mockupOriginalMap = typedMaterial.map ?? null
       }
+      if (!("mockupOriginalColor" in typedMaterial.userData) && "color" in typedMaterial && typedMaterial.color instanceof THREE.Color) {
+        typedMaterial.userData.mockupOriginalColor = `#${typedMaterial.color.getHexString()}`
+      }
 
       const currentTexture = typedMaterial.userData.mockupPrintTexture as THREE.CanvasTexture | undefined
 
@@ -405,6 +413,9 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
         }
 
         typedMaterial.map = typedMaterial.userData.mockupOriginalMap ?? null
+        if ("color" in typedMaterial && typedMaterial.color instanceof THREE.Color && typeof typedMaterial.userData.mockupOriginalColor === "string") {
+          typedMaterial.color.set(typedMaterial.userData.mockupOriginalColor)
+        }
         typedMaterial.needsUpdate = true
         return
       }

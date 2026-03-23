@@ -153,7 +153,9 @@ export function MockupEditor() {
 
     let cancelled = false
 
-    void drawPrintDesignToCanvas(printDesignCanvas, layers, printSurfaceDimensions)
+    void drawPrintDesignToCanvas(printDesignCanvas, layers, printSurfaceDimensions, {
+      baseColor: productColor ?? "#FFFFFF",
+    })
       .then(() => {
         if (cancelled) return
         setPrintPreviewUrl(printDesignCanvas.toDataURL("image/png"))
@@ -166,7 +168,7 @@ export function MockupEditor() {
     return () => {
       cancelled = true
     }
-  }, [layers, printDesignCanvas, printSurfaceDimensions])
+  }, [layers, printDesignCanvas, printSurfaceDimensions, productColor])
 
   if (!isSessionReady) {
     return (

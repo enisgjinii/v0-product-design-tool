@@ -5,6 +5,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import {
   Hand,
   ImagePlus,
+  Maximize2,
+  Minimize2,
   MousePointer2,
   Redo2,
   Type,
@@ -15,6 +17,7 @@ import {
   ZoomOut,
 } from "lucide-react"
 import * as THREE from "three"
+import { OrbitControls as ThreeOrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import { Button } from "@/components/ui/button"
@@ -107,7 +110,12 @@ function getMaterialProfile(selectedMaterial: string) {
   }
 }
 
-function applyMaterialOverrides(root: THREE.Object3D, productColor: string | null, selectedMaterial: string) {
+function applyMaterialOverrides(
+  root: THREE.Object3D,
+  productColor: string | null,
+  selectedMaterial: string,
+  hasPrintTexture: boolean
+) {
   const profile = getMaterialProfile(selectedMaterial)
 
   root.traverse((child: THREE.Object3D) => {
@@ -117,9 +125,23 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
     materials.forEach((material: THREE.Material) => {
+      const originalColor =
+        "color" in material && material.color instanceof THREE.Color
+          ? ((material.userData.mockupOriginalColor as string | undefined) ??
+            `#${material.color.getHexString()}`)
+          : null
+
+      if (originalColor) {
+        material.userData.mockupOriginalColor = originalColor
+      }
+      const shouldApplyProductColor = Boolean(productColor) && (!isPrintArea || !hasPrintTexture)
+      const activeColor = productColor ?? originalColor ?? null
+
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-        if (!isPrintArea && productColor) {
-          material.color.set(productColor)
+        if (shouldApplyProductColor && activeColor) {
+          material.color.set(activeColor)
+        } else if (originalColor) {
+          material.color.set(originalColor)
         }
 
         material.roughness = profile.roughness
@@ -133,8 +155,12 @@ function applyMaterialOverrides(root: THREE.Object3D, productColor: string | nul
           material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
           material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
         }
-      } else if (!isPrintArea && productColor && "color" in material && material.color instanceof THREE.Color) {
-        material.color.set(productColor)
+      } else if ("color" in material && material.color instanceof THREE.Color) {
+        material.color.set(
+          shouldApplyProductColor && activeColor
+            ? activeColor
+            : originalColor ?? `#${material.color.getHexString()}`
+        )
       }
 
       material.needsUpdate = true
@@ -196,7 +222,8 @@ function PipScene({
   model: THREE.Object3D | null
 }) {
   const groupRef = useRef<THREE.Group | null>(null)
-  const { camera } = useThree()
+  const controlsRef = useRef<ThreeOrbitControls | null>(null)
+  const { camera, gl } = useThree()
 
   useEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera) || !layout) return
@@ -209,9 +236,35 @@ function PipScene({
     camera.updateProjectionMatrix()
   }, [camera, layout])
 
-  useFrame((_, delta) => {
-    if (!groupRef.current) return
-    groupRef.current.rotation.y += delta * 0.42
+  useEffect(() => {
+    const controls = new ThreeOrbitControls(camera, gl.domElement)
+    controls.enableDamping = true
+    controls.dampingFactor = 0.08
+    controls.enablePan = false
+    controls.minPolarAngle = 0.35
+    controls.maxPolarAngle = 1.45
+    controls.rotateSpeed = 0.72
+    controls.zoomSpeed = 0.85
+    controlsRef.current = controls
+
+    return () => {
+      controls.dispose()
+      controlsRef.current = null
+    }
+  }, [camera, gl.domElement])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls || !layout) return
+
+    controls.target.copy(layout.target)
+    controls.minDistance = 1.2
+    controls.maxDistance = Math.max(layout.cameraPosition.length() * 1.4, 4.4)
+    controls.update()
+  }, [layout])
+
+  useFrame(() => {
+    controlsRef.current?.update()
   })
 
   return (
@@ -259,6 +312,7 @@ function ModelPipPreview({
 }) {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [model, setModel] = useState<THREE.Object3D | null>(null)
+  const [isExpanded, setIsExpanded] = useState(false)
 
   const layout = useMemo(() => (model ? computePreviewLayout(model) : null), [model])
 
@@ -276,7 +330,7 @@ function ModelPipPreview({
         const source = gltf.scene || gltf.scenes[0]
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
-        applyMaterialOverrides(instance, productColor, selectedMaterial)
+        applyMaterialOverrides(instance, productColor, selectedMaterial, Boolean(printTextureCanvas))
         applyPrintTexture(instance, printTextureCanvas)
         onSurfaceInfoChange(getPrintSurfaceInfo(instance, modelPath))
         setModel((current) => {
@@ -302,8 +356,8 @@ function ModelPipPreview({
 
   useEffect(() => {
     if (!model) return
-    applyMaterialOverrides(model, productColor, selectedMaterial)
-  }, [model, productColor, selectedMaterial])
+    applyMaterialOverrides(model, productColor, selectedMaterial, Boolean(printTextureCanvas))
+  }, [model, productColor, selectedMaterial, printTextureCanvas])
 
   useEffect(() => {
     if (!model) return
@@ -311,8 +365,13 @@ function ModelPipPreview({
   }, [model, printTextureCanvas, printTextureVersion])
 
   return (
-    <div className="relative mt-4 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f3f4f6_100%)]">
-      <div className="aspect-[1.05] w-full">
+    <div
+      className={cn(
+        "relative mt-4 overflow-hidden rounded-[1.6rem] border border-slate-200 bg-[linear-gradient(180deg,#f5f6f8_0%,#eef1f5_100%)] shadow-[0_14px_36px_rgba(15,23,42,0.08)] transition-all duration-200",
+        isExpanded ? "xl:scale-[1.04]" : ""
+      )}
+    >
+      <div className={cn("w-full transition-all duration-200", isExpanded ? "aspect-[1.12]" : "aspect-square")}>
         <Canvas
           camera={{ fov: 38, near: 0.01, far: 100, position: [0, 1.15, 3.1] }}
           className="h-full w-full"
@@ -328,6 +387,26 @@ function ModelPipPreview({
         >
           <PipScene layout={layout} model={model} />
         </Canvas>
+      </div>
+
+      <div className="pointer-events-none absolute right-3 top-3 z-10 flex h-8 items-center rounded-full border border-slate-200/90 bg-white/90 px-2.5 text-[0.7rem] font-semibold tracking-[0.02em] text-slate-700 shadow-sm backdrop-blur">
+        3D
+      </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={() => setIsExpanded((current) => !current)}
+        className="absolute bottom-3 left-3 z-10 size-8 rounded-full border border-slate-200/90 bg-white/92 text-slate-600 shadow-sm backdrop-blur hover:bg-white hover:text-slate-950"
+      >
+        {isExpanded ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
+        <span className="sr-only">{isExpanded ? "Reduce preview size" : "Expand preview size"}</span>
+      </Button>
+
+      <div className="pointer-events-none absolute bottom-0 left-0 h-10 w-10 overflow-hidden rounded-tr-[1.1rem]">
+        <div className="absolute -bottom-3 -left-3 h-10 w-10 rotate-45 border-r border-t border-slate-300/80" />
+        <div className="absolute -bottom-0.5 -left-0.5 h-6 w-6 rotate-45 border-r border-t border-slate-300/60" />
       </div>
 
       {loadState !== "ready" ? (
