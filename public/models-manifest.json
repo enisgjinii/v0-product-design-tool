@@ -25,6 +25,12 @@
       "path": "/models/13-dram/13 DRAM CLEAR.glb"
     },
     {
+      "id": "13-dram-13-dram-golden",
+      "name": "13 DRAM GOLDEN",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM GOLDEN.glb"
+    },
+    {
       "id": "13-dram-13-dram-gray",
       "name": "13 DRAM GRAY",
       "category": "13 Dram",
@@ -53,6 +59,12 @@
       "name": "13 DRAM RED",
       "category": "13 Dram",
       "path": "/models/13-dram/13 DRAM RED.glb"
+    },
+    {
+      "id": "13-dram-13-dram-white",
+      "name": "13 DRAM WHITE",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 DRAM WHITE.glb"
     },
     {
       "id": "19-dram-19-dram-aqua-blue",
@@ -1211,18 +1223,6 @@
       "name": "8oz Dome Jars - white With white Cap",
       "category": "Dome Jars",
       "path": "/models/dome-jars/8oz Dome Jars - white With white Cap.glb"
-    },
-    {
-      "id": "dram-13-dram-golden",
-      "name": "13 DRAM GOLDEN",
-      "category": "13 Dram",
-      "path": "/models/13-dram/13 DRAM GOLDEN.glb"
-    },
-    {
-      "id": "dram-13-dram-white",
-      "name": "13 DRAM WHITE",
-      "category": "13 Dram",
-      "path": "/models/13-dram/13 DRAM WHITE.glb"
     },
     {
       "id": "grinders-grinder-with-4oz-storage-jar-mattalic-golden",

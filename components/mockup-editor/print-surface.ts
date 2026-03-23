@@ -16,6 +16,13 @@ export const MAIN_PRINT_AREA_NAMES = [
   "cylinder004",
 ] as const
 
+export const CAP_PRINT_SURFACE_NAMES = [
+  "circle001",
+  "circle.001",
+  "circle 001",
+  "circle",
+] as const
+
 export type PrintSurfaceDimensions = {
   aspectRatio: number
   heightMm: number
@@ -37,11 +44,16 @@ type UvTriangle = {
 }
 
 export type PrintSurfaceInfo = {
+  capSurface: {
+    dimensions: PrintSurfaceDimensions
+    segments: UvSegment[]
+  } | null
   dimensions: PrintSurfaceDimensions
   segments: UvSegment[]
 }
 
 const MAIN_PRINT_AREA_NAME_SET = new Set(MAIN_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
+const CAP_PRINT_SURFACE_NAME_SET = new Set(CAP_PRINT_SURFACE_NAMES.map((name) => normalizeMeshName(name)))
 const DEFAULT_PRINT_WIDTH_MM = 204
 const DEFAULT_PRINT_HEIGHT_MM = 84
 const DEFAULT_TEXTURE_WIDTH = 4096
@@ -393,12 +405,28 @@ export function isMainPrintAreaMesh(mesh: THREE.Object3D) {
   return MAIN_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name))
 }
 
+export function isCapPrintSurfaceMesh(mesh: THREE.Object3D) {
+  return CAP_PRINT_SURFACE_NAME_SET.has(normalizeMeshName(mesh.name))
+}
+
 export function findMainPrintAreaMeshes(root: THREE.Object3D) {
   const meshes: THREE.Mesh[] = []
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
     if (!isMainPrintAreaMesh(child)) return
+    meshes.push(child)
+  })
+
+  return meshes
+}
+
+export function findCapPrintSurfaceMeshes(root: THREE.Object3D) {
+  const meshes: THREE.Mesh[] = []
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+    if (!isCapPrintSurfaceMesh(child)) return
     meshes.push(child)
   })
 
@@ -508,6 +536,100 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
   return bestMesh ? [bestMesh] : meshes.slice(0, 1)
 }
 
+export function findPrimaryCapPrintSurfaceMeshes(root: THREE.Object3D) {
+  const meshes = findCapPrintSurfaceMeshes(root)
+  if (meshes.length <= 1) return meshes
+
+  let bestMesh: THREE.Mesh | null = null
+  let bestArea = Number.NEGATIVE_INFINITY
+
+  meshes.forEach((mesh) => {
+    const area = getPrimaryUvAreaForMesh(mesh)
+    if (area <= bestArea) return
+    bestArea = area
+    bestMesh = mesh
+  })
+
+  return bestMesh ? [bestMesh] : meshes.slice(0, 1)
+}
+
+function applyCanvasTextureToMeshes(meshes: THREE.Mesh[], canvas: HTMLCanvasElement | null) {
+  meshes.forEach((mesh) => {
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+
+    materials.forEach((material: THREE.Material) => {
+      if (!("map" in material)) return
+
+      const typedMaterial = material as THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial
+      if (!("mockupOriginalMap" in typedMaterial.userData)) {
+        typedMaterial.userData.mockupOriginalMap = typedMaterial.map ?? null
+      }
+      if (
+        !("mockupOriginalColor" in typedMaterial.userData) &&
+        "color" in typedMaterial &&
+        typedMaterial.color instanceof THREE.Color
+      ) {
+        typedMaterial.userData.mockupOriginalColor = `#${typedMaterial.color.getHexString()}`
+      }
+
+      const currentTexture = typedMaterial.userData.mockupPrintTexture as THREE.CanvasTexture | undefined
+
+      if (!canvas) {
+        if (currentTexture) {
+          currentTexture.dispose()
+          delete typedMaterial.userData.mockupPrintTexture
+        }
+
+        typedMaterial.map = typedMaterial.userData.mockupOriginalMap ?? null
+        if (
+          "color" in typedMaterial &&
+          typedMaterial.color instanceof THREE.Color &&
+          typeof typedMaterial.userData.mockupOriginalColor === "string"
+        ) {
+          typedMaterial.color.set(typedMaterial.userData.mockupOriginalColor)
+        }
+        typedMaterial.needsUpdate = true
+        return
+      }
+
+      const texture =
+        currentTexture && currentTexture.image === canvas ? currentTexture : new THREE.CanvasTexture(canvas)
+
+      if (currentTexture && currentTexture !== texture) {
+        currentTexture.dispose()
+      }
+
+      texture.colorSpace = THREE.SRGBColorSpace
+      texture.flipY = false
+      texture.wrapS = THREE.ClampToEdgeWrapping
+      texture.wrapT = THREE.ClampToEdgeWrapping
+      texture.generateMipmaps = true
+      texture.minFilter = THREE.LinearMipmapLinearFilter
+      texture.magFilter = THREE.LinearFilter
+      texture.anisotropy = 16
+      texture.repeat.x = 1
+      texture.repeat.y = 1
+      texture.offset.x = 0
+      texture.offset.y = 0
+      texture.center.set(0.5, 0.5)
+      texture.rotation = 0
+      texture.needsUpdate = true
+
+      typedMaterial.map = texture
+      typedMaterial.userData.mockupPrintTexture = texture
+      typedMaterial.transparent = false
+      typedMaterial.opacity = 1
+      typedMaterial.depthWrite = true
+
+      if ("color" in typedMaterial && typedMaterial.color instanceof THREE.Color) {
+        typedMaterial.color.set("#FFFFFF")
+      }
+
+      typedMaterial.needsUpdate = true
+    })
+  })
+}
+
 export function getFallbackPrintSurfaceDimensions(modelPath: string) {
   const lower = modelPath.toLowerCase()
   const aspectRatio =
@@ -532,29 +654,60 @@ export function getFallbackPrintSurfaceDimensions(modelPath: string) {
 
 export function getPrintSurfaceInfo(root: THREE.Object3D, modelPath: string) {
   const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
+  const capMeshes = findPrimaryCapPrintSurfaceMeshes(root)
+
+  const buildSurfaceInfo = (targetMeshes: THREE.Mesh[], fallbackDimensions: PrintSurfaceDimensions) => {
+    if (targetMeshes.length === 0) return null
+
+    const allTriangles = extractUvTriangles(targetMeshes)
+    const primaryTriangles = selectPrimaryUvIsland(allTriangles)
+    const aspectRatio = computeUvAspectRatio(primaryTriangles)
+    const widthMm = fallbackDimensions.widthMm
+    const heightMm = Math.max(
+      24,
+      Math.round((widthMm / Math.max(aspectRatio, 0.1)) * 10) / 10
+    )
+
+    return {
+      dimensions: {
+        aspectRatio,
+        heightMm,
+        textureHeight: Math.max(512, Math.round(DEFAULT_TEXTURE_WIDTH / Math.max(aspectRatio, 0.1))),
+        textureWidth: DEFAULT_TEXTURE_WIDTH,
+        widthMm,
+      },
+      segments: computeUvSegments(primaryTriangles),
+    } satisfies { dimensions: PrintSurfaceDimensions; segments: UvSegment[] }
+  }
+
   if (meshes.length === 0) {
     return {
+      capSurface: buildSurfaceInfo(capMeshes, {
+        aspectRatio: 1,
+        heightMm: DEFAULT_PRINT_HEIGHT_MM,
+        textureHeight: DEFAULT_TEXTURE_WIDTH,
+        textureWidth: DEFAULT_TEXTURE_WIDTH,
+        widthMm: DEFAULT_PRINT_HEIGHT_MM,
+      }),
       dimensions: getFallbackPrintSurfaceDimensions(modelPath),
       segments: [],
     } satisfies PrintSurfaceInfo
   }
 
-  const allTriangles = extractUvTriangles(meshes)
-  const primaryTriangles = selectPrimaryUvIsland(allTriangles)
-  const aspectRatio = computeUvAspectRatio(primaryTriangles)
   const fallback = getFallbackPrintSurfaceDimensions(modelPath)
-  const widthMm = fallback.widthMm
-  const heightMm = Math.max(36, Math.round((widthMm / Math.max(aspectRatio, 0.1)) * 10) / 10)
+  const mainSurface = buildSurfaceInfo(meshes, fallback)
+  const capSurface = buildSurfaceInfo(capMeshes, {
+    aspectRatio: 1,
+    heightMm: Math.min(fallback.heightMm, fallback.widthMm),
+    textureHeight: DEFAULT_TEXTURE_WIDTH,
+    textureWidth: DEFAULT_TEXTURE_WIDTH,
+    widthMm: Math.min(fallback.heightMm, fallback.widthMm),
+  })
 
   return {
-    dimensions: {
-      aspectRatio,
-      heightMm,
-      textureHeight: Math.max(512, Math.round(DEFAULT_TEXTURE_WIDTH / Math.max(aspectRatio, 0.1))),
-      textureWidth: DEFAULT_TEXTURE_WIDTH,
-      widthMm,
-    },
-    segments: computeUvSegments(primaryTriangles),
+    capSurface,
+    dimensions: mainSurface?.dimensions ?? fallback,
+    segments: mainSurface?.segments ?? [],
   } satisfies PrintSurfaceInfo
 }
 
@@ -674,72 +827,9 @@ export async function drawPrintDesignToCanvas(
 }
 
 export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null, modelPath?: string) {
-  const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
+  applyCanvasTextureToMeshes(findPrimaryPrintAreaMeshes(root, modelPath), canvas)
+}
 
-  meshes.forEach((mesh) => {
-    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-
-    materials.forEach((material: THREE.Material) => {
-      if (!("map" in material)) return
-
-      const typedMaterial = material as THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial
-      if (!("mockupOriginalMap" in typedMaterial.userData)) {
-        typedMaterial.userData.mockupOriginalMap = typedMaterial.map ?? null
-      }
-      if (!("mockupOriginalColor" in typedMaterial.userData) && "color" in typedMaterial && typedMaterial.color instanceof THREE.Color) {
-        typedMaterial.userData.mockupOriginalColor = `#${typedMaterial.color.getHexString()}`
-      }
-
-      const currentTexture = typedMaterial.userData.mockupPrintTexture as THREE.CanvasTexture | undefined
-
-      if (!canvas) {
-        if (currentTexture) {
-          currentTexture.dispose()
-          delete typedMaterial.userData.mockupPrintTexture
-        }
-
-        typedMaterial.map = typedMaterial.userData.mockupOriginalMap ?? null
-        if ("color" in typedMaterial && typedMaterial.color instanceof THREE.Color && typeof typedMaterial.userData.mockupOriginalColor === "string") {
-          typedMaterial.color.set(typedMaterial.userData.mockupOriginalColor)
-        }
-        typedMaterial.needsUpdate = true
-        return
-      }
-
-      const texture =
-        currentTexture && currentTexture.image === canvas ? currentTexture : new THREE.CanvasTexture(canvas)
-
-      if (currentTexture && currentTexture !== texture) {
-        currentTexture.dispose()
-      }
-
-      texture.colorSpace = THREE.SRGBColorSpace
-      texture.flipY = false
-      texture.wrapS = THREE.ClampToEdgeWrapping
-      texture.wrapT = THREE.ClampToEdgeWrapping
-      texture.generateMipmaps = true
-      texture.minFilter = THREE.LinearMipmapLinearFilter
-      texture.magFilter = THREE.LinearFilter
-      texture.anisotropy = 16
-      texture.repeat.x = 1
-      texture.repeat.y = 1
-      texture.offset.x = 0
-      texture.offset.y = 0
-      texture.center.set(0.5, 0.5)
-      texture.rotation = 0
-      texture.needsUpdate = true
-
-      typedMaterial.map = texture
-      typedMaterial.userData.mockupPrintTexture = texture
-      typedMaterial.transparent = false
-      typedMaterial.opacity = 1
-      typedMaterial.depthWrite = true
-
-      if ("color" in typedMaterial && typedMaterial.color instanceof THREE.Color) {
-        typedMaterial.color.set("#FFFFFF")
-      }
-
-      typedMaterial.needsUpdate = true
-    })
-  })
+export function applyCapPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null) {
+  applyCanvasTextureToMeshes(findPrimaryCapPrintSurfaceMeshes(root), canvas)
 }

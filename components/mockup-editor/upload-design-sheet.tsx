@@ -27,12 +27,15 @@ import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
 import { MODEL_OPTIONS } from "./models-catalog"
 import {
+  applyCapPrintTexture,
   applyPrintTexture,
+  findPrimaryCapPrintSurfaceMeshes,
   findPrimaryPrintAreaMeshes,
   getPrintSurfaceInfo,
   type PrintSurfaceDimensions,
   type PrintSurfaceInfo,
 } from "./print-surface"
+import { type LayerSurface } from "./editor-session"
 
 type UploadDesignTab = "uploads" | "text"
 type SurfaceTool = "select" | "hand"
@@ -43,14 +46,16 @@ interface UploadDesignSheetProps {
   layers: Layer[]
   printPreviewUrl: string | null
   printSurfaceDimensions: PrintSurfaceDimensions
+  capPrintPreviewUrl: string | null
+  capPrintSurfaceDimensions: PrintSurfaceDimensions | null
   selectedModelPath: string
   productColor: string | null
   selectedMaterial: string
   printTextureCanvas: HTMLCanvasElement | null
   printTextureVersion: string | null
+  capPrintTextureCanvas: HTMLCanvasElement | null
+  capPrintTextureVersion: string | null
   onLayersChange: (layers: Layer[]) => void
-  onUpload: (file: File) => void
-  onAddText: () => void
 }
 
 type PipPreviewLayout = {
@@ -115,14 +120,17 @@ function applyMaterialOverrides(
   modelPath: string,
   productColor: string | null,
   selectedMaterial: string,
-  hasPrintTexture: boolean
+  hasPrintTexture: boolean,
+  hasCapPrintTexture: boolean
 ) {
   const profile = getMaterialProfile(selectedMaterial)
   const printAreaTargets = new Set(findPrimaryPrintAreaMeshes(root, modelPath))
+  const capPrintAreaTargets = new Set(findPrimaryCapPrintSurfaceMeshes(root))
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
     const isPrintArea = printAreaTargets.has(child)
+    const isCapPrintArea = capPrintAreaTargets.has(child)
 
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
@@ -136,7 +144,11 @@ function applyMaterialOverrides(
       if (originalColor) {
         material.userData.mockupOriginalColor = originalColor
       }
-      const shouldApplyProductColor = Boolean(productColor) && (!isPrintArea || !hasPrintTexture)
+      const shouldApplyProductColor =
+        Boolean(productColor) &&
+        ((!isPrintArea && !isCapPrintArea) ||
+          (isPrintArea && !hasPrintTexture) ||
+          (isCapPrintArea && !hasCapPrintTexture))
       const activeColor = productColor ?? originalColor ?? null
 
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
@@ -302,6 +314,8 @@ function ModelPipPreview({
   onSurfaceInfoChange,
   printTextureCanvas,
   printTextureVersion,
+  capPrintTextureCanvas,
+  capPrintTextureVersion,
   productColor,
   selectedMaterial,
 }: {
@@ -309,6 +323,8 @@ function ModelPipPreview({
   onSurfaceInfoChange: (info: PrintSurfaceInfo) => void
   printTextureCanvas: HTMLCanvasElement | null
   printTextureVersion: string | null
+  capPrintTextureCanvas: HTMLCanvasElement | null
+  capPrintTextureVersion: string | null
   productColor: string | null
   selectedMaterial: string
 }) {
@@ -338,9 +354,11 @@ function ModelPipPreview({
           modelPath,
           productColor,
           selectedMaterial,
-          Boolean(printTextureCanvas)
+          Boolean(printTextureCanvas),
+          Boolean(capPrintTextureCanvas)
         )
         applyPrintTexture(instance, printTextureCanvas, modelPath)
+        applyCapPrintTexture(instance, capPrintTextureCanvas)
         onSurfaceInfoChange(getPrintSurfaceInfo(instance, modelPath))
         setModel((current) => {
           disposeModel(current)
@@ -361,7 +379,7 @@ function ModelPipPreview({
         return null
       })
     }
-  }, [modelPath, onSurfaceInfoChange, printTextureCanvas, productColor, selectedMaterial])
+  }, [modelPath, onSurfaceInfoChange, printTextureCanvas, capPrintTextureCanvas, productColor, selectedMaterial])
 
   useEffect(() => {
     if (!model) return
@@ -370,14 +388,16 @@ function ModelPipPreview({
       modelPath,
       productColor,
       selectedMaterial,
-      Boolean(printTextureCanvas)
+      Boolean(printTextureCanvas),
+      Boolean(capPrintTextureCanvas)
     )
-  }, [model, modelPath, productColor, selectedMaterial, printTextureCanvas])
+  }, [model, modelPath, productColor, selectedMaterial, printTextureCanvas, capPrintTextureCanvas])
 
   useEffect(() => {
     if (!model) return
     applyPrintTexture(model, printTextureCanvas, modelPath)
-  }, [model, modelPath, printTextureCanvas, printTextureVersion])
+    applyCapPrintTexture(model, capPrintTextureCanvas)
+  }, [model, modelPath, printTextureCanvas, printTextureVersion, capPrintTextureCanvas, capPrintTextureVersion])
 
   return (
     <div
@@ -459,19 +479,23 @@ export function UploadDesignSheet({
   layers,
   printPreviewUrl,
   printSurfaceDimensions,
+  capPrintPreviewUrl,
+  capPrintSurfaceDimensions,
   selectedModelPath,
   printTextureCanvas,
   printTextureVersion,
+  capPrintTextureCanvas,
+  capPrintTextureVersion,
   productColor,
   selectedMaterial,
   onLayersChange,
-  onUpload,
-  onAddText,
 }: UploadDesignSheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [activeTab, setActiveTab] = useState<UploadDesignTab>("uploads")
+  const [activeSurface, setActiveSurface] = useState<LayerSurface>("main")
   const [surfaceTool, setSurfaceTool] = useState<SurfaceTool>("select")
   const [surfaceInfo, setSurfaceInfo] = useState<PrintSurfaceInfo>({
+    capSurface: null,
     dimensions: printSurfaceDimensions,
     segments: [],
   })
@@ -536,15 +560,64 @@ export function UploadDesignSheet({
 
   useEffect(() => {
     setSurfaceInfo({
+      capSurface: capPrintSurfaceDimensions
+        ? {
+            dimensions: capPrintSurfaceDimensions,
+            segments: [],
+          }
+        : null,
       dimensions: printSurfaceDimensions,
       segments: [],
     })
-  }, [printSurfaceDimensions, selectedModelPath])
+    setActiveSurface("main")
+  }, [capPrintSurfaceDimensions, printSurfaceDimensions, selectedModelPath])
+
+  const mergeSurfaceLayers = (surface: LayerSurface, nextSurfaceLayers: Layer[]) => {
+    const preservedLayers = layers.filter((layer) => (layer.surface ?? "main") !== surface)
+    onLayersChange([...preservedLayers, ...nextSurfaceLayers])
+  }
+
+  const handleAddSurfaceText = () => {
+    const nextLayer: Layer = {
+      color: "#0F172A",
+      fontSize: activeSurface === "cap" ? 0.16 : 0.085,
+      height: activeSurface === "cap" ? 0.28 : 0.14,
+      id: `layer-${Date.now()}`,
+      name: activeSurface === "cap" ? "Cap Text" : "Text Layer",
+      surface: activeSurface,
+      text: "Your text",
+      type: "text",
+      width: activeSurface === "cap" ? 0.56 : 0.62,
+      x: activeSurface === "cap" ? 0.22 : 0.19,
+      y: activeSurface === "cap" ? 0.36 : 0.43,
+    }
+    onLayersChange([...layers, nextLayer])
+  }
+
+  const appendSurfaceImage = (file: File, surface: LayerSurface) => {
+    const reader = new FileReader()
+    reader.onload = (loadEvent) => {
+      const result = loadEvent.target?.result as string
+      const nextLayer: Layer = {
+        height: surface === "cap" ? 0.54 : 0.72,
+        id: `layer-${Date.now()}`,
+        name: file.name,
+        preview: result,
+        surface,
+        type: "image",
+        width: surface === "cap" ? 0.54 : 0.72,
+        x: surface === "cap" ? 0.23 : 0.14,
+        y: surface === "cap" ? 0.23 : 0.14,
+      }
+      onLayersChange([...layers, nextLayer])
+    }
+    reader.readAsDataURL(file)
+  }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      onUpload(file)
+      appendSurfaceImage(file, activeSurface)
       event.target.value = ""
     }
   }
@@ -553,7 +626,7 @@ export function UploadDesignSheet({
     event.preventDefault()
     const file = event.dataTransfer.files?.[0]
     if (file) {
-      onUpload(file)
+      appendSurfaceImage(file, activeSurface)
       setActiveTab("uploads")
     }
   }
@@ -693,7 +766,7 @@ export function UploadDesignSheet({
                             </p>
                             <Button
                               type="button"
-                              onClick={onAddText}
+                              onClick={handleAddSurfaceText}
                               className="mt-3 h-10 w-full rounded-md bg-slate-950 text-white hover:bg-slate-900"
                             >
                               <Type className="size-4" />
@@ -726,50 +799,88 @@ export function UploadDesignSheet({
               <section className="relative flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-[1.5rem] border border-[#3A3737] bg-[#373434] shadow-[0_18px_48px_rgba(15,23,42,0.18)] xl:min-h-0">
                 <div className="min-h-0 flex-1 px-3 pb-20 pt-3 sm:px-6 sm:pt-6">
                   <div className="flex h-full items-center justify-center">
-                    <div
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={handleSheetArtboardDrop}
-                      className="relative flex aspect-[2.43] w-full max-w-4xl items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] sm:p-6"
-                    >
-                      <div className="absolute inset-4 rounded-[1.1rem] border border-white bg-white sm:inset-5" />
+                    <div className="flex w-full max-w-4xl flex-col items-center justify-center gap-6">
+                      {surfaceInfo.capSurface ? (
+                        <div
+                          className={cn(
+                            "relative flex aspect-square w-full max-w-[17rem] items-center justify-center rounded-full bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition",
+                            activeSurface === "cap" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-[#373434]"
+                          )}
+                          onClick={() => setActiveSurface("cap")}
+                        >
+                          <div className="absolute inset-4 rounded-full border border-slate-300 bg-white" />
+                          <div className="absolute left-[28%] right-[28%] top-1/2 h-px -translate-y-1/2 bg-sky-300" />
+                          <div className="absolute left-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
+                          <div className="absolute right-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
+                          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/96 px-2 text-[0.8rem] font-medium text-sky-400">
+                            {Math.round(surfaceInfo.capSurface.dimensions.widthMm)} mm
+                          </span>
+                          <div className="absolute inset-4 z-10 overflow-visible rounded-full bg-white">
+                            <KonvaPrintEditor
+                              dimensions={surfaceInfo.capSurface.dimensions}
+                              layers={layers.filter((layer) => (layer.surface ?? "main") === "cap")}
+                              onLayersChange={(nextCapLayers) => mergeSurfaceLayers("cap", nextCapLayers)}
+                              onRequestUpload={() => {
+                                setActiveSurface("cap")
+                                fileInputRef.current?.click()
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ) : null}
 
                       <div
-                        className="absolute rounded-[0.9rem] border-2 border-sky-400 bg-white"
-                        style={faceAreaLayout.frame}
-                      />
-
-                      <div
-                        className="absolute h-px bg-sky-300"
-                        style={faceAreaLayout.horizontalGuide}
-                      />
-                      <div
-                        className="absolute w-px bg-sky-300"
-                        style={faceAreaLayout.verticalGuide}
-                      />
-
-                      <span
-                        className="absolute -translate-x-1/2 px-2 text-[0.72rem] font-medium text-sky-200"
-                        style={faceAreaLayout.widthLabel}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={handleSheetArtboardDrop}
+                        onClick={() => setActiveSurface("main")}
+                        className={cn(
+                          "relative flex aspect-[2.43] w-full items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:p-6",
+                          activeSurface === "main" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-[#373434]"
+                        )}
                       >
-                        {Math.round(surfaceInfo.dimensions.widthMm)} mm
-                      </span>
-                      <span
-                        className="absolute -translate-y-1/2 px-2 text-[0.72rem] font-medium text-sky-200"
-                        style={faceAreaLayout.heightLabel}
-                      >
-                        {Math.round(surfaceInfo.dimensions.heightMm)} mm
-                      </span>
+                        <div className="absolute inset-4 rounded-[1.1rem] border border-slate-300 bg-white sm:inset-5" />
 
-                      <div
-                        className="absolute z-10 overflow-visible rounded-[0.9rem] bg-white"
-                        style={faceAreaLayout.frame}
-                      >
-                        <KonvaPrintEditor
-                          dimensions={surfaceInfo.dimensions}
-                          layers={layers}
-                          onLayersChange={onLayersChange}
-                          onRequestUpload={() => fileInputRef.current?.click()}
+                        <div
+                          className="absolute rounded-[0.9rem] border border-sky-400 bg-white"
+                          style={faceAreaLayout.frame}
                         />
+
+                        <div
+                          className="absolute h-px bg-sky-300"
+                          style={faceAreaLayout.horizontalGuide}
+                        />
+                        <div
+                          className="absolute w-px bg-sky-300"
+                          style={faceAreaLayout.verticalGuide}
+                        />
+
+                        <span
+                          className="absolute -translate-x-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
+                          style={faceAreaLayout.widthLabel}
+                        >
+                          {Math.round(surfaceInfo.dimensions.widthMm)} mm
+                        </span>
+                        <span
+                          className="absolute -translate-y-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
+                          style={faceAreaLayout.heightLabel}
+                        >
+                          {Math.round(surfaceInfo.dimensions.heightMm)} mm
+                        </span>
+
+                        <div
+                          className="absolute z-10 overflow-visible rounded-[0.9rem] bg-white"
+                          style={faceAreaLayout.frame}
+                        >
+                          <KonvaPrintEditor
+                            dimensions={surfaceInfo.dimensions}
+                            layers={layers.filter((layer) => (layer.surface ?? "main") === "main")}
+                            onLayersChange={(nextMainLayers) => mergeSurfaceLayers("main", nextMainLayers)}
+                            onRequestUpload={() => {
+                              setActiveSurface("main")
+                              fileInputRef.current?.click()
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -824,6 +935,8 @@ export function UploadDesignSheet({
                     onSurfaceInfoChange={setSurfaceInfo}
                     printTextureCanvas={printTextureCanvas}
                     printTextureVersion={printTextureVersion}
+                    capPrintTextureCanvas={capPrintTextureCanvas}
+                    capPrintTextureVersion={capPrintTextureVersion}
                     productColor={productColor}
                     selectedMaterial={selectedMaterial}
                   />

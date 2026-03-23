@@ -14,6 +14,7 @@ export const EDITOR_TABS = [
 ] as const
 
 export type EditorTab = (typeof EDITOR_TABS)[number]
+export type LayerSurface = "cap" | "main"
 
 export interface Layer {
   id: string
@@ -28,6 +29,7 @@ export interface Layer {
   locked?: boolean
   opacity?: number
   rotation?: number
+  surface?: LayerSurface
   text?: string
   width?: number
   x?: number
@@ -90,6 +92,7 @@ function isLayer(value: unknown): value is Layer {
   if (candidate.locked != null && typeof candidate.locked !== "boolean") return false
   if (candidate.opacity != null && typeof candidate.opacity !== "number") return false
   if (candidate.rotation != null && typeof candidate.rotation !== "number") return false
+  if (candidate.surface != null && candidate.surface !== "main" && candidate.surface !== "cap") return false
   if (candidate.text != null && typeof candidate.text !== "string") return false
   if (candidate.width != null && typeof candidate.width !== "number") return false
   if (candidate.x != null && typeof candidate.x !== "number") return false

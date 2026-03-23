@@ -24,6 +24,7 @@ import {
 import {
   drawPrintDesignToCanvas,
   getFallbackPrintSurfaceDimensions,
+  type PrintSurfaceInfo,
   type PrintSurfaceDimensions,
 } from "./print-surface"
 import { Spinner } from "@/components/ui/spinner"
@@ -36,11 +37,15 @@ export function MockupEditor() {
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
   const [isPanelOpen, setIsPanelOpen] = useState(true)
   const [isUploadDesignOpen, setIsUploadDesignOpen] = useState(false)
-  const [printDesignCanvas, setPrintDesignCanvas] = useState<HTMLCanvasElement | null>(null)
+  const [mainPrintDesignCanvas, setMainPrintDesignCanvas] = useState<HTMLCanvasElement | null>(null)
+  const [capPrintDesignCanvas, setCapPrintDesignCanvas] = useState<HTMLCanvasElement | null>(null)
   const [printSurfaceDimensions, setPrintSurfaceDimensions] = useState<PrintSurfaceDimensions>(() =>
     getFallbackPrintSurfaceDimensions(getDefaultEditorSession().selectedModelPath)
   )
+  const [capPrintSurfaceDimensions, setCapPrintSurfaceDimensions] = useState<PrintSurfaceDimensions | null>(null)
   const [printPreviewUrl, setPrintPreviewUrl] = useState<string | null>(null)
+  const [capPrintPreviewUrl, setCapPrintPreviewUrl] = useState<string | null>(null)
+  const mobileChromeHeight = "5.75rem"
 
   const mobileTabLabels: Record<EditorSession["activeTab"], string> = {
     ai: "AI Design",
@@ -147,24 +152,31 @@ export function MockupEditor() {
 
   useEffect(() => {
     setPrintSurfaceDimensions(getFallbackPrintSurfaceDimensions(selectedModelPath))
+    setCapPrintSurfaceDimensions(null)
   }, [selectedModelPath])
 
   useEffect(() => {
     if (typeof document === "undefined") return
-    setPrintDesignCanvas((current) => current ?? document.createElement("canvas"))
+    setMainPrintDesignCanvas((current) => current ?? document.createElement("canvas"))
+    setCapPrintDesignCanvas((current) => current ?? document.createElement("canvas"))
   }, [])
 
   useEffect(() => {
-    if (!printDesignCanvas) return
+    if (!mainPrintDesignCanvas) return
 
     let cancelled = false
 
-    void drawPrintDesignToCanvas(printDesignCanvas, layers, printSurfaceDimensions, {
+    void drawPrintDesignToCanvas(
+      mainPrintDesignCanvas,
+      layers.filter((layer) => layer.surface !== "cap"),
+      printSurfaceDimensions,
+      {
       baseColor: productColor ?? "#FFFFFF",
-    })
+      }
+    )
       .then(() => {
         if (cancelled) return
-        setPrintPreviewUrl(printDesignCanvas.toDataURL("image/png"))
+        setPrintPreviewUrl(mainPrintDesignCanvas.toDataURL("image/png"))
       })
       .catch((error) => {
         if (cancelled) return
@@ -174,7 +186,37 @@ export function MockupEditor() {
     return () => {
       cancelled = true
     }
-  }, [layers, printDesignCanvas, printSurfaceDimensions, productColor])
+  }, [layers, mainPrintDesignCanvas, printSurfaceDimensions, productColor])
+
+  useEffect(() => {
+    if (!capPrintDesignCanvas || !capPrintSurfaceDimensions) {
+      setCapPrintPreviewUrl(null)
+      return
+    }
+
+    let cancelled = false
+
+    void drawPrintDesignToCanvas(
+      capPrintDesignCanvas,
+      layers.filter((layer) => layer.surface === "cap"),
+      capPrintSurfaceDimensions,
+      {
+        baseColor: productColor ?? "#FFFFFF",
+      }
+    )
+      .then(() => {
+        if (cancelled) return
+        setCapPrintPreviewUrl(capPrintDesignCanvas.toDataURL("image/png"))
+      })
+      .catch((error) => {
+        if (cancelled) return
+        console.warn("Unable to render cap print design preview.", error)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [layers, capPrintDesignCanvas, capPrintSurfaceDimensions, productColor])
 
   if (!isSessionReady) {
     return (
@@ -197,6 +239,7 @@ export function MockupEditor() {
         type: "image",
         name: file.name,
         preview: result,
+        surface: "main",
         width: 0.72,
         x: 0.14,
         y: 0.14,
@@ -217,6 +260,7 @@ export function MockupEditor() {
       id: `layer-${Date.now()}`,
       type: "text",
       name: "Text Layer",
+      surface: "main",
       text: "Your text",
       height: 0.14,
       width: 0.62,
@@ -395,8 +439,10 @@ export function MockupEditor() {
       <MockupCanvas
         labelImage={labelImage}
         modelPath={selectedModelPath}
-        printTextureCanvas={printDesignCanvas}
+        printTextureCanvas={mainPrintDesignCanvas}
         printTextureVersion={printPreviewUrl}
+        capPrintTextureCanvas={capPrintDesignCanvas}
+        capPrintTextureVersion={capPrintPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
         selectedBackground={selectedBackground}
@@ -412,8 +458,13 @@ export function MockupEditor() {
         onRotationChange={handleRotationChange}
         onZoomChange={handleZoomChange}
         onResetView={handleResetView}
-        onPrintSurfaceDimensionsChange={setPrintSurfaceDimensions}
+        onPrintSurfaceInfoChange={(info: PrintSurfaceInfo) => {
+          setPrintSurfaceDimensions(info.dimensions)
+          setCapPrintSurfaceDimensions(info.capSurface?.dimensions ?? null)
+        }}
         exportRef={exportHandleRef}
+        isMobile={isMobile}
+        isMobilePanelOpen={isMobile ? isPanelOpen : false}
       />
 
       <UploadDesignSheet
@@ -422,9 +473,13 @@ export function MockupEditor() {
         layers={layers}
         printPreviewUrl={printPreviewUrl}
         printSurfaceDimensions={printSurfaceDimensions}
+        capPrintPreviewUrl={capPrintPreviewUrl}
+        capPrintSurfaceDimensions={capPrintSurfaceDimensions}
         selectedModelPath={selectedModelPath}
-        printTextureCanvas={printDesignCanvas}
+        printTextureCanvas={mainPrintDesignCanvas}
         printTextureVersion={printPreviewUrl}
+        capPrintTextureCanvas={capPrintDesignCanvas}
+        capPrintTextureVersion={capPrintPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
         onLayersChange={(nextLayers) =>
@@ -434,8 +489,6 @@ export function MockupEditor() {
             layers: nextLayers,
           }))
         }
-        onUpload={handleUpload}
-        onAddText={handleAddText}
       />
 
       {isMobile ? (
@@ -444,7 +497,7 @@ export function MockupEditor() {
             className={[
               "pointer-events-none absolute inset-x-0 z-20 px-3 transition-all duration-300 ease-out",
               isPanelOpen
-                ? "bottom-[calc(env(safe-area-inset-bottom)+6.4rem)] translate-y-0 opacity-100"
+                ? "bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] translate-y-0 opacity-100"
                 : "bottom-[calc(env(safe-area-inset-bottom)+5.4rem)] translate-y-6 opacity-0",
             ].join(" ")}
           >
@@ -466,7 +519,12 @@ export function MockupEditor() {
               <div className="flex justify-center border-b border-slate-100 px-4 pb-3">
                 <div className="h-1.5 w-12 rounded-full bg-slate-200" />
               </div>
-              <div className="h-[50dvh] max-h-[32rem] [&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none">
+              <div
+                className="[&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none"
+                style={{
+                  height: `min(32rem, calc(50dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom)))`,
+                }}
+              >
                 {renderPanel()}
               </div>
             </div>
@@ -474,21 +532,23 @@ export function MockupEditor() {
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
             <div className="pointer-events-auto mx-auto max-w-[32rem]">
-              <div className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Current panel</p>
-                  <p className="truncate text-sm font-medium text-slate-900">{mobileTabLabels[activeTab]}</p>
+              {!isPanelOpen ? (
+                <div className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Current panel</p>
+                    <p className="truncate text-sm font-medium text-slate-900">{mobileTabLabels[activeTab]}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsPanelOpen(true)}
+                    className="flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+                    aria-label="Open active panel"
+                  >
+                    <ChevronRight className="size-4" />
+                    Open
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setIsPanelOpen((current) => !current)}
-                  className="flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
-                  aria-label={isPanelOpen ? "Close active panel" : "Open active panel"}
-                >
-                  {isPanelOpen ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
-                  {isPanelOpen ? "Close" : "Open"}
-                </button>
-              </div>
+              ) : null}
               <EditorSidebar
                 activeTab={activeTab}
                 onTabChange={handleSidebarTabChange}

@@ -24,10 +24,13 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
+  applyCapPrintTexture,
   applyPrintTexture,
+  findPrimaryCapPrintSurfaceMeshes,
   findPrimaryPrintAreaMeshes,
   getPrintAreaFacingRotationDegrees,
   getPrintSurfaceInfo,
+  type PrintSurfaceInfo,
   type PrintSurfaceDimensions,
 } from "./print-surface"
 
@@ -47,6 +50,8 @@ interface MockupCanvasProps {
   modelPath: string
   printTextureCanvas: HTMLCanvasElement | null
   printTextureVersion: string | null
+  capPrintTextureCanvas?: HTMLCanvasElement | null
+  capPrintTextureVersion?: string | null
   productColor: string | null
   selectedMaterial: string
   selectedBackground: string
@@ -62,8 +67,10 @@ interface MockupCanvasProps {
   onRotationChange: (rotation: number) => void
   onZoomChange: (zoom: number) => void
   onResetView: () => void
-  onPrintSurfaceDimensionsChange?: (dimensions: PrintSurfaceDimensions) => void
+  onPrintSurfaceInfoChange?: (info: PrintSurfaceInfo) => void
   exportRef?: { current: MockupExportHandle | null }
+  isMobile?: boolean
+  isMobilePanelOpen?: boolean
 }
 
 type OriginalMaterialState = {
@@ -188,8 +195,8 @@ function isLightHexColor(hex: string) {
 function getGridColors(backgroundHex: string) {
   if (isLightHexColor(backgroundHex)) {
     return {
-      major: "#C9CED6",
-      minor: "#DDE2E8",
+      major: "#B2BAC5",
+      minor: "#CBD2DB",
     }
   }
 
@@ -342,20 +349,27 @@ function applyMaterialOverrides(
   modelPath: string,
   productColor: string | null,
   selectedMaterial: string,
-  hasPrintTexture: boolean
+  hasPrintTexture: boolean,
+  hasCapPrintTexture: boolean
 ) {
   const profile = getMaterialProfile(selectedMaterial)
   const printAreaTargets = new Set(findPrimaryPrintAreaMeshes(root, modelPath))
+  const capPrintAreaTargets = new Set(findPrimaryCapPrintSurfaceMeshes(root))
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
     const isPrintArea = printAreaTargets.has(child)
+    const isCapPrintArea = capPrintAreaTargets.has(child)
 
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
     materials.forEach((material: THREE.Material) => {
       const original = getOriginalMaterialState(material)
-      const shouldApplyProductColor = Boolean(productColor) && (!isPrintArea || !hasPrintTexture)
+      const shouldApplyProductColor =
+        Boolean(productColor) &&
+        ((!isPrintArea && !isCapPrintArea) ||
+          (isPrintArea && !hasPrintTexture) ||
+          (isCapPrintArea && !hasCapPrintTexture))
       const activeColor = productColor ?? original.color ?? null
 
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
@@ -715,6 +729,8 @@ export function MockupCanvas({
   modelPath,
   printTextureCanvas,
   printTextureVersion,
+  capPrintTextureCanvas,
+  capPrintTextureVersion,
   productColor,
   selectedMaterial,
   selectedBackground,
@@ -730,8 +746,10 @@ export function MockupCanvas({
   onRotationChange,
   onZoomChange,
   onResetView,
-  onPrintSurfaceDimensionsChange,
+  onPrintSurfaceInfoChange,
   exportRef,
+  isMobile = false,
+  isMobilePanelOpen = false,
 }: MockupCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const glRef = useRef<THREE.WebGLRenderer | null>(null)
@@ -769,6 +787,16 @@ export function MockupCanvas({
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [sceneReady, setSceneReady] = useState(false)
   const [modelInstance, setModelInstance] = useState<THREE.Object3D | null>(null)
+  const mobileControlsBottom = isMobile
+    ? isMobilePanelOpen
+      ? "calc(50dvh + 1rem)"
+      : "calc(env(safe-area-inset-bottom) + 5.1rem)"
+    : undefined
+  const mobileViewsBottom = isMobile
+    ? isMobilePanelOpen
+      ? "calc(50dvh + 6.1rem)"
+      : "calc(env(safe-area-inset-bottom) + 10.5rem)"
+    : undefined
 
   const backgroundPreset = useMemo(
     () =>
@@ -995,7 +1023,7 @@ export function MockupCanvas({
         const source = gltf.scene || gltf.scenes[0]
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
-        onPrintSurfaceDimensionsChange?.(getPrintSurfaceInfo(instance, modelPath).dimensions)
+        onPrintSurfaceInfoChange?.(getPrintSurfaceInfo(instance, modelPath))
         autoPrintRotationAnimatedRef.current = 0
         autoPrintRotationRef.current = getPrintAreaFacingRotationDegrees(instance, modelPath)
         applyMaterialOverrides(
@@ -1003,9 +1031,11 @@ export function MockupCanvas({
           modelPath,
           productColor,
           selectedMaterial,
-          Boolean(printTextureCanvas)
+          Boolean(printTextureCanvas),
+          Boolean(capPrintTextureCanvas)
         )
         applyPrintTexture(instance, printTextureCanvas, modelPath)
+        applyCapPrintTexture(instance, capPrintTextureCanvas ?? null)
         setModelInstance(instance)
         setLoadState("ready")
       })
@@ -1024,9 +1054,11 @@ export function MockupCanvas({
   }, [
     disposeCurrentModel,
     modelPath,
-    onPrintSurfaceDimensionsChange,
+    onPrintSurfaceInfoChange,
     printTextureCanvas,
     printTextureVersion,
+    capPrintTextureCanvas,
+    capPrintTextureVersion,
     productColor,
     selectedMaterial,
   ])
@@ -1038,14 +1070,16 @@ export function MockupCanvas({
       modelPath,
       productColor,
       selectedMaterial,
-      Boolean(printTextureCanvas)
+      Boolean(printTextureCanvas),
+      Boolean(capPrintTextureCanvas)
     )
-  }, [modelInstance, modelPath, productColor, selectedMaterial, printTextureCanvas])
+  }, [modelInstance, modelPath, productColor, selectedMaterial, printTextureCanvas, capPrintTextureCanvas])
 
   useEffect(() => {
     if (!modelInstance) return
     applyPrintTexture(modelInstance, printTextureCanvas, modelPath)
-  }, [modelInstance, modelPath, printTextureCanvas, printTextureVersion])
+    applyCapPrintTexture(modelInstance, capPrintTextureCanvas ?? null)
+  }, [modelInstance, modelPath, printTextureCanvas, printTextureVersion, capPrintTextureCanvas, capPrintTextureVersion])
 
   useEffect(() => {
     if (!layout || !cameraRef.current) return
@@ -1308,11 +1342,12 @@ export function MockupCanvas({
 
       <Card
         className={[
-          "absolute bottom-[calc(env(safe-area-inset-bottom)+10.5rem)] left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[18rem] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-[0_18px_48px_rgba(15,23,42,0.12)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[5.25rem] sm:top-1/2 sm:w-64 sm:-translate-x-0 sm:-translate-y-1/2",
+          "absolute left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[18rem] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-[0_18px_48px_rgba(15,23,42,0.12)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[5.25rem] sm:top-1/2 sm:w-64 sm:-translate-x-0 sm:-translate-y-1/2",
           isViewsPanelOpen
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none translate-y-2 opacity-0",
         ].join(" ")}
+        style={isMobile ? { bottom: mobileViewsBottom } : undefined}
       >
         <div
           className={[
@@ -1367,7 +1402,10 @@ export function MockupCanvas({
         </div>
       </Card>
 
-      <Card className="absolute bottom-[calc(env(safe-area-inset-bottom)+5.1rem)] left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-1.5 sm:p-1.5">
+      <Card
+        className="absolute left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-1.5 sm:p-1.5"
+        style={isMobile ? { bottom: mobileControlsBottom } : undefined}
+      >
         <Button
           className={
             interactionMode === "rotate"
