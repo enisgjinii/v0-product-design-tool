@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { ImagePlus, ImageIcon, Trash2, Type } from "lucide-react"
+import { ImageIcon, Trash2, Type } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
@@ -71,7 +71,6 @@ export function EditPanel({
                 : "border-slate-300 bg-transparent hover:bg-slate-50/30"
             )}
           >
-            <ImagePlus className="size-7 text-slate-700" />
             <div className="mx-auto max-w-[13rem] space-y-1 text-center">
               <p className="text-base font-medium text-slate-900">
                 {isDragging ? "Drop to upload" : "Upload & design"}
