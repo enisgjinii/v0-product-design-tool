@@ -458,6 +458,7 @@ export function MockupEditor() {
             onOpenUploadDesign={() => setIsUploadDesignOpen(true)}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
+            printSurfaceDimensions={printSurfaceDimensions}
           />
         )
       case "models":
@@ -589,6 +590,7 @@ export function MockupEditor() {
             onOpenUploadDesign={() => setIsUploadDesignOpen(true)}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
+            printSurfaceDimensions={printSurfaceDimensions}
           />
         )
     }

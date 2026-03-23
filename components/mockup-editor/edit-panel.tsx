@@ -5,6 +5,7 @@ import { ImagePlus, ImageIcon, Trash2, Type } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
+import { type PrintSurfaceDimensions } from "./print-surface"
 import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
 
 interface EditPanelProps {
@@ -13,6 +14,7 @@ interface EditPanelProps {
   onOpenUploadDesign: () => void
   onAddText: () => void
   onClearAll: () => void
+  printSurfaceDimensions: PrintSurfaceDimensions
 }
 
 export function EditPanel({
@@ -21,6 +23,7 @@ export function EditPanel({
   onOpenUploadDesign,
   onAddText,
   onClearAll,
+  printSurfaceDimensions,
 }: EditPanelProps) {
   const [isDragging, setIsDragging] = useState(false)
 
@@ -64,8 +67,8 @@ export function EditPanel({
             className={cn(
               "flex min-h-[16rem] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border border-dashed px-4 py-6 text-center transition sm:min-h-[17rem]",
               isDragging
-                ? "border-slate-950 bg-slate-100"
-                : "border-slate-300 bg-slate-50 hover:bg-slate-100"
+                ? "border-slate-950 bg-slate-100/50"
+                : "border-slate-300 bg-transparent hover:bg-slate-50/30"
             )}
           >
             <ImagePlus className="size-7 text-slate-700" />
@@ -73,7 +76,7 @@ export function EditPanel({
               <p className="text-base font-medium text-slate-900">
                 {isDragging ? "Drop to upload" : "Upload & design"}
               </p>
-              <p className="text-xs leading-5 text-slate-400">PNG / JPG · 2048 × 302 px</p>
+              <p className="text-xs leading-5 text-slate-400">PNG / JPG · {printSurfaceDimensions.textureWidth} × {printSurfaceDimensions.textureHeight} px</p>
             </div>
             <button
               type="button"
