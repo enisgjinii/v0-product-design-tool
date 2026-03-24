@@ -157,7 +157,7 @@ function createSelectionState(
     layerId: layer.id,
     locked: Boolean(layer.locked),
     opacity: layer.opacity ?? 1,
-    top: Math.max(12, rect.y - 120),
+    top: Math.max(-24, rect.y - 220),
     type: layer.type,
   } satisfies SelectionState
 }
@@ -427,7 +427,7 @@ export function KonvaPrintEditor({
           className="pointer-events-none absolute left-0 top-0 z-20 flex"
           style={{
             left: "50%",
-            top: Math.max(12, selection.top),
+            top: -24,
             transform: "translateX(-50%)",
           }}
         >
