@@ -804,46 +804,17 @@ export function UploadDesignSheet({
                 </div>
               </section>
 
-              <section className="relative flex min-h-[28rem] flex-1 flex-col overflow-hidden rounded-[1.5rem] border border-[#3A3737] bg-[#373434] shadow-[0_18px_48px_rgba(15,23,42,0.18)] xl:min-h-0">
-                <div className="min-h-0 flex-1 px-3 pb-20 pt-3 sm:px-6 sm:pt-6">
-                  <div className="flex h-full items-center justify-center">
-                    <div className="flex w-full max-w-4xl flex-col items-center justify-center gap-6">
-                      {surfaceInfo.capSurface ? (
-                        <div
-                          className={cn(
-                            "relative flex aspect-square w-full max-w-[17rem] items-center justify-center rounded-full bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition",
-                            activeSurface === "cap" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-[#373434]"
-                          )}
-                          onClick={() => setActiveSurface("cap")}
-                        >
-                          <div className="absolute inset-4 rounded-full border border-slate-300 bg-white" />
-                          <div className="absolute left-[28%] right-[28%] top-1/2 h-px -translate-y-1/2 bg-sky-300" />
-                          <div className="absolute left-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
-                          <div className="absolute right-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
-                          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/96 px-2 text-[0.8rem] font-medium text-sky-400">
-                            {Math.round(surfaceInfo.capSurface.dimensions.widthMm)} mm
-                          </span>
-                          <div className="absolute inset-4 z-10 overflow-visible rounded-full bg-white">
-                            <KonvaPrintEditor
-                              dimensions={surfaceInfo.capSurface.dimensions}
-                              layers={layers.filter((layer) => (layer.surface ?? "main") === "cap")}
-                              onLayersChange={(nextCapLayers) => mergeSurfaceLayers("cap", nextCapLayers)}
-                              onRequestUpload={() => {
-                                setActiveSurface("cap")
-                                fileInputRef.current?.click()
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ) : null}
+              <section className="relative flex flex-1 flex-col overflow-hidden">
+                <div className="flex h-full items-center justify-center p-6">
+                  <div className="w-full max-w-4xl">
 
                       <div
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={handleSheetArtboardDrop}
                         onClick={() => setActiveSurface("main")}
                         className={cn(
-                          "relative flex aspect-[2.43] w-full items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:p-6",
-                          activeSurface === "main" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-[#373434]"
+                          "relative flex aspect-[2.43] w-full max-w-4xl items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:p-6",
+                          activeSurface === "main" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-slate-50"
                         )}
                       >
                         <div className="absolute inset-4 rounded-[1.1rem] border border-slate-300 bg-white sm:inset-5" />
@@ -892,7 +863,6 @@ export function UploadDesignSheet({
                       </div>
                     </div>
                   </div>
-                </div>
 
                 <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
                   <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-[0_14px_36px_rgba(15,23,42,0.12)] backdrop-blur">

@@ -157,7 +157,7 @@ function createSelectionState(
     layerId: layer.id,
     locked: Boolean(layer.locked),
     opacity: layer.opacity ?? 1,
-    top: Math.max(12, rect.y - 84),
+    top: Math.max(12, rect.y - 120),
     type: layer.type,
   } satisfies SelectionState
 }
