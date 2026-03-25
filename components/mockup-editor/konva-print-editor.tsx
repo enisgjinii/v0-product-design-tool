@@ -531,6 +531,11 @@ export function KonvaPrintEditor({
                 setSelectedLayerId(null)
               }
             }}
+            onTouchStart={(event) => {
+              if (event.target === event.target.getStage()) {
+                setSelectedLayerId(null)
+              }
+            }}
           >
             <KonvaLayer>
               {layers.map((layer) => {
@@ -592,9 +597,11 @@ export function KonvaPrintEditor({
                 anchorStroke="#2563EB"
                 anchorStrokeWidth={2}
                 anchorCornerRadius={999}
-                anchorSize={14}
-                borderStroke="#60A5FA"
-                borderStrokeWidth={2}
+                anchorSize={22}
+                borderStroke="#2563EB"
+                borderStrokeWidth={1}
+                ignoreStroke
+                padding={5}
                 enabledAnchors={["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"]}
                 rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
                 boundBoxFunc={(oldBox, newBox) => {

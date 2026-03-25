@@ -22,7 +22,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import { Button } from "@/components/ui/button"
 import { KonvaPrintEditor } from "./konva-print-editor"
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
 import { MODEL_OPTIONS } from "./models-catalog"
@@ -74,6 +74,11 @@ const NAV_ITEMS: Array<{
   { id: "uploads", label: "Uploads", icon: Upload },
   { id: "text", label: "Text", icon: Type },
 ]
+
+function getCompactName(name: string, maxChars = 18) {
+  if (name.length <= maxChars) return name
+  return `${name.slice(0, maxChars)}...`
+}
 
 function cloneMeshMaterials(root: THREE.Object3D) {
   root.traverse((child: THREE.Object3D) => {
@@ -402,11 +407,11 @@ function ModelPipPreview({
   return (
     <div
       className={cn(
-        "relative mt-4 overflow-hidden rounded-[1.6rem] border border-slate-200 bg-[linear-gradient(180deg,#f5f6f8_0%,#eef1f5_100%)] shadow-[0_14px_36px_rgba(15,23,42,0.08)] transition-all duration-200",
+        "relative mt-2 sm:mt-4 overflow-hidden rounded-[1.25rem] sm:rounded-[1.6rem] border border-slate-200 bg-[linear-gradient(180deg,#f5f6f8_0%,#eef1f5_100%)] shadow-md sm:shadow-[0_14px_36px_rgba(15,23,42,0.08)] transition-all duration-200",
         isExpanded ? "xl:scale-[1.03]" : ""
       )}
     >
-      <div className={cn("w-full transition-all duration-200", isExpanded ? "aspect-[1.18]" : "aspect-square")}>
+      <div className={cn("w-full transition-all duration-200", isExpanded ? "aspect-[1.18]" : "aspect-[1.4] sm:aspect-square")}>
         <Canvas
           camera={{ fov: 38, near: 0.01, far: 100, position: [0, 1.15, 3.1] }}
           className="h-full w-full"
@@ -644,6 +649,9 @@ export function UploadDesignSheet({
         className="[&>button]:hidden h-screen rounded-none border-0 bg-[#f8fafc] p-0 text-slate-950"
       >
         <SheetTitle className="sr-only">Upload and design studio</SheetTitle>
+        <SheetDescription className="sr-only">
+          Upload artwork, place text and images on the print surface, and preview the design on the 3D model.
+        </SheetDescription>
 
         <input
           ref={fileInputRef}
@@ -666,11 +674,12 @@ export function UploadDesignSheet({
             <span className="sr-only">Close upload and design studio</span>
           </Button>
 
-          <div className="min-h-0 flex-1 px-3 pb-3 pt-16 sm:px-4 sm:pb-4 sm:pt-18">
-            <div className="relative flex h-full min-h-0 flex-col gap-2.5 xl:px-[13.25rem] xl:pr-[14rem]">
-              <section className="flex min-h-0 rounded-[1rem] border border-slate-200 bg-white/95 p-2 shadow-[0_14px_36px_rgba(15,23,42,0.08)] backdrop-blur xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[12.5rem]">
-                <div className="flex w-full min-h-0 gap-2">
-                  <div className="flex w-10 shrink-0 flex-col items-center gap-1 border-r border-slate-200 pr-2">
+          <div className="min-h-0 flex-1 px-3 pb-3 pt-14 sm:px-4 sm:pb-4 sm:pt-18 overflow-y-auto">
+            <div className="relative flex h-full min-h-0 flex-col gap-4 xl:px-[13.25rem] xl:pr-[14rem]">
+              <section className="flex shrink-0 min-h-0 rounded-[1.4rem] border border-slate-200/90 bg-white/95 p-3 shadow-[0_22px_60px_rgba(15,23,42,0.1)] backdrop-blur xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[16rem]">
+                <div className="flex w-full min-h-0 flex-col gap-3">
+                  <div className="rounded-[1.1rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
                     {NAV_ITEMS.map((item) => {
                       const Icon = item.icon
                       const isActive = activeTab === item.id
@@ -681,48 +690,71 @@ export function UploadDesignSheet({
                           type="button"
                           onClick={() => setActiveTab(item.id)}
                           className={cn(
-                            "flex w-full flex-col items-center gap-0.5 rounded-md px-0.5 py-1.5 text-center transition",
+                            "flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center transition",
                             isActive
-                              ? "bg-slate-950 text-white shadow-[0_14px_32px_rgba(15,23,42,0.2)]"
-                              : "text-slate-500 hover:bg-slate-100 hover:text-slate-950"
+                              ? "bg-slate-950 text-white shadow-[0_16px_32px_rgba(15,23,42,0.22)]"
+                              : "bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-950"
                           )}
                         >
-                          <Icon className="size-3" />
-                          <span className="text-[9px] font-medium leading-tight">{item.label}</span>
+                          <Icon className="size-4" />
+                          <span className="text-[11px] font-semibold leading-tight">{item.label}</span>
                         </button>
                       )
                     })}
-
-                    <div className="mt-auto w-full rounded-full bg-slate-100 p-0.5">
-                      <div className="h-1 rounded-full bg-slate-300" />
                     </div>
                   </div>
 
                   <div className="min-w-0 flex-1">
                     {activeTab === "uploads" ? (
-                      <div className="flex h-full min-h-0 flex-col">
-                        <div className="rounded-md border border-slate-200 bg-slate-50 p-1.5">
+                      <div className="flex h-full min-h-0 flex-col gap-3">
+                        <div className="overflow-hidden rounded-[1.2rem] border border-slate-200 bg-[radial-gradient(circle_at_top_left,#eff6ff_0%,#ffffff_52%,#f8fafc_100%)] p-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sky-700">
+                                Upload
+                              </p>
+                              <h3 className="mt-1 text-base font-semibold text-slate-950">Bring in artwork</h3>
+                              <p className="mt-1 text-xs leading-5 text-slate-500">
+                                Add PNG, JPG, or SVG artwork to the active print area.
+                              </p>
+                            </div>
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-white shadow-[0_14px_30px_rgba(15,23,42,0.18)]">
+                              <ImagePlus className="size-4" />
+                            </div>
+                          </div>
+
                           <Button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="h-8 w-full rounded-md bg-white text-xs font-medium text-slate-950 hover:bg-slate-100"
+                            className="mt-3 h-10 w-full rounded-xl bg-slate-950 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900"
                           >
-                            <ImagePlus className="size-3.5" />
+                            <ImagePlus className="size-4" />
                             Upload image
                           </Button>
                         </div>
 
-                        <div className="mt-2.5 space-y-1.5">
-                          <h3 className="text-[0.95rem] font-semibold text-slate-950">Latest Uploads</h3>
+                        <div className="rounded-[1.2rem] border border-slate-200 bg-white p-3 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                Library
+                              </p>
+                              <h3 className="mt-1 text-sm font-semibold text-slate-950">Latest uploads</h3>
+                            </div>
+                            <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                              {imageLayers.length}
+                            </div>
+                          </div>
                           {imageLayers.length > 0 ? (
-                            <div className="grid grid-cols-1 gap-1.5">
+                            <div className="mt-3 grid grid-cols-1 gap-2">
                               {imageLayers.slice(0, 6).map((layer) => (
                                 <button
                                   key={layer.id}
                                   type="button"
-                                  className="flex items-center gap-2 overflow-hidden rounded-md border border-slate-200 bg-white p-1.5 text-left transition hover:border-slate-300 hover:bg-slate-50"
+                                  className="group flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80 p-2 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white"
+                                  title={layer.name}
                                 >
-                                  <div className="size-10 shrink-0 overflow-hidden rounded-md border border-slate-100 bg-white">
+                                  <div className="size-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                                     {layer.preview ? (
                                       <img
                                         src={layer.preview}
@@ -731,71 +763,78 @@ export function UploadDesignSheet({
                                       />
                                     ) : (
                                       <div className="flex h-full items-center justify-center text-slate-400">
-                                        <ImagePlus className="size-7" />
+                                        <ImagePlus className="size-6" />
                                       </div>
                                     )}
                                   </div>
-                                  <div className="min-w-0 w-full flex-1 overflow-hidden">
-                                    <p className="block max-w-full truncate text-[11px] font-medium text-slate-900" title={layer.name}>
-                                      {layer.name}
+                                  <div className="min-w-0 flex-1 overflow-hidden">
+                                    <p className="truncate text-[12px] font-semibold text-slate-900">
+                                      {getCompactName(layer.name)}
                                     </p>
-                                    <p className="mt-0.5 block max-w-full truncate text-[10px] text-slate-500">Image layer</p>
+                                    <p className="mt-0.5 text-[11px] text-slate-500">Image layer</p>
                                   </div>
                                 </button>
                               ))}
                             </div>
                           ) : (
-                            <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-2.5 py-3 text-center">
-                              <p className="text-[0.95rem] font-medium text-slate-900">No uploads yet</p>
-                              <p className="mt-0.5 text-xs text-slate-500">
+                            <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-5 text-center">
+                              <p className="text-sm font-medium text-slate-900">No uploads yet</p>
+                              <p className="mt-1 text-xs leading-5 text-slate-500">
                                 Drop an image on the artboard or upload one here.
                               </p>
                             </div>
                           )}
                         </div>
 
-                        <div className="mt-2.5 rounded-md border border-slate-200 bg-slate-50 p-2.5">
-                          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                        <div className="rounded-[1.2rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                             Image controls
                           </p>
-                          <p className="mt-1 text-[11px] text-slate-500">
+                          <p className="mt-2 text-sm font-medium text-slate-900">
                             {imageLayers.length} uploaded image{imageLayers.length === 1 ? "" : "s"}
+                          </p>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">
+                            Add more artwork or select a layer on the canvas to continue editing.
                           </p>
                         </div>
                       </div>
                     ) : null}
 
                     {activeTab === "text" ? (
-                      <div className="flex h-full min-h-0 flex-col">
-                        <div className="space-y-3">
-                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
-                              Text controls
-                            </p>
-                            <Button
-                              type="button"
-                              onClick={handleAddSurfaceText}
-                              className="mt-3 h-10 w-full rounded-md bg-slate-950 text-white hover:bg-slate-900"
-                            >
-                              <Type className="size-4" />
-                              Add text
-                            </Button>
-                          </div>
+                      <div className="flex h-full min-h-0 flex-col gap-3">
+                        <div className="overflow-hidden rounded-[1.2rem] border border-slate-200 bg-[radial-gradient(circle_at_top_left,#f8fafc_0%,#ffffff_52%,#f1f5f9_100%)] p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                            Text tools
+                          </p>
+                          <h3 className="mt-1 text-base font-semibold text-slate-950">Add editable text</h3>
+                          <p className="mt-1 text-xs leading-5 text-slate-500">
+                            Place copy on the active surface and refine it on the canvas.
+                          </p>
+                          <Button
+                            type="button"
+                            onClick={handleAddSurfaceText}
+                            className="mt-3 h-10 w-full rounded-xl bg-slate-950 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900"
+                          >
+                            <Type className="size-4" />
+                            Add text
+                          </Button>
+                        </div>
 
-                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                            <p className="text-sm font-semibold text-slate-950">Quick actions</p>
-                            <div className="mt-3 grid gap-2">
+                        <div className="rounded-[1.2rem] border border-slate-200 bg-white p-3 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                            Quick actions
+                          </p>
+                          <div className="mt-3 grid gap-2">
                               <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
+                                className="flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
                               >
                                 Replace image
                               </button>
-                              <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
+                              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
                                 {layers.length} total layer{layers.length === 1 ? "" : "s"}
                               </div>
-                            </div>
                           </div>
                         </div>
                       </div>
@@ -804,8 +843,8 @@ export function UploadDesignSheet({
                 </div>
               </section>
 
-              <section className="relative flex flex-1 flex-col overflow-hidden">
-                <div className="flex h-full items-center justify-center p-6">
+              <section className="relative flex flex-1 flex-col min-h-0 overflow-visible xl:overflow-hidden">
+                <div className="flex h-full items-center justify-center p-2 sm:p-6">
                   <div className="w-full max-w-4xl">
 
                       <div
@@ -813,7 +852,7 @@ export function UploadDesignSheet({
                         onDrop={handleSheetArtboardDrop}
                         onClick={() => setActiveSurface("main")}
                         className={cn(
-                          "relative flex aspect-[2.43] w-full max-w-4xl items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:p-6",
+                          "relative flex aspect-square sm:aspect-[2.43] w-full max-w-4xl items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:p-6",
                           activeSurface === "main" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-slate-50"
                         )}
                       >
@@ -864,8 +903,8 @@ export function UploadDesignSheet({
                     </div>
                   </div>
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4">
-                  <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-[0_14px_36px_rgba(15,23,42,0.12)] backdrop-blur">
+                <div className="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-6 flex justify-center px-4 z-30">
+                  <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-lg backdrop-blur">
                     <Button
                       type="button"
                       variant="ghost"
@@ -907,7 +946,7 @@ export function UploadDesignSheet({
                 </div>
               </section>
 
-              <section className="xl:absolute xl:right-0 xl:top-6 xl:z-20 xl:w-[12.75rem]">
+              <section className="xl:absolute xl:right-0 xl:top-6 xl:z-20 xl:w-[12.75rem] w-full max-w-[20rem] mx-auto xl:max-w-none pb-20 sm:pb-0">
                   <ModelPipPreview
                     modelPath={selectedModelPath}
                     onSurfaceInfoChange={setSurfaceInfo}

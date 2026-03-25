@@ -209,7 +209,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
               <p className="text-xs text-slate-500">No models match this search</p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 xs:grid-cols-3">
               {filteredModels.map((model) => {
                 const isSelected = model.path === selectedModelPath
                 const displayName = getModelDisplayName(model.name, model.category)

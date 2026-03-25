@@ -17,6 +17,11 @@ interface EditPanelProps {
   printSurfaceDimensions: PrintSurfaceDimensions
 }
 
+function getShortLayerName(name: string, maxChars = 10) {
+  if (name.length <= maxChars) return name
+  return `${name.slice(0, maxChars)}...`
+}
+
 export function EditPanel({
   layers,
   onUpload,
@@ -51,13 +56,13 @@ export function EditPanel({
   )
 
   return (
-    <div className={EDITOR_PANEL_FRAME_CLASS}>
+    <div className={cn(EDITOR_PANEL_FRAME_CLASS, "min-w-0")}>
       <div className="flex items-center px-4 pb-3 pt-4">
         <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Design</h2>
       </div>
 
       <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
-        <div className="space-y-4 px-4 pb-4">
+        <div className="min-w-0 space-y-4 px-4 pb-4">
 
           {/* Upload zone */}
           <div
@@ -115,11 +120,11 @@ export function EditPanel({
                 <p className="text-xs text-slate-400">No layers yet</p>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 {layers.map((layer) => (
                   <div
                     key={layer.id}
-                    className="flex items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
+                    className="flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white">
                       {layer.type === "image" ? (
@@ -128,11 +133,13 @@ export function EditPanel({
                         <Type className="size-4 text-slate-400" />
                       )}
                     </span>
-                    <div className="min-w-0 w-full flex-1 overflow-hidden">
-                      <p className="block max-w-full truncate text-sm font-medium text-slate-800" title={layer.name}>
-                        {layer.name}
+                    <div className="min-w-0 flex-1 basis-0 overflow-hidden">
+                      <p className="block w-full truncate whitespace-nowrap text-sm font-medium text-slate-800" title={layer.name}>
+                        {getShortLayerName(layer.name)}
                       </p>
-                      <p className="block max-w-full truncate text-xs capitalize text-slate-400">{layer.type} layer</p>
+                      <p className="block w-full truncate whitespace-nowrap text-xs capitalize text-slate-400">
+                        {layer.type} layer
+                      </p>
                     </div>
                   </div>
                 ))}
