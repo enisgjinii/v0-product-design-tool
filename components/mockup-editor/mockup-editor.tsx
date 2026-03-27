@@ -78,6 +78,14 @@ function getKeywordBonus(searchText: string, modelText: string) {
     ["dram", 10],
     ["jar", 10],
     ["aviator", 10],
+    ["bottle", 10],
+    ["unicorn", 10],
+    ["spiral", 10],
+    ["sprial", 10],
+    ["container", 10],
+    ["cartridge", 10],
+    ["dome", 10],
+    ["pouch", 10],
     ["mylar", 10],
     ["grinder", 10],
   ] as const
@@ -151,7 +159,10 @@ async function resolveModelPathFromUrlParams() {
   if (typeof window === "undefined") return null
 
   const params = new URLSearchParams(window.location.search)
-  const queryParts = [params.get("product"), params.get("title"), params.get("sku")]
+  const preferredKeys = ["product", "title", "sku", "name", "handle", "variant", "model", "type", "category"]
+  const preferredValues = preferredKeys.map((key) => params.get(key)).filter(Boolean)
+  const fallbackValues = Array.from(params.values()).filter(Boolean)
+  const queryParts = (preferredValues.length ? preferredValues : fallbackValues)
     .map((value) => {
       if (!value) return ""
       try {
@@ -186,6 +197,7 @@ export function MockupEditor() {
   const isMobile = useIsMobile()
   const [session, setSession] = useState<EditorSession>(getDefaultEditorSession)
   const [isSessionReady, setIsSessionReady] = useState(false)
+  const [isFinishSummaryOpen, setIsFinishSummaryOpen] = useState(false)
   const hasLoggedStorageErrorRef = useRef(false)
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
   const [isPanelOpen, setIsPanelOpen] = useState(true)
@@ -302,6 +314,9 @@ export function MockupEditor() {
     selectedModelPath,
     productColor,
     selectedMaterial,
+    labelFinishes,
+    extraFinishes,
+    stickerMaterials,
     selectedBackground,
     customBackgroundColor,
     customGradientStart,
@@ -579,10 +594,39 @@ export function MockupEditor() {
             selectedModelPath={selectedModelPath}
             selectedMaterial={selectedMaterial}
             productColor={productColor}
+            labelFinishes={labelFinishes}
+            extraFinishes={extraFinishes}
+            stickerMaterials={stickerMaterials}
           />
         )
       case "more":
-        return <MorePanel />
+        return (
+          <MorePanel
+            labelFinishes={labelFinishes}
+            extraFinishes={extraFinishes}
+            stickerMaterials={stickerMaterials}
+            summaryOpen={isFinishSummaryOpen}
+            onSummaryOpenChange={setIsFinishSummaryOpen}
+            onLabelFinishesChange={(finishes) =>
+              updateSession((prev) => ({
+                ...prev,
+                labelFinishes: finishes,
+              }))
+            }
+            onExtraFinishesChange={(finishes) =>
+              updateSession((prev) => ({
+                ...prev,
+                extraFinishes: finishes,
+              }))
+            }
+            onStickerMaterialsChange={(materials) =>
+              updateSession((prev) => ({
+                ...prev,
+                stickerMaterials: materials,
+              }))
+            }
+          />
+        )
       case "ai":
         return <AiPanel />
       default:

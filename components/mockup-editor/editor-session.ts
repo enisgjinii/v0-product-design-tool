@@ -42,6 +42,9 @@ export interface EditorSession {
   selectedModelPath: string
   productColor: string | null
   selectedMaterial: string
+  labelFinishes: string[]
+  extraFinishes: string[]
+  stickerMaterials: string[]
   selectedBackground: string
   customBackgroundColor: string | null
   customGradientStart: string | null
@@ -108,6 +111,9 @@ export function getDefaultEditorSession(): EditorSession {
     selectedModelPath: MODEL_OPTIONS[0]?.path ?? "",
     productColor: null,
     selectedMaterial: "standard",
+    labelFinishes: [],
+    extraFinishes: [],
+    stickerMaterials: ["Clear"],
     selectedBackground: "custom",
     customBackgroundColor: "#E5E7EB",
     customGradientStart: "#22C55E",
@@ -156,6 +162,11 @@ function normalizeBackgroundImageFit(
   return value === "contain" || value === "cover" ? value : fallback
 }
 
+function normalizeStringArray(value: unknown, fallback: string[]) {
+  if (!Array.isArray(value)) return fallback
+  return value.filter((item): item is string => typeof item === "string" && item.length > 0)
+}
+
 export function normalizeEditorSession(
   input: Partial<EditorSession> | null | undefined
 ): EditorSession {
@@ -177,6 +188,9 @@ export function normalizeEditorSession(
         ? input.productColor
         : defaults.productColor,
     selectedMaterial: normalizeMaterial(input.selectedMaterial, defaults.selectedMaterial),
+    labelFinishes: normalizeStringArray(input.labelFinishes, defaults.labelFinishes),
+    extraFinishes: normalizeStringArray(input.extraFinishes, defaults.extraFinishes),
+    stickerMaterials: normalizeStringArray(input.stickerMaterials, defaults.stickerMaterials),
     selectedBackground:
       typeof input.selectedBackground === "string"
         ? input.selectedBackground

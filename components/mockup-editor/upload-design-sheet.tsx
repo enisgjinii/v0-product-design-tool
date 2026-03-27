@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import {
   Hand,
@@ -8,13 +8,9 @@ import {
   Maximize2,
   Minimize2,
   MousePointer2,
-  Redo2,
   Type,
-  Undo2,
   Upload,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react"
 import * as THREE from "three"
 import { OrbitControls as ThreeOrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
@@ -69,7 +65,7 @@ type PipPreviewLayout = {
 const NAV_ITEMS: Array<{
   id: UploadDesignTab
   label: string
-  icon: React.ComponentType<{ className?: string }>
+  icon: ComponentType<{ className?: string }>
 }> = [
   { id: "uploads", label: "Uploads", icon: Upload },
   { id: "text", label: "Text", icon: Type },
@@ -78,6 +74,16 @@ const NAV_ITEMS: Array<{
 function getCompactName(name: string, maxChars = 18) {
   if (name.length <= maxChars) return name
   return `${name.slice(0, maxChars)}...`
+}
+
+function getArtboardWatermarkStyle(): CSSProperties {
+  return {
+    backgroundImage: "url('/PackTHC Logo - DARK.png')",
+    backgroundPosition: "0 0",
+    backgroundRepeat: "repeat",
+    backgroundSize: "132px auto",
+    opacity: 0.05,
+  }
 }
 
 function cloneMeshMaterials(root: THREE.Object3D) {
@@ -509,6 +515,18 @@ export function UploadDesignSheet({
     () => MODEL_OPTIONS.find((model) => model.path === selectedModelPath),
     [selectedModelPath]
   )
+  const modelDisplayName = useMemo(
+    () =>
+      currentModel?.name ??
+      selectedModelPath
+        .split("/")
+        .pop()
+        ?.replace(/\.glb$/i, "")
+        .replace(/\s+/g, " ")
+        .trim() ??
+      "Selected model",
+    [currentModel, selectedModelPath]
+  )
 
   const imageLayers = useMemo(
     () => layers.filter((layer) => layer.type === "image"),
@@ -846,6 +864,46 @@ export function UploadDesignSheet({
               <section className="relative flex flex-1 flex-col min-h-0 overflow-visible xl:overflow-hidden">
                 <div className="flex h-full items-center justify-center p-2 sm:p-6">
                   <div className="w-full max-w-4xl">
+                    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 shadow-sm backdrop-blur">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Design area</p>
+                        <p className="truncate text-sm font-semibold text-slate-950">{modelDisplayName}</p>
+                      </div>
+                      <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                        {activeSurface === "cap" ? "Cap surface" : "Main surface"}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-8">
+                      {surfaceInfo.capSurface ? (
+                        <div
+                          className={cn(
+                            "relative flex aspect-square w-full max-w-[17rem] items-center justify-center rounded-full bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:max-w-[18rem]",
+                            activeSurface === "cap" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-slate-50"
+                          )}
+                          onClick={() => setActiveSurface("cap")}
+                        >
+                          <div className="absolute inset-4 rounded-full border border-slate-300 bg-white" />
+                          <div className="absolute inset-6 rounded-full" style={getArtboardWatermarkStyle()} />
+                          <div className="absolute left-[28%] right-[28%] top-1/2 h-px -translate-y-1/2 bg-sky-300" />
+                          <div className="absolute left-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
+                          <div className="absolute right-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
+                          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/96 px-2 text-[0.8rem] font-medium text-sky-400">
+                            {Math.round(surfaceInfo.capSurface.dimensions.widthMm)} mm
+                          </span>
+                          <div className="absolute inset-4 z-10 overflow-visible rounded-full bg-transparent">
+                            <KonvaPrintEditor
+                              dimensions={surfaceInfo.capSurface.dimensions}
+                              layers={layers.filter((layer) => (layer.surface ?? "main") === "cap")}
+                              onLayersChange={(nextCapLayers) => mergeSurfaceLayers("cap", nextCapLayers)}
+                              onRequestUpload={() => {
+                                setActiveSurface("cap")
+                                fileInputRef.current?.click()
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ) : null}
 
                       <div
                         onDragOver={(event) => event.preventDefault()}
@@ -857,9 +915,10 @@ export function UploadDesignSheet({
                         )}
                       >
                         <div className="absolute inset-4 rounded-[1.1rem] border border-slate-300 bg-white sm:inset-5" />
+                        <div className="absolute inset-5 rounded-[1rem] sm:inset-6" style={getArtboardWatermarkStyle()} />
 
                         <div
-                          className="absolute rounded-[0.9rem] border border-sky-400 bg-white"
+                          className="absolute rounded-[0.9rem] border border-sky-400 bg-white/75"
                           style={faceAreaLayout.frame}
                         />
 
@@ -886,7 +945,7 @@ export function UploadDesignSheet({
                         </span>
 
                         <div
-                          className="absolute z-10 overflow-visible rounded-[0.9rem] bg-white"
+                          className="absolute z-10 overflow-visible rounded-[0.9rem] bg-transparent"
                           style={faceAreaLayout.frame}
                         >
                           <KonvaPrintEditor
@@ -902,9 +961,35 @@ export function UploadDesignSheet({
                       </div>
                     </div>
                   </div>
+                </div>
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-6 flex justify-center px-4 z-30">
-                  <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-lg backdrop-blur">
+                <div className="pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-6 z-30 flex justify-center px-4">
+                  <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-lg backdrop-blur">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setActiveSurface("main")}
+                      className={cn(
+                        "h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950",
+                        activeSurface === "main" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+                      )}
+                    >
+                      Main surface
+                    </Button>
+                    {surfaceInfo.capSurface ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setActiveSurface("cap")}
+                        className={cn(
+                          "h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950",
+                          activeSurface === "cap" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+                        )}
+                      >
+                        Cap surface
+                      </Button>
+                    ) : null}
+                    <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
                     <Button
                       type="button"
                       variant="ghost"
@@ -929,19 +1014,9 @@ export function UploadDesignSheet({
                     >
                       <Hand className="size-4" />
                     </Button>
-                    <div className="mx-1 h-6 w-px bg-slate-200" />
-                    {[Undo2, Redo2, ZoomOut, ZoomIn].map((Icon, index) => (
-                      <Button
-                        key={index}
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="size-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950"
-                      >
-                        <Icon className="size-4" />
-                      </Button>
-                    ))}
-                    <span className="px-2 text-sm font-medium text-slate-700">100%</span>
+                    <span className="px-2 text-xs font-medium text-slate-500">
+                      {surfaceTool === "hand" ? "Pan mode" : "Select mode"}
+                    </span>
                   </div>
                 </div>
               </section>

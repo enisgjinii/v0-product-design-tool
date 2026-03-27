@@ -1,13 +1,13 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { ChevronDown } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
 
-const labelFinishes = [
+const AVAILABLE_LABEL_FINISHES = [
   "Gloss UV",
   "Gloss Laminated",
   "Drip Off",
@@ -17,9 +17,9 @@ const labelFinishes = [
   "Gloss",
 ]
 
-const extraFinishes = ["3D Raised UV", "Spot Foil"]
+const AVAILABLE_EXTRA_FINISHES = ["3D Raised UV", "Spot Foil"]
 
-const stickerMaterials = ["Holographic", "Silver", "White", "Vinyl", "Clear", "Paper", "Matte"]
+const AVAILABLE_STICKER_MATERIALS = ["Holographic", "Silver", "White", "Vinyl", "Clear", "Paper", "Matte"]
 
 function OptionGrid({
   items,
@@ -63,11 +63,28 @@ function Section({
   )
 }
 
-export function MorePanel() {
-  const [labelSelection, setLabelSelection] = useState<Set<string>>(new Set())
-  const [extraSelection, setExtraSelection] = useState<Set<string>>(new Set())
-  const [stickerSelection, setStickerSelection] = useState<Set<string>>(new Set(["Clear"]))
-  const [summaryOpen, setSummaryOpen] = useState(false)
+export function MorePanel({
+  labelFinishes: selectedLabelFinishes,
+  extraFinishes: selectedExtraFinishes,
+  stickerMaterials: selectedStickerMaterials,
+  summaryOpen,
+  onSummaryOpenChange,
+  onLabelFinishesChange,
+  onExtraFinishesChange,
+  onStickerMaterialsChange,
+}: {
+  labelFinishes: string[]
+  extraFinishes: string[]
+  stickerMaterials: string[]
+  summaryOpen: boolean
+  onSummaryOpenChange: (open: boolean) => void
+  onLabelFinishesChange: (finishes: string[]) => void
+  onExtraFinishesChange: (finishes: string[]) => void
+  onStickerMaterialsChange: (materials: string[]) => void
+}) {
+  const labelSelection = useMemo(() => new Set(selectedLabelFinishes), [selectedLabelFinishes])
+  const extraSelection = useMemo(() => new Set(selectedExtraFinishes), [selectedExtraFinishes])
+  const stickerSelection = useMemo(() => new Set(selectedStickerMaterials), [selectedStickerMaterials])
 
   const summary = useMemo(() => {
     return [
@@ -77,11 +94,11 @@ export function MorePanel() {
     ]
   }, [extraSelection, labelSelection, stickerSelection])
 
-  const toggle = (state: Set<string>, setState: (next: Set<string>) => void, item: string) => {
+  const toggle = (state: Set<string>, onChange: (next: string[]) => void, item: string) => {
     const next = new Set(state)
     if (next.has(item)) next.delete(item)
     else next.add(item)
-    setState(next)
+    onChange(Array.from(next))
   }
 
   return (
@@ -95,25 +112,25 @@ export function MorePanel() {
 
           <Section title="Label Finishes">
             <OptionGrid
-              items={labelFinishes}
+              items={AVAILABLE_LABEL_FINISHES}
               selected={labelSelection}
-              onToggle={(item) => toggle(labelSelection, setLabelSelection, item)}
+              onToggle={(item) => toggle(labelSelection, onLabelFinishesChange, item)}
             />
           </Section>
 
           <Section title="Extra Finishes">
             <OptionGrid
-              items={extraFinishes}
+              items={AVAILABLE_EXTRA_FINISHES}
               selected={extraSelection}
-              onToggle={(item) => toggle(extraSelection, setExtraSelection, item)}
+              onToggle={(item) => toggle(extraSelection, onExtraFinishesChange, item)}
             />
           </Section>
 
           <Section title="Sticker Material">
             <OptionGrid
-              items={stickerMaterials}
+              items={AVAILABLE_STICKER_MATERIALS}
               selected={stickerSelection}
-              onToggle={(item) => toggle(stickerSelection, setStickerSelection, item)}
+              onToggle={(item) => toggle(stickerSelection, onStickerMaterialsChange, item)}
               cols={3}
             />
           </Section>
@@ -122,7 +139,7 @@ export function MorePanel() {
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <button
               type="button"
-              onClick={() => setSummaryOpen((v) => !v)}
+              onClick={() => onSummaryOpenChange(!summaryOpen)}
               className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
             >
               <span>

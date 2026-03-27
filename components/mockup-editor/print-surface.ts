@@ -286,6 +286,24 @@ function isLightPlaceholderBase(baseColor?: string | null) {
   }
 }
 
+function getPlaceholderPalette(baseColor?: string | null) {
+  const isLightBase = isLightPlaceholderBase(baseColor)
+
+  return isLightBase
+    ? {
+        detail: "#64748B",
+        panelFill: "rgba(255,255,255,0.92)",
+        panelStroke: "rgba(148,163,184,0.22)",
+        title: "#0F172A",
+      }
+    : {
+        detail: "rgba(255,255,255,0.72)",
+        panelFill: "rgba(15,23,42,0.62)",
+        panelStroke: "rgba(226,232,240,0.18)",
+        title: "#FFFFFF",
+      }
+}
+
 function drawPlaceholderPattern(
   context: CanvasRenderingContext2D,
   canvasWidth: number,
@@ -312,8 +330,8 @@ function drawPlaceholderPattern(
     if (!tileContext) return
 
     // Reduce opacity for overlay watermarks to ensure they don't interfere with content
-    const baseOpacity = isLightBase ? 0.1 : 0.16
-    tileContext.globalAlpha = isOverlay ? baseOpacity * 0.3 : baseOpacity
+    const baseOpacity = isLightBase ? 0.1 : 0.085
+    tileContext.globalAlpha = isOverlay ? baseOpacity * 0.42 : baseOpacity
     tileContext.imageSmoothingEnabled = true
     tileContext.imageSmoothingQuality = "high"
     tileContext.drawImage(logo, 26, 36, logoWidth, logoHeight)
@@ -364,31 +382,31 @@ async function drawPlaceholderState(
   const radius = Math.min(canvasWidth, canvasHeight) * 0.035
   const titleY = panelY + panelHeight * 0.47
   const detailY = panelY + panelHeight * 0.67
-  const isLightBase = isLightPlaceholderBase(baseColor)
+  const palette = getPlaceholderPalette(baseColor)
   const widthMmLabel = Math.round(dimensions.widthMm * 10) / 10
   const heightMmLabel = Math.round(dimensions.heightMm * 10) / 10
 
   try {
-    const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
-    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase, false)
+    const logo = await loadImageElement(isLightPlaceholderBase(baseColor) ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
+    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightPlaceholderBase(baseColor), false)
   } catch {}
 
   context.save()
-  context.fillStyle = "rgba(255,255,255,0.92)"
-  context.strokeStyle = "rgba(148,163,184,0.22)"
+  context.fillStyle = palette.panelFill
+  context.strokeStyle = palette.panelStroke
   context.lineWidth = Math.max(2, canvasWidth * 0.0018)
   context.beginPath()
   context.roundRect(panelX, panelY, panelWidth, panelHeight, radius)
   context.fill()
   context.stroke()
 
-  context.fillStyle = isLightBase ? "#0F172A" : "#FFFFFF"
+  context.fillStyle = palette.title
   context.textAlign = "center"
   context.textBaseline = "middle"
   context.font = `600 ${Math.max(34, Math.round(canvasHeight * 0.055))}px Inter, Arial, sans-serif`
   context.fillText("Upload your images", canvasWidth / 2, titleY, panelWidth * 0.82)
 
-  context.fillStyle = isLightBase ? "#64748B" : "rgba(255,255,255,0.82)"
+  context.fillStyle = palette.detail
   context.font = `500 ${Math.max(24, Math.round(canvasHeight * 0.034))}px Inter, Arial, sans-serif`
   context.fillText(
     `${widthMmLabel} × ${heightMmLabel} mm`,

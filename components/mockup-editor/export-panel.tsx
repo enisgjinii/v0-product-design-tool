@@ -10,6 +10,7 @@ import {
   Video,
 } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -263,6 +264,9 @@ interface ExportPanelProps {
   selectedModelPath?: string
   selectedMaterial?: string
   productColor?: string | null
+  labelFinishes?: string[]
+  extraFinishes?: string[]
+  stickerMaterials?: string[]
 }
 
 // ─── component ─────────────────────────────────────────────────────────────
@@ -280,12 +284,16 @@ export function ExportPanel({
   selectedModelPath,
   selectedMaterial,
   productColor,
+  labelFinishes = [],
+  extraFinishes = [],
+  stickerMaterials = [],
 }: ExportPanelProps) {
   const [activeTab, setActiveTab] = useState<"image" | "animation">("image")
   const [imageFormat, setImageFormat] = useState<string>(IMAGE_FORMATS[0].id)
   const [imageResolution, setImageResolution] = useState<string>(IMAGE_RESOLUTIONS[2].id)
   const [videoFormat, setVideoFormat] = useState<string>(VIDEO_FORMATS[0])
   const [videoResolution, setVideoResolution] = useState<string>(VIDEO_RESOLUTIONS[2].id)
+  const [quantity, setQuantity] = useState(100)
   const [exportingImage, setExportingImage] = useState(false)
   const [exportMessage, setExportMessage] = useState<string | null>(null)
   const [recordingId, setRecordingId] = useState<string | null>(null)
@@ -315,6 +323,25 @@ export function ExportPanel({
       }),
     []
   )
+
+  const finishSummary = useMemo(
+    () => [
+      ...labelFinishes,
+      ...extraFinishes,
+      ...stickerMaterials.map((item) => `${item} sticker`),
+    ],
+    [extraFinishes, labelFinishes, stickerMaterials]
+  )
+
+  const modelLabel = useMemo(() => {
+    if (!selectedModelPath) return "No product selected"
+    return selectedModelPath
+      .split("/")
+      .pop()
+      ?.replace(/\.glb$/i, "")
+      .replace(/\s+/g, " ")
+      .trim() ?? "Selected product"
+  }, [selectedModelPath])
 
   useEffect(() => {
     const currentOption = videoFormatOptions.find((option) => option.format === videoFormat)
@@ -525,6 +552,50 @@ export function ExportPanel({
 
       <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
         <div className="space-y-4 px-4 pb-4">
+          <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Order summary</p>
+            <p className="mt-1 text-sm font-semibold text-slate-950">{modelLabel}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Material</p>
+                <p className="mt-1 text-sm font-medium capitalize text-slate-900">{selectedMaterial || "Standard"}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Color</p>
+                <p className="mt-1 text-sm font-medium text-slate-900">{productColor || "Original model"}</p>
+              </div>
+            </div>
+            <div className="mt-3 space-y-2">
+              <label className="text-xs font-medium text-slate-600" htmlFor="export-quantity">
+                Quantity
+              </label>
+              <Input
+                id="export-quantity"
+                type="number"
+                min={1}
+                step={1}
+                value={quantity}
+                onChange={(event) => {
+                  const nextValue = Number.parseInt(event.target.value, 10)
+                  setQuantity(Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1)
+                }}
+                className="h-11 rounded-xl border-slate-200 bg-white"
+              />
+            </div>
+            {finishSummary.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {finishSummary.map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+          </section>
+
           {activeTab === "image" ? (
             <>
               {/* Format */}
@@ -731,7 +802,8 @@ export function ExportPanel({
             <PriceTable 
               selectedModel={selectedModelPath || ""}
               selectedMaterial={selectedMaterial || "standard"}
-              quantity={100}
+              selectedColor={productColor}
+              quantity={quantity}
             />
           </div>
         </div>

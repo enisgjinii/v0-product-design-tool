@@ -68,10 +68,13 @@ const PRODUCT_PRICING: Record<string, PriceTier[]> = {
 function getProductType(modelPath: string): string {
   const path = modelPath.toLowerCase()
   if (path.includes("6-dram")) return "6-dram"
+  if (path.includes("13-dram")) return "6-dram"
   if (path.includes("19-dram")) return "19-dram" 
   if (path.includes("30-dram")) return "30-dram"
   if (path.includes("60-dram")) return "60-dram"
-  if (path.includes("pet-jar")) return "pet-jar"
+  if (path.includes("90-dram")) return "60-dram"
+  if (path.includes("pet-jar") || path.includes("pet jar") || path.includes("pre-roll pet jar")) return "pet-jar"
+  if (path.includes("dome-jars") || path.includes("dome jars")) return "pet-jar"
   return "default"
 }
 
