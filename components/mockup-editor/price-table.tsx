@@ -3,6 +3,11 @@
 import { useMemo } from "react"
 import { DollarSign, Package, Truck } from "lucide-react"
 import { cn } from "@/lib/utils"
+import {
+  EXTRA_FINISH_COSTS,
+  LABEL_FINISH_COSTS,
+  STICKER_MATERIAL_COSTS,
+} from "@/lib/label-finish"
 
 interface PriceTableProps {
   selectedModel?: string
@@ -68,31 +73,6 @@ const PRODUCT_PRICING: Record<string, PriceTier[]> = {
   ],
 }
 
-const LABEL_FINISH_COSTS: Record<string, number> = {
-  "Gloss UV": 0.12,
-  "Gloss Laminated": 0.1,
-  "Drip Off": 0.18,
-  "Softouch Lamination": 0.16,
-  "Matte Lamination": 0.12,
-  "Spot Gloss": 0.14,
-  "Gloss": 0.08,
-}
-
-const EXTRA_FINISH_COSTS: Record<string, number> = {
-  "3D Raised UV": 0.24,
-  "Spot Foil": 0.28,
-}
-
-const STICKER_MATERIAL_COSTS: Record<string, number> = {
-  Holographic: 0.22,
-  Silver: 0.18,
-  White: 0.1,
-  Vinyl: 0.14,
-  Clear: 0.12,
-  Paper: 0.06,
-  Matte: 0.08,
-}
-
 function getProductType(modelPath: string): string {
   const path = modelPath.toLowerCase()
   if (path.includes("6-dram")) return "6-dram"
@@ -130,15 +110,15 @@ export function PriceTable({
     const entries = [
       ...labelFinishes.map((name) => ({
         name,
-        unitCost: LABEL_FINISH_COSTS[name] ?? 0,
+        unitCost: LABEL_FINISH_COSTS[name as keyof typeof LABEL_FINISH_COSTS] ?? 0,
       })),
       ...extraFinishes.map((name) => ({
         name,
-        unitCost: EXTRA_FINISH_COSTS[name] ?? 0,
+        unitCost: EXTRA_FINISH_COSTS[name as keyof typeof EXTRA_FINISH_COSTS] ?? 0,
       })),
       ...stickerMaterials.map((name) => ({
         name: `${name} sticker`,
-        unitCost: STICKER_MATERIAL_COSTS[name] ?? 0,
+        unitCost: STICKER_MATERIAL_COSTS[name as keyof typeof STICKER_MATERIAL_COSTS] ?? 0,
       })),
     ].filter((item) => item.unitCost > 0)
 

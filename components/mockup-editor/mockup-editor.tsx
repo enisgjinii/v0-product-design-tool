@@ -351,7 +351,10 @@ export function MockupEditor() {
       layers.filter((layer) => layer.surface !== "cap"),
       printSurfaceDimensions,
       {
-      baseColor: productColor ?? "#FFFFFF",
+        baseColor: productColor ?? "#FFFFFF",
+        extraFinishes,
+        labelFinishes,
+        stickerMaterials,
       }
     )
       .then(() => {
@@ -366,7 +369,15 @@ export function MockupEditor() {
     return () => {
       cancelled = true
     }
-  }, [layers, mainPrintDesignCanvas, printSurfaceDimensions, productColor])
+  }, [
+    extraFinishes,
+    labelFinishes,
+    layers,
+    mainPrintDesignCanvas,
+    printSurfaceDimensions,
+    productColor,
+    stickerMaterials,
+  ])
 
   useEffect(() => {
     if (!capPrintDesignCanvas || !capPrintSurfaceDimensions) {
@@ -382,6 +393,9 @@ export function MockupEditor() {
       capPrintSurfaceDimensions,
       {
         baseColor: productColor ?? "#FFFFFF",
+        extraFinishes,
+        labelFinishes,
+        stickerMaterials,
       }
     )
       .then(() => {
@@ -396,7 +410,15 @@ export function MockupEditor() {
     return () => {
       cancelled = true
     }
-  }, [layers, capPrintDesignCanvas, capPrintSurfaceDimensions, productColor])
+  }, [
+    capPrintDesignCanvas,
+    capPrintSurfaceDimensions,
+    extraFinishes,
+    labelFinishes,
+    layers,
+    productColor,
+    stickerMaterials,
+  ])
 
   const handlePrintSurfaceInfoChange = useCallback((info: PrintSurfaceInfo) => {
     setPrintSurfaceDimensions(info.dimensions)
@@ -664,6 +686,9 @@ export function MockupEditor() {
         capPrintTextureVersion={capPrintPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
+        labelFinishes={labelFinishes}
+        extraFinishes={extraFinishes}
+        stickerMaterials={stickerMaterials}
         selectedBackground={selectedBackground}
         customBackgroundColor={customBackgroundColor}
         customGradientStart={customGradientStart}
@@ -698,6 +723,9 @@ export function MockupEditor() {
         capPrintTextureVersion={capPrintPreviewUrl}
         productColor={productColor}
         selectedMaterial={selectedMaterial}
+        labelFinishes={labelFinishes}
+        extraFinishes={extraFinishes}
+        stickerMaterials={stickerMaterials}
         onLayersChange={(nextLayers) =>
           updateSession((prev) => ({
             ...prev,

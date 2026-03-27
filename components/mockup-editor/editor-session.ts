@@ -162,9 +162,10 @@ function normalizeBackgroundImageFit(
   return value === "contain" || value === "cover" ? value : fallback
 }
 
-function normalizeStringArray(value: unknown, fallback: string[]) {
+function normalizeStringArray(value: unknown, fallback: string[], maxLength?: number) {
   if (!Array.isArray(value)) return fallback
-  return value.filter((item): item is string => typeof item === "string" && item.length > 0)
+  const normalized = value.filter((item): item is string => typeof item === "string" && item.length > 0)
+  return typeof maxLength === "number" ? normalized.slice(0, maxLength) : normalized
 }
 
 export function normalizeEditorSession(
@@ -188,9 +189,9 @@ export function normalizeEditorSession(
         ? input.productColor
         : defaults.productColor,
     selectedMaterial: normalizeMaterial(input.selectedMaterial, defaults.selectedMaterial),
-    labelFinishes: normalizeStringArray(input.labelFinishes, defaults.labelFinishes),
-    extraFinishes: normalizeStringArray(input.extraFinishes, defaults.extraFinishes),
-    stickerMaterials: normalizeStringArray(input.stickerMaterials, defaults.stickerMaterials),
+    labelFinishes: normalizeStringArray(input.labelFinishes, defaults.labelFinishes, 1),
+    extraFinishes: normalizeStringArray(input.extraFinishes, defaults.extraFinishes, 1),
+    stickerMaterials: normalizeStringArray(input.stickerMaterials, defaults.stickerMaterials, 1),
     selectedBackground:
       typeof input.selectedBackground === "string"
         ? input.selectedBackground

@@ -1,6 +1,7 @@
 "use client"
 
 import * as THREE from "three"
+import { getFinishOverlayFlags, getPrimarySelectedValue } from "@/lib/label-finish"
 import { type Layer } from "./editor-session"
 
 export const MAIN_PRINT_AREA_NAMES = [
@@ -775,12 +776,105 @@ export function getPrintAreaFacingRotationDegrees(root: THREE.Object3D, modelPat
   return THREE.MathUtils.radToDeg(-Math.atan2(direction.x, direction.z))
 }
 
+function drawFinishOverlays(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  options?: {
+    extraFinishes?: string[]
+    labelFinishes?: string[]
+    stickerMaterials?: string[]
+  }
+) {
+  const overlayFlags = getFinishOverlayFlags({
+    extraFinishes: options?.extraFinishes ?? [],
+    finishes: options?.labelFinishes ?? [],
+    stickerMaterial: getPrimarySelectedValue(options?.stickerMaterials ?? []),
+  })
+
+  if (
+    !overlayFlags.hasGloss &&
+    !overlayFlags.hasSpotGloss &&
+    !overlayFlags.hasMatte &&
+    !overlayFlags.hasSoftTouch &&
+    !overlayFlags.hasDrip &&
+    !overlayFlags.hasSatin &&
+    !overlayFlags.isHolographic &&
+    !overlayFlags.hasSpotFoil &&
+    !overlayFlags.isSilver &&
+    !overlayFlags.isPaper
+  ) {
+    return
+  }
+
+  context.save()
+
+  if (overlayFlags.hasGloss || overlayFlags.hasSpotGloss || overlayFlags.hasSatin) {
+    const glossGradient = context.createLinearGradient(0, 0, width, height)
+    glossGradient.addColorStop(0, "rgba(255,255,255,0.22)")
+    glossGradient.addColorStop(0.28, "rgba(255,255,255,0.04)")
+    glossGradient.addColorStop(0.55, "rgba(255,255,255,0.18)")
+    glossGradient.addColorStop(1, "rgba(255,255,255,0)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = glossGradient
+    context.fillRect(0, 0, width, height)
+  }
+
+  if (overlayFlags.hasMatte || overlayFlags.hasSoftTouch || overlayFlags.isPaper) {
+    context.globalCompositeOperation = "multiply"
+    context.fillStyle = overlayFlags.hasSoftTouch ? "rgba(235,235,235,0.18)" : "rgba(210,210,210,0.12)"
+    context.fillRect(0, 0, width, height)
+  }
+
+  if (overlayFlags.hasDrip) {
+    context.globalCompositeOperation = "overlay"
+    for (let index = 0; index < 7; index += 1) {
+      const x = (width / 7) * index
+      const stripe = context.createLinearGradient(x, 0, x + width * 0.14, 0)
+      stripe.addColorStop(0, "rgba(255,255,255,0)")
+      stripe.addColorStop(0.45, "rgba(255,255,255,0.16)")
+      stripe.addColorStop(1, "rgba(255,255,255,0)")
+      context.fillStyle = stripe
+      context.fillRect(x, 0, width * 0.14, height)
+    }
+  }
+
+  if (overlayFlags.isHolographic) {
+    const holoGradient = context.createLinearGradient(0, height * 0.15, width, height * 0.85)
+    holoGradient.addColorStop(0, "rgba(255,0,153,0.16)")
+    holoGradient.addColorStop(0.2, "rgba(0,204,255,0.14)")
+    holoGradient.addColorStop(0.4, "rgba(102,255,102,0.12)")
+    holoGradient.addColorStop(0.65, "rgba(255,255,0,0.12)")
+    holoGradient.addColorStop(1, "rgba(255,128,0,0.14)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = holoGradient
+    context.fillRect(0, 0, width, height)
+  }
+
+  if (overlayFlags.isSilver || overlayFlags.hasSpotFoil) {
+    const foilGradient = context.createLinearGradient(0, 0, width, 0)
+    foilGradient.addColorStop(0, "rgba(255,255,255,0.05)")
+    foilGradient.addColorStop(0.35, "rgba(255,255,255,0.24)")
+    foilGradient.addColorStop(0.5, "rgba(230,230,230,0.08)")
+    foilGradient.addColorStop(0.7, "rgba(255,255,255,0.22)")
+    foilGradient.addColorStop(1, "rgba(255,255,255,0.04)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = foilGradient
+    context.fillRect(0, 0, width, height)
+  }
+
+  context.restore()
+}
+
 export async function drawPrintDesignToCanvas(
   canvas: HTMLCanvasElement,
   layers: Layer[],
   dimensions: PrintSurfaceDimensions,
   options?: {
     baseColor?: string | null
+    extraFinishes?: string[]
+    labelFinishes?: string[]
+    stickerMaterials?: string[]
   }
 ) {
   canvas.width = dimensions.textureWidth
@@ -863,6 +957,12 @@ export async function drawPrintDesignToCanvas(
     context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
     context.fillText(text, 0, 0, frame.width * 0.9)
     context.restore()
+  })
+
+  drawFinishOverlays(context, canvas.width, canvas.height, {
+    extraFinishes: options?.extraFinishes,
+    labelFinishes: options?.labelFinishes,
+    stickerMaterials: options?.stickerMaterials,
   })
 
   // Ensure watermark is also visible on top of designs but subtle

@@ -25,13 +25,12 @@ import { MODEL_OPTIONS } from "./models-catalog"
 import {
   applyCapPrintTexture,
   applyPrintTexture,
-  findPrimaryCapPrintSurfaceMeshes,
-  findPrimaryPrintAreaMeshes,
   getPrintSurfaceInfo,
   type PrintSurfaceDimensions,
   type PrintSurfaceInfo,
 } from "./print-surface"
 import { type LayerSurface } from "./editor-session"
+import { applyMaterialOverrides } from "./material-effects"
 
 type UploadDesignTab = "uploads" | "text"
 type SurfaceTool = "select" | "hand"
@@ -47,6 +46,9 @@ interface UploadDesignSheetProps {
   selectedModelPath: string
   productColor: string | null
   selectedMaterial: string
+  labelFinishes: string[]
+  extraFinishes: string[]
+  stickerMaterials: string[]
   printTextureCanvas: HTMLCanvasElement | null
   printTextureVersion: string | null
   capPrintTextureCanvas: HTMLCanvasElement | null
@@ -98,98 +100,6 @@ function cloneMeshMaterials(root: THREE.Object3D) {
     if (child.material) {
       child.material = child.material.clone()
     }
-  })
-}
-
-function getMaterialProfile(selectedMaterial: string) {
-  switch (selectedMaterial) {
-    case "matte":
-      return { metalness: 0.02, opacity: 1, roughness: 0.94, transmission: 0 }
-    case "glossy":
-      return { metalness: 0.08, opacity: 1, roughness: 0.18, transmission: 0 }
-    case "satin":
-      return { metalness: 0.04, opacity: 1, roughness: 0.42, transmission: 0 }
-    case "frosted":
-      return { metalness: 0.02, opacity: 0.72, roughness: 0.84, transmission: 0.08 }
-    case "translucent":
-      return { metalness: 0.02, opacity: 0.68, roughness: 0.28, transmission: 0.42 }
-    case "soft-touch":
-      return { metalness: 0, opacity: 1, roughness: 1, transmission: 0 }
-    case "hard-plastic":
-      return { metalness: 0.03, opacity: 1, roughness: 0.34, transmission: 0 }
-    case "ceramic":
-      return { metalness: 0.02, opacity: 1, roughness: 0.24, transmission: 0 }
-    case "rubber":
-      return { metalness: 0, opacity: 1, roughness: 0.98, transmission: 0 }
-    default:
-      return { metalness: 0.04, opacity: 1, roughness: 0.56, transmission: 0 }
-  }
-}
-
-function applyMaterialOverrides(
-  root: THREE.Object3D,
-  modelPath: string,
-  productColor: string | null,
-  selectedMaterial: string,
-  hasPrintTexture: boolean,
-  hasCapPrintTexture: boolean
-) {
-  const profile = getMaterialProfile(selectedMaterial)
-  const printAreaTargets = new Set(findPrimaryPrintAreaMeshes(root, modelPath))
-  const capPrintAreaTargets = new Set(findPrimaryCapPrintSurfaceMeshes(root))
-
-  root.traverse((child: THREE.Object3D) => {
-    if (!(child instanceof THREE.Mesh)) return
-    const isPrintArea = printAreaTargets.has(child)
-    const isCapPrintArea = capPrintAreaTargets.has(child)
-
-    const materials = Array.isArray(child.material) ? child.material : [child.material]
-
-    materials.forEach((material: THREE.Material) => {
-      const originalColor =
-        "color" in material && material.color instanceof THREE.Color
-          ? ((material.userData.mockupOriginalColor as string | undefined) ??
-            `#${material.color.getHexString()}`)
-          : null
-
-      if (originalColor) {
-        material.userData.mockupOriginalColor = originalColor
-      }
-      const shouldApplyProductColor =
-        Boolean(productColor) &&
-        ((!isPrintArea && !isCapPrintArea) ||
-          (isPrintArea && !hasPrintTexture) ||
-          (isCapPrintArea && !hasCapPrintTexture))
-      const activeColor = productColor ?? originalColor ?? null
-
-      if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-        if (shouldApplyProductColor && activeColor) {
-          material.color.set(activeColor)
-        } else if (originalColor) {
-          material.color.set(originalColor)
-        }
-
-        material.roughness = profile.roughness
-        material.metalness = profile.metalness
-        material.transparent = profile.opacity < 1 || profile.transmission > 0
-        material.opacity = profile.opacity
-        material.depthWrite = !material.transparent
-
-        if (material instanceof THREE.MeshPhysicalMaterial) {
-          material.transmission = profile.transmission
-          material.clearcoat = selectedMaterial === "glossy" ? 0.3 : 0
-          material.clearcoatRoughness = selectedMaterial === "glossy" ? 0.18 : 0
-        }
-      } else if ("color" in material && material.color instanceof THREE.Color) {
-        material.color.set(
-          shouldApplyProductColor && activeColor
-            ? activeColor
-            : originalColor ?? `#${material.color.getHexString()}`
-        )
-      }
-
-      material.needsUpdate = true
-    })
   })
 }
 
@@ -329,6 +239,9 @@ function ModelPipPreview({
   capPrintTextureVersion,
   productColor,
   selectedMaterial,
+  labelFinishes,
+  extraFinishes,
+  stickerMaterials,
 }: {
   modelPath: string
   onSurfaceInfoChange: (info: PrintSurfaceInfo) => void
@@ -338,6 +251,9 @@ function ModelPipPreview({
   capPrintTextureVersion: string | null
   productColor: string | null
   selectedMaterial: string
+  labelFinishes: string[]
+  extraFinishes: string[]
+  stickerMaterials: string[]
 }) {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [model, setModel] = useState<THREE.Object3D | null>(null)
@@ -365,11 +281,25 @@ function ModelPipPreview({
           modelPath,
           productColor,
           selectedMaterial,
+          labelFinishes,
+          extraFinishes,
+          stickerMaterials,
           Boolean(printTextureCanvas),
           Boolean(capPrintTextureCanvas)
         )
         applyPrintTexture(instance, printTextureCanvas, modelPath)
         applyCapPrintTexture(instance, capPrintTextureCanvas)
+        applyMaterialOverrides(
+          instance,
+          modelPath,
+          productColor,
+          selectedMaterial,
+          labelFinishes,
+          extraFinishes,
+          stickerMaterials,
+          Boolean(printTextureCanvas),
+          Boolean(capPrintTextureCanvas)
+        )
         onSurfaceInfoChange(getPrintSurfaceInfo(instance, modelPath))
         setModel((current) => {
           disposeModel(current)
@@ -390,7 +320,17 @@ function ModelPipPreview({
         return null
       })
     }
-  }, [modelPath, onSurfaceInfoChange, printTextureCanvas, capPrintTextureCanvas, productColor, selectedMaterial])
+  }, [
+    capPrintTextureCanvas,
+    extraFinishes,
+    labelFinishes,
+    modelPath,
+    onSurfaceInfoChange,
+    printTextureCanvas,
+    productColor,
+    selectedMaterial,
+    stickerMaterials,
+  ])
 
   useEffect(() => {
     if (!model) return
@@ -399,16 +339,52 @@ function ModelPipPreview({
       modelPath,
       productColor,
       selectedMaterial,
+      labelFinishes,
+      extraFinishes,
+      stickerMaterials,
       Boolean(printTextureCanvas),
       Boolean(capPrintTextureCanvas)
     )
-  }, [model, modelPath, productColor, selectedMaterial, printTextureCanvas, capPrintTextureCanvas])
+  }, [
+    capPrintTextureCanvas,
+    extraFinishes,
+    labelFinishes,
+    model,
+    modelPath,
+    printTextureCanvas,
+    productColor,
+    selectedMaterial,
+    stickerMaterials,
+  ])
 
   useEffect(() => {
     if (!model) return
     applyPrintTexture(model, printTextureCanvas, modelPath)
     applyCapPrintTexture(model, capPrintTextureCanvas)
-  }, [model, modelPath, printTextureCanvas, printTextureVersion, capPrintTextureCanvas, capPrintTextureVersion])
+    applyMaterialOverrides(
+      model,
+      modelPath,
+      productColor,
+      selectedMaterial,
+      labelFinishes,
+      extraFinishes,
+      stickerMaterials,
+      Boolean(printTextureCanvas),
+      Boolean(capPrintTextureCanvas)
+    )
+  }, [
+    capPrintTextureCanvas,
+    capPrintTextureVersion,
+    extraFinishes,
+    labelFinishes,
+    model,
+    modelPath,
+    printTextureCanvas,
+    printTextureVersion,
+    productColor,
+    selectedMaterial,
+    stickerMaterials,
+  ])
 
   return (
     <div
@@ -499,6 +475,9 @@ export function UploadDesignSheet({
   capPrintTextureVersion,
   productColor,
   selectedMaterial,
+  labelFinishes,
+  extraFinishes,
+  stickerMaterials,
   onLayersChange,
 }: UploadDesignSheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -1034,6 +1013,9 @@ export function UploadDesignSheet({
                     capPrintTextureVersion={capPrintTextureVersion}
                     productColor={productColor}
                     selectedMaterial={selectedMaterial}
+                    labelFinishes={labelFinishes}
+                    extraFinishes={extraFinishes}
+                    stickerMaterials={stickerMaterials}
                   />
                </section>
             </div>
