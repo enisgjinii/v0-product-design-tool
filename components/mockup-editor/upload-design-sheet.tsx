@@ -31,6 +31,7 @@ import {
 } from "./print-surface"
 import { type LayerSurface } from "./editor-session"
 import { applyMaterialOverrides } from "./material-effects"
+import { createStudioEnvironment } from "./studio-environment"
 
 type UploadDesignTab = "uploads" | "text"
 type SurfaceTool = "select" | "hand"
@@ -150,9 +151,11 @@ function disposeModel(root: THREE.Object3D | null) {
 }
 
 function PipScene({
+  environment,
   layout,
   model,
 }: {
+  environment: THREE.Texture | null
   layout: PipPreviewLayout | null
   model: THREE.Object3D | null
 }) {
@@ -204,6 +207,7 @@ function PipScene({
 
   return (
     <>
+      {environment ? <primitive attach="environment" object={environment} /> : null}
       <ambientLight intensity={0.58} />
       <hemisphereLight args={["#ffffff", "#eef2f7", 1.1]} />
       <directionalLight
@@ -258,9 +262,17 @@ function ModelPipPreview({
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [model, setModel] = useState<THREE.Object3D | null>(null)
   const [previewSize, setPreviewSize] = useState<"compact" | "large">("compact")
+  const environmentRef = useRef<{ dispose: () => void; texture: THREE.Texture } | null>(null)
 
   const layout = useMemo(() => (model ? computePreviewLayout(model) : null), [model])
   const isExpanded = previewSize === "large"
+
+  useEffect(() => {
+    return () => {
+      environmentRef.current?.dispose()
+      environmentRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     setLoadState("loading")
@@ -403,11 +415,13 @@ function ModelPipPreview({
             gl.outputColorSpace = THREE.SRGBColorSpace
             gl.shadowMap.enabled = true
             gl.shadowMap.type = THREE.PCFSoftShadowMap
+            environmentRef.current?.dispose()
+            environmentRef.current = createStudioEnvironment(gl)
             gl.setClearColor("#000000", 0)
           }}
-          shadows
+        shadows
         >
-          <PipScene layout={layout} model={model} />
+          <PipScene environment={environmentRef.current?.texture ?? null} layout={layout} model={model} />
         </Canvas>
       </div>
 

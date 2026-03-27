@@ -352,9 +352,6 @@ export function MockupEditor() {
       printSurfaceDimensions,
       {
         baseColor: productColor ?? "#FFFFFF",
-        extraFinishes,
-        labelFinishes,
-        stickerMaterials,
       }
     )
       .then(() => {
@@ -369,15 +366,7 @@ export function MockupEditor() {
     return () => {
       cancelled = true
     }
-  }, [
-    extraFinishes,
-    labelFinishes,
-    layers,
-    mainPrintDesignCanvas,
-    printSurfaceDimensions,
-    productColor,
-    stickerMaterials,
-  ])
+  }, [layers, mainPrintDesignCanvas, printSurfaceDimensions, productColor])
 
   useEffect(() => {
     if (!capPrintDesignCanvas || !capPrintSurfaceDimensions) {
@@ -393,9 +382,6 @@ export function MockupEditor() {
       capPrintSurfaceDimensions,
       {
         baseColor: productColor ?? "#FFFFFF",
-        extraFinishes,
-        labelFinishes,
-        stickerMaterials,
       }
     )
       .then(() => {
@@ -410,15 +396,7 @@ export function MockupEditor() {
     return () => {
       cancelled = true
     }
-  }, [
-    capPrintDesignCanvas,
-    capPrintSurfaceDimensions,
-    extraFinishes,
-    labelFinishes,
-    layers,
-    productColor,
-    stickerMaterials,
-  ])
+  }, [capPrintDesignCanvas, capPrintSurfaceDimensions, layers, productColor])
 
   const handlePrintSurfaceInfoChange = useCallback((info: PrintSurfaceInfo) => {
     setPrintSurfaceDimensions(info.dimensions)

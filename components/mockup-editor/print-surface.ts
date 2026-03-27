@@ -791,6 +791,9 @@ function drawFinishOverlays(
     finishes: options?.labelFinishes ?? [],
     stickerMaterial: getPrimarySelectedValue(options?.stickerMaterials ?? []),
   })
+  const selectedLabelFinish = getPrimarySelectedValue(options?.labelFinishes ?? [])
+  const selectedExtraFinish = getPrimarySelectedValue(options?.extraFinishes ?? [])
+  const selectedStickerMaterial = getPrimarySelectedValue(options?.stickerMaterials ?? [])
 
   if (
     !overlayFlags.hasGloss &&
@@ -809,24 +812,148 @@ function drawFinishOverlays(
 
   context.save()
 
-  if (overlayFlags.hasGloss || overlayFlags.hasSpotGloss || overlayFlags.hasSatin) {
+  const diagonalGloss = context.createLinearGradient(-width * 0.1, 0, width * 1.1, height)
+  diagonalGloss.addColorStop(0, "rgba(255,255,255,0)")
+  diagonalGloss.addColorStop(0.22, "rgba(255,255,255,0.08)")
+  diagonalGloss.addColorStop(0.35, "rgba(255,255,255,0.28)")
+  diagonalGloss.addColorStop(0.48, "rgba(255,255,255,0.05)")
+  diagonalGloss.addColorStop(0.65, "rgba(255,255,255,0.18)")
+  diagonalGloss.addColorStop(1, "rgba(255,255,255,0)")
+
+  if (selectedLabelFinish === "Gloss UV") {
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = diagonalGloss
+    context.fillRect(0, 0, width, height)
+
+    const uvStripe = context.createLinearGradient(0, height * 0.18, width, height * 0.6)
+    uvStripe.addColorStop(0, "rgba(255,255,255,0)")
+    uvStripe.addColorStop(0.34, "rgba(255,255,255,0.06)")
+    uvStripe.addColorStop(0.5, "rgba(255,255,255,0.34)")
+    uvStripe.addColorStop(0.68, "rgba(255,255,255,0.08)")
+    uvStripe.addColorStop(1, "rgba(255,255,255,0)")
+    context.fillStyle = uvStripe
+    context.fillRect(0, 0, width, height)
+  } else if (selectedLabelFinish === "Gloss Laminated") {
+    const laminateBand = context.createLinearGradient(0, 0, width, 0)
+    laminateBand.addColorStop(0, "rgba(255,255,255,0.04)")
+    laminateBand.addColorStop(0.24, "rgba(255,255,255,0.12)")
+    laminateBand.addColorStop(0.52, "rgba(255,255,255,0.2)")
+    laminateBand.addColorStop(0.75, "rgba(255,255,255,0.08)")
+    laminateBand.addColorStop(1, "rgba(255,255,255,0.03)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = laminateBand
+    context.fillRect(0, 0, width, height)
+  } else if (selectedLabelFinish === "Spot Gloss") {
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = diagonalGloss
+    context.fillRect(0, 0, width, height)
+
+    const glossySpotA = context.createRadialGradient(
+      width * 0.34,
+      height * 0.32,
+      0,
+      width * 0.34,
+      height * 0.32,
+      width * 0.18
+    )
+    glossySpotA.addColorStop(0, "rgba(255,255,255,0.3)")
+    glossySpotA.addColorStop(0.46, "rgba(255,255,255,0.12)")
+    glossySpotA.addColorStop(1, "rgba(255,255,255,0)")
+    context.fillStyle = glossySpotA
+    context.fillRect(0, 0, width, height)
+
+    const glossySpotB = context.createRadialGradient(
+      width * 0.7,
+      height * 0.58,
+      0,
+      width * 0.7,
+      height * 0.58,
+      width * 0.15
+    )
+    glossySpotB.addColorStop(0, "rgba(255,255,255,0.26)")
+    glossySpotB.addColorStop(0.42, "rgba(255,255,255,0.08)")
+    glossySpotB.addColorStop(1, "rgba(255,255,255,0)")
+    context.fillStyle = glossySpotB
+    context.fillRect(0, 0, width, height)
+  } else if (selectedLabelFinish === "Gloss") {
     const glossGradient = context.createLinearGradient(0, 0, width, height)
-    glossGradient.addColorStop(0, "rgba(255,255,255,0.22)")
-    glossGradient.addColorStop(0.28, "rgba(255,255,255,0.04)")
-    glossGradient.addColorStop(0.55, "rgba(255,255,255,0.18)")
+    glossGradient.addColorStop(0, "rgba(255,255,255,0.12)")
+    glossGradient.addColorStop(0.32, "rgba(255,255,255,0.03)")
+    glossGradient.addColorStop(0.55, "rgba(255,255,255,0.16)")
     glossGradient.addColorStop(1, "rgba(255,255,255,0)")
     context.globalCompositeOperation = "screen"
     context.fillStyle = glossGradient
     context.fillRect(0, 0, width, height)
-  }
+  } else if (selectedLabelFinish === "Satin") {
+    const satinSweep = context.createLinearGradient(0, height * 0.2, width, height * 0.2)
+    satinSweep.addColorStop(0, "rgba(255,255,255,0)")
+    satinSweep.addColorStop(0.4, "rgba(255,255,255,0.12)")
+    satinSweep.addColorStop(0.5, "rgba(255,255,255,0.18)")
+    satinSweep.addColorStop(0.62, "rgba(255,255,255,0.08)")
+    satinSweep.addColorStop(1, "rgba(255,255,255,0)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = satinSweep
+    context.fillRect(0, 0, width, height)
+  } else if (overlayFlags.hasGloss || overlayFlags.hasSpotGloss || overlayFlags.hasSatin) {
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = diagonalGloss
+    context.fillRect(0, 0, width, height)
 
-  if (overlayFlags.hasMatte || overlayFlags.hasSoftTouch || overlayFlags.isPaper) {
-    context.globalCompositeOperation = "multiply"
-    context.fillStyle = overlayFlags.hasSoftTouch ? "rgba(235,235,235,0.18)" : "rgba(210,210,210,0.12)"
+    const rimLight = context.createRadialGradient(
+      width * 0.28,
+      height * 0.18,
+      0,
+      width * 0.28,
+      height * 0.18,
+      width * 0.54
+    )
+    rimLight.addColorStop(0, "rgba(255,255,255,0.22)")
+    rimLight.addColorStop(0.42, "rgba(255,255,255,0.1)")
+    rimLight.addColorStop(1, "rgba(255,255,255,0)")
+    context.fillStyle = rimLight
     context.fillRect(0, 0, width, height)
   }
 
-  if (overlayFlags.hasDrip) {
+  if (selectedLabelFinish === "Softouch Lamination") {
+    context.globalCompositeOperation = "multiply"
+    context.fillStyle = "rgba(226,226,226,0.18)"
+    context.fillRect(0, 0, width, height)
+
+    context.globalCompositeOperation = "soft-light"
+    for (let index = 0; index < 80; index += 1) {
+      const x = ((index * 29) % 100) / 100 * width
+      const y = ((index * 61) % 100) / 100 * height
+      context.fillStyle = index % 2 === 0 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.03)"
+      context.fillRect(x, y, 2, 2)
+    }
+  } else if (selectedLabelFinish === "Matte Lamination") {
+    context.globalCompositeOperation = "multiply"
+    context.fillStyle = "rgba(212,212,212,0.14)"
+    context.fillRect(0, 0, width, height)
+
+    context.globalCompositeOperation = "overlay"
+    for (let index = 0; index < 54; index += 1) {
+      const x = ((index * 37) % 100) / 100 * width
+      const y = ((index * 53) % 100) / 100 * height
+      context.fillStyle = index % 2 === 0 ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.022)"
+      context.fillRect(x, y, 1.5, 1.5)
+    }
+  } else if (overlayFlags.hasMatte || overlayFlags.hasSoftTouch || overlayFlags.isPaper) {
+    context.globalCompositeOperation = "multiply"
+    context.fillStyle = overlayFlags.hasSoftTouch ? "rgba(235,235,235,0.18)" : "rgba(210,210,210,0.12)"
+    context.fillRect(0, 0, width, height)
+
+    context.globalCompositeOperation = "overlay"
+    for (let index = 0; index < 56; index += 1) {
+      const x = ((index * 37) % 100) / 100 * width
+      const y = ((index * 53) % 100) / 100 * height
+      const size = 1 + (index % 3)
+      context.fillStyle = index % 2 === 0 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.025)"
+      context.fillRect(x, y, size, size)
+    }
+  }
+
+  if (selectedLabelFinish === "Drip Off" || overlayFlags.hasDrip) {
     context.globalCompositeOperation = "overlay"
     for (let index = 0; index < 7; index += 1) {
       const x = (width / 7) * index
@@ -837,9 +964,16 @@ function drawFinishOverlays(
       context.fillStyle = stripe
       context.fillRect(x, 0, width * 0.14, height)
     }
+
+    const wetEdge = context.createLinearGradient(0, 0, 0, height)
+    wetEdge.addColorStop(0, "rgba(255,255,255,0.18)")
+    wetEdge.addColorStop(0.5, "rgba(255,255,255,0.03)")
+    wetEdge.addColorStop(1, "rgba(255,255,255,0)")
+    context.fillStyle = wetEdge
+    context.fillRect(0, 0, width, height * 0.26)
   }
 
-  if (overlayFlags.isHolographic) {
+  if (selectedStickerMaterial === "Holographic" || overlayFlags.isHolographic) {
     const holoGradient = context.createLinearGradient(0, height * 0.15, width, height * 0.85)
     holoGradient.addColorStop(0, "rgba(255,0,153,0.16)")
     holoGradient.addColorStop(0.2, "rgba(0,204,255,0.14)")
@@ -849,9 +983,57 @@ function drawFinishOverlays(
     context.globalCompositeOperation = "screen"
     context.fillStyle = holoGradient
     context.fillRect(0, 0, width, height)
+
+    for (let index = 0; index < 9; index += 1) {
+      const band = context.createLinearGradient(
+        (width / 9) * index,
+        0,
+        (width / 9) * index + width * 0.16,
+        height
+      )
+      band.addColorStop(0, "rgba(255,255,255,0)")
+      band.addColorStop(0.5, "rgba(255,255,255,0.18)")
+      band.addColorStop(1, "rgba(255,255,255,0)")
+      context.fillStyle = band
+      context.fillRect((width / 9) * index, 0, width * 0.16, height)
+    }
   }
 
-  if (overlayFlags.isSilver || overlayFlags.hasSpotFoil) {
+  if (selectedStickerMaterial === "Silver") {
+    const silverGradient = context.createLinearGradient(0, 0, width, 0)
+    silverGradient.addColorStop(0, "rgba(255,255,255,0.06)")
+    silverGradient.addColorStop(0.25, "rgba(220,228,255,0.16)")
+    silverGradient.addColorStop(0.48, "rgba(255,255,255,0.28)")
+    silverGradient.addColorStop(0.7, "rgba(221,225,235,0.14)")
+    silverGradient.addColorStop(1, "rgba(255,255,255,0.05)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = silverGradient
+    context.fillRect(0, 0, width, height)
+  } else if (selectedExtraFinish === "Spot Foil" || overlayFlags.hasSpotFoil) {
+    const foilGradient = context.createLinearGradient(0, 0, width, 0)
+    foilGradient.addColorStop(0, "rgba(255,241,194,0.05)")
+    foilGradient.addColorStop(0.3, "rgba(255,223,145,0.18)")
+    foilGradient.addColorStop(0.5, "rgba(255,248,217,0.3)")
+    foilGradient.addColorStop(0.72, "rgba(255,210,116,0.16)")
+    foilGradient.addColorStop(1, "rgba(255,241,194,0.04)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = foilGradient
+    context.fillRect(0, 0, width, height)
+
+    const foilHotspot = context.createRadialGradient(
+      width * 0.72,
+      height * 0.34,
+      0,
+      width * 0.72,
+      height * 0.34,
+      width * 0.3
+    )
+    foilHotspot.addColorStop(0, "rgba(255,246,214,0.28)")
+    foilHotspot.addColorStop(0.38, "rgba(255,219,140,0.12)")
+    foilHotspot.addColorStop(1, "rgba(255,255,255,0)")
+    context.fillStyle = foilHotspot
+    context.fillRect(0, 0, width, height)
+  } else if (overlayFlags.isSilver) {
     const foilGradient = context.createLinearGradient(0, 0, width, 0)
     foilGradient.addColorStop(0, "rgba(255,255,255,0.05)")
     foilGradient.addColorStop(0.35, "rgba(255,255,255,0.24)")
@@ -861,6 +1043,42 @@ function drawFinishOverlays(
     context.globalCompositeOperation = "screen"
     context.fillStyle = foilGradient
     context.fillRect(0, 0, width, height)
+  }
+
+  if (selectedStickerMaterial === "Clear") {
+    const clearEdge = context.createLinearGradient(0, 0, width, height)
+    clearEdge.addColorStop(0, "rgba(255,255,255,0.12)")
+    clearEdge.addColorStop(0.3, "rgba(255,255,255,0.03)")
+    clearEdge.addColorStop(0.7, "rgba(255,255,255,0.09)")
+    clearEdge.addColorStop(1, "rgba(255,255,255,0)")
+    context.globalCompositeOperation = "screen"
+    context.fillStyle = clearEdge
+    context.fillRect(0, 0, width, height)
+  }
+
+  if (selectedStickerMaterial === "Paper") {
+    context.globalCompositeOperation = "multiply"
+    for (let index = 0; index < 75; index += 1) {
+      const x = ((index * 47) % 100) / 100 * width
+      const y = ((index * 31) % 100) / 100 * height
+      context.fillStyle = index % 3 === 0 ? "rgba(96,88,74,0.03)" : "rgba(255,255,255,0.03)"
+      context.fillRect(x, y, 1, 3)
+    }
+  }
+
+  if (selectedExtraFinish === "3D Raised UV") {
+    context.globalCompositeOperation = "screen"
+    for (let index = 0; index < 6; index += 1) {
+      const startX = (width / 6) * index
+      const raisedBand = context.createLinearGradient(startX, 0, startX + width * 0.18, 0)
+      raisedBand.addColorStop(0, "rgba(255,255,255,0)")
+      raisedBand.addColorStop(0.42, "rgba(255,255,255,0.12)")
+      raisedBand.addColorStop(0.54, "rgba(255,255,255,0.22)")
+      raisedBand.addColorStop(0.72, "rgba(0,0,0,0.05)")
+      raisedBand.addColorStop(1, "rgba(255,255,255,0)")
+      context.fillStyle = raisedBand
+      context.fillRect(startX, 0, width * 0.18, height)
+    }
   }
 
   context.restore()

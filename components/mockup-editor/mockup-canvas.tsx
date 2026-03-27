@@ -32,6 +32,7 @@ import {
   type PrintSurfaceDimensions,
 } from "./print-surface"
 import { applyMaterialOverrides } from "./material-effects"
+import { createStudioEnvironment } from "./studio-environment"
 
 export interface MockupExportHandle {
   captureScene(width: number, height: number, mimeType: string): Promise<string>
@@ -641,6 +642,7 @@ export function MockupCanvas({
   const controlsRef = useRef<ThreeOrbitControls | null>(null)
   const lightRef = useRef<THREE.DirectionalLight | null>(null)
   const shadowReceiverRef = useRef<THREE.Mesh | null>(null)
+  const environmentRef = useRef<{ dispose: () => void; texture: THREE.Texture } | null>(null)
   const defaultCameraStateRef = useRef<CameraDefaults>({
     position: new THREE.Vector3(0, 1.25, 4.5),
     target: new THREE.Vector3(0, 0.5, 0),
@@ -891,6 +893,13 @@ export function MockupCanvas({
   useEffect(() => {
     applyClearSpec(overriddenClearSpecRef.current ?? clearSpec)
   }, [applyClearSpec, clearSpec])
+
+  useEffect(() => {
+    return () => {
+      environmentRef.current?.dispose()
+      environmentRef.current = null
+    }
+  }, [])
 
   useEffect(() => {
     setLoadState("loading")
@@ -1234,6 +1243,9 @@ export function MockupCanvas({
           gl.outputColorSpace = THREE.SRGBColorSpace
           gl.shadowMap.enabled = true
           gl.shadowMap.type = THREE.PCFSoftShadowMap
+          environmentRef.current?.dispose()
+          environmentRef.current = createStudioEnvironment(gl)
+          scene.environment = environmentRef.current.texture
           applyRendererClearColor(gl, currentClearSpecRef.current)
           setSceneReady(true)
         }}

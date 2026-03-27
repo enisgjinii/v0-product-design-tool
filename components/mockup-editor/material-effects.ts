@@ -24,6 +24,11 @@ type OriginalMaterialState = {
   metalness?: number
   opacity: number
   roughness?: number
+  sheen?: number
+  sheenColor?: string
+  sheenRoughness?: number
+  specularColor?: string
+  specularIntensity?: number
   transmission?: number
   transparent: boolean
 }
@@ -41,6 +46,11 @@ type MaterialProfile = {
   metalness: number
   opacity: number
   roughness: number
+  sheen: number
+  sheenColor: string
+  sheenRoughness: number
+  specularColor: string
+  specularIntensity: number
   transmission: number
 }
 
@@ -64,6 +74,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.02,
         opacity: 1,
         roughness: 0.94,
+        sheen: 0,
+        sheenColor: "#ffffff",
+        sheenRoughness: 1,
+        specularColor: "#ffffff",
+        specularIntensity: 0.34,
         transmission: 0,
       }
     case "glossy":
@@ -80,6 +95,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.08,
         opacity: 1,
         roughness: 0.18,
+        sheen: 0,
+        sheenColor: "#ffffff",
+        sheenRoughness: 1,
+        specularColor: "#ffffff",
+        specularIntensity: 0.72,
         transmission: 0,
       }
     case "satin":
@@ -96,6 +116,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.04,
         opacity: 1,
         roughness: 0.42,
+        sheen: 0.08,
+        sheenColor: "#f4f4f4",
+        sheenRoughness: 0.68,
+        specularColor: "#ffffff",
+        specularIntensity: 0.52,
         transmission: 0,
       }
     case "frosted":
@@ -112,6 +137,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.02,
         opacity: 0.72,
         roughness: 0.84,
+        sheen: 0.06,
+        sheenColor: "#eef3f8",
+        sheenRoughness: 0.88,
+        specularColor: "#eef5fb",
+        specularIntensity: 0.38,
         transmission: 0.08,
       }
     case "translucent":
@@ -128,6 +158,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.02,
         opacity: 0.68,
         roughness: 0.28,
+        sheen: 0.08,
+        sheenColor: "#f3f8ff",
+        sheenRoughness: 0.52,
+        specularColor: "#ffffff",
+        specularIntensity: 0.74,
         transmission: 0.42,
       }
     case "soft-touch":
@@ -144,6 +179,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0,
         opacity: 1,
         roughness: 1,
+        sheen: 0.16,
+        sheenColor: "#f2f2f2",
+        sheenRoughness: 0.92,
+        specularColor: "#f5f5f5",
+        specularIntensity: 0.18,
         transmission: 0,
       }
     case "hard-plastic":
@@ -160,6 +200,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.03,
         opacity: 1,
         roughness: 0.34,
+        sheen: 0.04,
+        sheenColor: "#ffffff",
+        sheenRoughness: 0.7,
+        specularColor: "#ffffff",
+        specularIntensity: 0.48,
         transmission: 0,
       }
     case "ceramic":
@@ -176,6 +221,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.02,
         opacity: 1,
         roughness: 0.24,
+        sheen: 0.02,
+        sheenColor: "#fff8f0",
+        sheenRoughness: 0.64,
+        specularColor: "#fffaf4",
+        specularIntensity: 0.66,
         transmission: 0,
       }
     case "rubber":
@@ -192,6 +242,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0,
         opacity: 1,
         roughness: 0.98,
+        sheen: 0.08,
+        sheenColor: "#e6e6e6",
+        sheenRoughness: 0.96,
+        specularColor: "#ededed",
+        specularIntensity: 0.12,
         transmission: 0,
       }
     default:
@@ -208,6 +263,11 @@ export function getMaterialProfile(selectedMaterial: string): MaterialProfile {
         metalness: 0.04,
         opacity: 1,
         roughness: 0.56,
+        sheen: 0.04,
+        sheenColor: "#ffffff",
+        sheenRoughness: 0.8,
+        specularColor: "#ffffff",
+        specularIntensity: 0.42,
         transmission: 0,
       }
   }
@@ -233,6 +293,7 @@ function buildFinishProfile(
   stickerMaterials: string[],
   hasPrintTexture: boolean
 ) {
+  const selectedLabelFinish = getPrimarySelectedValue(labelFinishes)
   const labelPreset = getLabelFinishMaterialProps(labelFinishes)
   const overlayFlags = getFinishOverlayFlags({
     extraFinishes,
@@ -252,7 +313,69 @@ function buildFinishProfile(
     metalness: labelPreset.metalness,
     opacity: 1,
     roughness: labelPreset.roughness,
+    sheen: 0.04,
+    sheenColor: "#ffffff",
+    sheenRoughness: 0.66,
+    specularColor: "#ffffff",
+    specularIntensity: 0.72,
     transmission: 0,
+  }
+
+  switch (selectedLabelFinish) {
+    case "Gloss UV":
+      profile.specularIntensity = 1
+      profile.specularColor = "#ffffff"
+      profile.sheen = 0
+      break
+    case "Gloss Laminated":
+      profile.specularIntensity = 0.82
+      profile.specularColor = "#f8fbff"
+      profile.sheen = 0.03
+      profile.sheenRoughness = 0.56
+      break
+    case "Spot Gloss":
+      profile.specularIntensity = 1
+      profile.specularColor = "#ffffff"
+      profile.clearcoat = Math.max(profile.clearcoat, 1)
+      profile.clearcoatRoughness = Math.min(profile.clearcoatRoughness, 0.025)
+      if (hasPrintTexture) {
+        profile.bumpScale = Math.max(profile.bumpScale, 0.016)
+      }
+      break
+    case "Gloss":
+      profile.specularIntensity = 0.74
+      profile.specularColor = "#ffffff"
+      break
+    case "Drip Off":
+      profile.specularIntensity = 0.92
+      profile.specularColor = "#fcfcff"
+      if (hasPrintTexture) {
+        profile.bumpScale = Math.max(profile.bumpScale, 0.022)
+      }
+      break
+    case "Softouch Lamination":
+      profile.sheen = 0.22
+      profile.sheenColor = "#f2f2f2"
+      profile.sheenRoughness = 0.98
+      profile.specularIntensity = 0.12
+      profile.envMapIntensity = Math.min(profile.envMapIntensity, 0.56)
+      break
+    case "Matte Lamination":
+      profile.sheen = 0.08
+      profile.sheenColor = "#f7f4ee"
+      profile.sheenRoughness = 0.9
+      profile.specularIntensity = 0.18
+      profile.envMapIntensity = Math.min(profile.envMapIntensity, 0.54)
+      break
+    case "Satin":
+      profile.sheen = 0.18
+      profile.sheenColor = "#f6f6f6"
+      profile.sheenRoughness = 0.42
+      profile.specularIntensity = 0.56
+      profile.specularColor = "#f8f8f8"
+      break
+    default:
+      break
   }
 
   if (overlayFlags.hasDrip && hasPrintTexture) {
@@ -275,6 +398,9 @@ function buildFinishProfile(
         profile.roughness = Math.min(profile.roughness, 0.14)
         profile.clearcoat = Math.max(profile.clearcoat, 0.92)
         profile.clearcoatRoughness = Math.min(profile.clearcoatRoughness || 0.06, 0.06)
+        profile.specularIntensity = Math.max(profile.specularIntensity, 0.96)
+        profile.specularColor = "#ffe0a6"
+        profile.envMapIntensity = Math.max(profile.envMapIntensity, 1.4)
         break
       default:
         break
@@ -293,43 +419,65 @@ function buildFinishProfile(
         profile.iridescence = 0.9
         profile.iridescenceIOR = 1.35
         profile.iridescenceThicknessRange = [160, 420]
+        profile.specularIntensity = Math.max(profile.specularIntensity, 1)
+        profile.specularColor = "#ffffff"
+        profile.envMapIntensity = Math.max(profile.envMapIntensity, 1.5)
         break
       case "silver":
         profile.metalness = Math.max(profile.metalness, 0.82)
         profile.roughness = Math.min(profile.roughness, 0.18)
         profile.clearcoat = Math.max(profile.clearcoat, 0.54)
         profile.clearcoatRoughness = Math.min(profile.clearcoatRoughness || 0.12, 0.12)
+        profile.specularIntensity = Math.max(profile.specularIntensity, 0.9)
+        profile.specularColor = "#eef2ff"
+        profile.envMapIntensity = Math.max(profile.envMapIntensity, 1.22)
         break
       case "white":
         profile.metalness = Math.min(profile.metalness, 0.06)
-        profile.roughness = Math.min(profile.roughness, 0.38)
+        profile.roughness = Math.min(profile.roughness, 0.44)
         profile.clearcoat = Math.max(profile.clearcoat, 0.2)
         profile.clearcoatRoughness = Math.min(profile.clearcoatRoughness || 0.16, 0.16)
+        profile.sheen = Math.max(profile.sheen, 0.06)
+        profile.sheenRoughness = Math.min(profile.sheenRoughness, 0.62)
+        profile.specularColor = "#fffdf6"
         break
       case "vinyl":
         profile.metalness = Math.max(profile.metalness, 0.06)
         profile.roughness = Math.min(profile.roughness, 0.28)
         profile.clearcoat = Math.max(profile.clearcoat, 0.55)
         profile.clearcoatRoughness = Math.min(profile.clearcoatRoughness || 0.1, 0.1)
+        profile.specularIntensity = Math.max(profile.specularIntensity, 0.84)
+        profile.specularColor = "#f9ffff"
         break
       case "clear":
         profile.opacity = Math.min(profile.opacity, 0.9)
-        profile.transmission = Math.max(profile.transmission, 0.16)
-        profile.roughness = Math.min(profile.roughness, 0.22)
-        profile.clearcoat = Math.max(profile.clearcoat, 0.4)
-        profile.clearcoatRoughness = Math.min(profile.clearcoatRoughness || 0.08, 0.08)
+        profile.transmission = Math.max(profile.transmission, 0.24)
+        profile.roughness = Math.min(profile.roughness, 0.16)
+        profile.clearcoat = Math.max(profile.clearcoat, 0.52)
+        profile.clearcoatRoughness = Math.min(profile.clearcoatRoughness || 0.06, 0.06)
+        profile.specularIntensity = Math.max(profile.specularIntensity, 0.88)
+        profile.envMapIntensity = Math.max(profile.envMapIntensity, 1.3)
         break
       case "paper":
         profile.metalness = 0
-        profile.roughness = Math.max(profile.roughness, 0.96)
+        profile.roughness = Math.max(profile.roughness, 1)
         profile.clearcoat = 0
         profile.clearcoatRoughness = 0
+        profile.sheen = Math.max(profile.sheen, 0.08)
+        profile.sheenColor = "#f5f0e8"
+        profile.sheenRoughness = Math.max(profile.sheenRoughness, 1)
+        profile.specularIntensity = Math.min(profile.specularIntensity, 0.2)
+        profile.envMapIntensity = Math.min(profile.envMapIntensity, 0.48)
         break
       case "matte":
         profile.metalness = 0
         profile.roughness = Math.max(profile.roughness, 0.98)
         profile.clearcoat = 0
         profile.clearcoatRoughness = 0
+        profile.sheen = Math.max(profile.sheen, 0.06)
+        profile.sheenRoughness = Math.max(profile.sheenRoughness, 0.88)
+        profile.specularIntensity = Math.min(profile.specularIntensity, 0.24)
+        profile.envMapIntensity = Math.min(profile.envMapIntensity, 0.52)
         break
       default:
         break
@@ -373,6 +521,11 @@ function getOriginalMaterialState(material: THREE.Material): OriginalMaterialSta
       material.iridescenceThicknessRange[0],
       material.iridescenceThicknessRange[1],
     ]
+    original.sheen = material.sheen
+    original.sheenColor = `#${material.sheenColor.getHexString()}`
+    original.sheenRoughness = material.sheenRoughness
+    original.specularColor = `#${material.specularColor.getHexString()}`
+    original.specularIntensity = material.specularIntensity
     original.transmission = material.transmission
   }
 
@@ -449,6 +602,14 @@ export function applyMaterialOverrides(
           material.iridescenceIOR = effectiveProfile.iridescenceIOR ?? original.iridescenceIOR ?? 1.3
           material.iridescenceThicknessRange = effectiveProfile.iridescenceThicknessRange ??
             original.iridescenceThicknessRange ?? [100, 260]
+          material.sheen = effectiveProfile.sheen ?? original.sheen ?? 0
+          material.sheenColor.set(effectiveProfile.sheenColor ?? original.sheenColor ?? "#ffffff")
+          material.sheenRoughness = effectiveProfile.sheenRoughness ?? original.sheenRoughness ?? 1
+          material.specularColor.set(
+            effectiveProfile.specularColor ?? original.specularColor ?? "#ffffff"
+          )
+          material.specularIntensity =
+            effectiveProfile.specularIntensity ?? original.specularIntensity ?? 0.5
         }
       } else if (original.color && "color" in material && material.color instanceof THREE.Color) {
         material.color.set(shouldApplyProductColor && activeColor ? activeColor : original.color)
