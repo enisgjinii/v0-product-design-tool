@@ -576,6 +576,9 @@ export function MockupEditor() {
             customGradientType={customGradientType}
             backgroundImage={backgroundImage}
             backgroundImageFit={backgroundImageFit}
+            selectedModelPath={selectedModelPath}
+            selectedMaterial={selectedMaterial}
+            productColor={productColor}
           />
         )
       case "more":

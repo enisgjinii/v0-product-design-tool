@@ -280,7 +280,7 @@ function isLightPlaceholderBase(baseColor?: string | null) {
   try {
     const color = new THREE.Color(baseColor)
     const luminance = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722
-    return luminance >= 0.62
+    return luminance >= 0.5
   } catch {
     return true
   }
@@ -291,11 +291,12 @@ function drawPlaceholderPattern(
   canvasWidth: number,
   canvasHeight: number,
   logo: HTMLImageElement,
-  isLightBase: boolean
+  isLightBase: boolean,
+  isOverlay: boolean = false
 ) {
   if (typeof document === "undefined") return
 
-  const cacheKey = `${logo.src}:${isLightBase ? "light" : "dark"}`
+  const cacheKey = `${logo.src}:${isLightBase ? "light" : "dark"}:${isOverlay ? "overlay" : "base"}`
   let tileCanvas = placeholderPatternTileCache.get(cacheKey)
 
   if (!tileCanvas) {
@@ -310,7 +311,9 @@ function drawPlaceholderPattern(
     const tileContext = tileCanvas.getContext("2d")
     if (!tileContext) return
 
-    tileContext.globalAlpha = isLightBase ? 0.1 : 0.16
+    // Reduce opacity for overlay watermarks to ensure they don't interfere with content
+    const baseOpacity = isLightBase ? 0.1 : 0.16
+    tileContext.globalAlpha = isOverlay ? baseOpacity * 0.3 : baseOpacity
     tileContext.imageSmoothingEnabled = true
     tileContext.imageSmoothingQuality = "high"
     tileContext.drawImage(logo, 26, 36, logoWidth, logoHeight)
@@ -334,13 +337,14 @@ async function drawPersistentWatermark(
   context: CanvasRenderingContext2D,
   canvasWidth: number,
   canvasHeight: number,
-  baseColor?: string | null
+  baseColor?: string | null,
+  isOverlay: boolean = false
 ) {
   const isLightBase = isLightPlaceholderBase(baseColor)
 
   try {
     const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
-    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase)
+    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase, isOverlay)
   } catch {
     // Keep rendering even if logo asset is temporarily unavailable.
   }
@@ -366,7 +370,7 @@ async function drawPlaceholderState(
 
   try {
     const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
-    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase)
+    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase, false)
   } catch {}
 
   context.save()
@@ -842,6 +846,9 @@ export async function drawPrintDesignToCanvas(
     context.fillText(text, 0, 0, frame.width * 0.9)
     context.restore()
   })
+
+  // Ensure watermark is also visible on top of designs but subtle
+  await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
 }
 
 export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null, modelPath?: string) {

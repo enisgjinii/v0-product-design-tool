@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/utils"
 import type { MockupExportHandle } from "./mockup-canvas"
 import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
+import { PriceTable } from "./price-table"
 
 // ─── data ──────────────────────────────────────────────────────────────────
 
@@ -259,6 +260,9 @@ interface ExportPanelProps {
   customGradientType: "linear" | "radial"
   backgroundImage: string | null
   backgroundImageFit: "cover" | "contain"
+  selectedModelPath?: string
+  selectedMaterial?: string
+  productColor?: string | null
 }
 
 // ─── component ─────────────────────────────────────────────────────────────
@@ -273,6 +277,9 @@ export function ExportPanel({
   customGradientType,
   backgroundImage,
   backgroundImageFit,
+  selectedModelPath,
+  selectedMaterial,
+  productColor,
 }: ExportPanelProps) {
   const [activeTab, setActiveTab] = useState<"image" | "animation">("image")
   const [imageFormat, setImageFormat] = useState<string>(IMAGE_FORMATS[0].id)
@@ -718,6 +725,15 @@ export function ExportPanel({
               {exportMessage}
             </p>
           ) : null}
+
+          {/* Price Table */}
+          <div className="border-t border-slate-200 pt-4">
+            <PriceTable 
+              selectedModel={selectedModelPath || ""}
+              selectedMaterial={selectedMaterial || "standard"}
+              quantity={100}
+            />
+          </div>
         </div>
       </ScrollArea>
     </div>
