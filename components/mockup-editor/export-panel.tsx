@@ -565,6 +565,20 @@ export function ExportPanel({
                 <p className="mt-1 text-sm font-medium text-slate-900">{productColor || "Original model"}</p>
               </div>
             </div>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Label</p>
+                <p className="mt-1 text-sm font-medium text-slate-900">{labelFinishes.length}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Extra</p>
+                <p className="mt-1 text-sm font-medium text-slate-900">{extraFinishes.length}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Sticker</p>
+                <p className="mt-1 text-sm font-medium text-slate-900">{stickerMaterials.length}</p>
+              </div>
+            </div>
             <div className="mt-3 space-y-2">
               <label className="text-xs font-medium text-slate-600" htmlFor="export-quantity">
                 Quantity
@@ -804,6 +818,9 @@ export function ExportPanel({
               selectedMaterial={selectedMaterial || "standard"}
               selectedColor={productColor}
               quantity={quantity}
+              labelFinishes={labelFinishes}
+              extraFinishes={extraFinishes}
+              stickerMaterials={stickerMaterials}
             />
           </div>
         </div>

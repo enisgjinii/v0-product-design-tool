@@ -220,7 +220,7 @@ export function MockupEditor() {
     export: "Export",
     material: "Material",
     models: "Models",
-    more: "More",
+    more: "Finish",
   }
 
   useEffect(() => {

@@ -31,7 +31,7 @@ const sidebarItems: SidebarItem[] = [
   { id: "material", icon: <Layers className="h-5 w-5" />, label: "Material" },
   { id: "background", icon: <ImageIcon className="h-5 w-5" />, label: "Background" },
   { id: "export", icon: <Download className="h-5 w-5" />, label: "Export" },
-  { id: "more", icon: <Ellipsis className="h-5 w-5" />, label: "More" },
+  { id: "more", icon: <Ellipsis className="h-5 w-5" />, label: "Finish" },
 ]
 
 const mobileSidebarItems: SidebarItem[] = [
