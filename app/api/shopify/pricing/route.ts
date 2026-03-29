@@ -49,6 +49,11 @@ type PricingTier = {
   maxQty: number | null
   minQty: number
   unitPrice: number
+  variantId?: number
+}
+
+function parseGid(gid: string): number {
+  return parseInt(gid.split('/').pop() || '', 10) || 0;
 }
 
 function normalizeText(value: string | null | undefined) {
@@ -164,6 +169,7 @@ function extractQuantityTier(variant: ShopifyVariant): PricingTier | null {
         ...parsed,
         compareAtPrice: variant.compareAtPrice ? Number.parseFloat(variant.compareAtPrice.amount) : null,
         unitPrice: Number.parseFloat(variant.price.amount),
+        variantId: parseGid(variant.id),
       }
     }
   }
@@ -175,6 +181,7 @@ function extractQuantityTier(variant: ShopifyVariant): PricingTier | null {
     ...titleRange,
     compareAtPrice: variant.compareAtPrice ? Number.parseFloat(variant.compareAtPrice.amount) : null,
     unitPrice: Number.parseFloat(variant.price.amount),
+    variantId: parseGid(variant.id),
   }
 }
 
@@ -336,6 +343,7 @@ export async function POST(request: Request) {
                 unitPrice: preferredVariant
                   ? Number.parseFloat(preferredVariant.price.amount)
                   : Number.parseFloat(matchedProduct.priceRange.minVariantPrice.amount),
+                variantId: preferredVariant ? parseGid(preferredVariant.id) : undefined,
               },
             ],
     })

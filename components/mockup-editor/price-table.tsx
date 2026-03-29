@@ -19,6 +19,7 @@ type ShopifyTier = {
   maxQty: number | null
   minQty: number
   unitPrice: number
+  variantId?: number
 }
 
 type ShopifyPricingResponse = {
@@ -124,6 +125,18 @@ export function PriceTable({
   const currencyCode = pricing?.currencyCode ?? "USD"
   const subtotal = activeTier ? activeTier.unitPrice * quantity : 0
   const hasQuantityPricing = (pricing?.tiers.length ?? 0) > 1
+
+  useEffect(() => {
+    if (activeTier && window.parent !== window) {
+      window.parent.postMessage({
+        type: "updatePricing",
+        variantId: activeTier.variantId,
+        quantity: quantity,
+        price: activeTier.unitPrice,
+        subtotal: subtotal
+      }, "*");
+    }
+  }, [activeTier, quantity, subtotal]);
 
   if (isLoading) {
     return (
