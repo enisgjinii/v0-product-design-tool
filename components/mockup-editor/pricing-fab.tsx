@@ -25,7 +25,6 @@ export function PricingFab({
 }: PricingFabProps) {
   const searchParams = useSearchParams()
   const [open, setOpen] = useState(false)
-  const [quantity, setQuantity] = useState(100)
 
   const modelLabel = useMemo(() => {
     if (!selectedModelPath) return "Custom product"
@@ -73,29 +72,10 @@ export function PricingFab({
           </SheetHeader>
 
           <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500" htmlFor="pricing-fab-quantity">
-                Quantity
-              </label>
-              <Input
-                id="pricing-fab-quantity"
-                type="number"
-                min={1}
-                step={1}
-                value={quantity}
-                onChange={(event) => {
-                  const nextValue = Number.parseInt(event.target.value, 10)
-                  setQuantity(Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1)
-                }}
-                className="h-11 rounded-xl border-slate-200 bg-slate-50 text-base"
-              />
-            </div>
-
             <PriceTable
               selectedModel={selectedModelPath || ""}
               modelLabel={modelLabel}
               selectedColor={productColor}
-              quantity={quantity}
               shopifySearchTerms={shopifySearchTerms}
             />
           </div>

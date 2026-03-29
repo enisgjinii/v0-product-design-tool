@@ -32,6 +32,9 @@ type ShopifyProduct = {
   variants: {
     nodes: ShopifyVariant[]
   }
+  qtyTable?: { value: string } | null
+  priceTable?: { value: string } | null
+  unitTable?: { value: string } | null
 }
 
 type ShopifyGraphQLResponse = {
@@ -231,6 +234,9 @@ async function queryShopifyProducts(searchTerm: string) {
               id
               title
               handle
+              qtyTable: metafield(namespace: "custom", key: "quantity_table") { value }
+              priceTable: metafield(namespace: "custom", key: "price_table") { value }
+              unitTable: metafield(namespace: "custom", key: "unit_table") { value }
               priceRange {
                 minVariantPrice {
                   amount
@@ -364,6 +370,11 @@ export async function POST(request: Request) {
               },
             ],
       shopifyLive: true,
+      metafields: {
+        qtyTable: matchedProduct.qtyTable?.value ? JSON.parse(matchedProduct.qtyTable.value) : null,
+        priceTable: matchedProduct.priceTable?.value ? JSON.parse(matchedProduct.priceTable.value) : null,
+        unitTable: matchedProduct.unitTable?.value ? JSON.parse(matchedProduct.unitTable.value) : null,
+      }
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load Shopify pricing."
