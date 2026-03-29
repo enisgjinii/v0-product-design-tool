@@ -626,12 +626,11 @@ export function KonvaPrintEditor({
           <button
             type="button"
             onClick={onRequestUpload}
-            className="pointer-events-auto flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white/92 px-5 py-5 text-center shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow-md"
+            className="pointer-events-auto flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white/92 px-4 py-4 text-center shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow-md"
           >
-            <ImagePlus className="size-8 text-slate-500" />
+            <ImagePlus className="size-7 text-slate-500" />
             <div>
-              <p className="text-base font-semibold text-slate-950">Upload your images/text</p>
-              <p className="mt-1 text-sm text-slate-500">PNG, JPG, SVG</p>
+              <p className="text-sm font-semibold text-slate-950">Upload</p>
             </div>
           </button>
         </div>

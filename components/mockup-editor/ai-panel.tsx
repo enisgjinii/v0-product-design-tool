@@ -47,18 +47,17 @@ export function AiPanel() {
 
   return (
     <div className={EDITOR_PANEL_FRAME_CLASS}>
-      <div className="px-4 pb-3 pt-4">
+      <div className="px-3 pb-2 pt-3">
         <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-slate-100">
+          <span className="flex size-6 items-center justify-center rounded-lg bg-slate-100">
             <Sparkles className="size-4 text-slate-700" />
           </span>
-          <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">AI Design</h2>
+          <h2 className="text-[1rem] font-semibold tracking-[-0.02em] text-slate-950">AI</h2>
         </div>
-        <p className="mt-1 text-xs text-slate-400">Describe your label or choose a style to generate.</p>
       </div>
 
       <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
-        <div className="space-y-4 px-4 pb-4">
+        <div className="space-y-3 px-3 pb-3">
 
           {/* Prompt textarea */}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition focus-within:border-slate-950 focus-within:bg-white">
@@ -67,9 +66,9 @@ export function AiPanel() {
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Describe the label design you want…"
               rows={3}
-              className="w-full resize-none bg-transparent px-4 pt-3 text-sm text-slate-700 outline-none placeholder:text-slate-400"
+              className="w-full resize-none bg-transparent px-3 pt-3 text-sm text-slate-700 outline-none placeholder:text-slate-400"
             />
-            <div className="flex items-center justify-between px-4 pb-3">
+            <div className="flex items-center justify-between px-3 pb-3">
               <span className="text-[10px] text-slate-400">{prompt.length}/280</span>
               {prompt.length > 0 && (
                 <button
@@ -85,7 +84,7 @@ export function AiPanel() {
 
           {/* Style chips */}
           <section className="space-y-2">
-            <p className="text-xs font-medium text-slate-500">Style</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">Style</p>
             <div className="flex flex-wrap gap-2">
               {styleChips.map((style) => {
                 const isActive = selectedStyles.has(style)
@@ -95,7 +94,7 @@ export function AiPanel() {
                     type="button"
                     onClick={() => toggleStyle(style)}
                     className={cn(
-                      "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                      "rounded-full border px-2.5 py-1 text-[11px] font-medium transition",
                       isActive
                         ? "border-slate-950 bg-slate-950 text-white"
                         : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-white"
@@ -113,7 +112,7 @@ export function AiPanel() {
             type="button"
             onClick={handleGenerate}
             disabled={isGenerating || (!prompt.trim() && selectedStyles.size === 0)}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(15,23,42,0.22)] transition hover:bg-slate-800 disabled:opacity-40"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(15,23,42,0.18)] transition hover:bg-slate-800 disabled:opacity-40"
           >
             {isGenerating ? (
               <>

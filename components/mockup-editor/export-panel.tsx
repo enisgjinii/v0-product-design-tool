@@ -552,7 +552,7 @@ export function ExportPanel({
 
       <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
         <div className="space-y-4 px-4 pb-4">
-          <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+          {/* <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Order summary</p>
             <p className="mt-1 text-sm font-semibold text-slate-950">{modelLabel}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -608,7 +608,7 @@ export function ExportPanel({
                 ))}
               </div>
             ) : null}
-          </section>
+          </section> */}
 
           {activeTab === "image" ? (
             <>

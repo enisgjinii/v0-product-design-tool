@@ -1281,7 +1281,7 @@ export function MockupCanvas({
 
       <Card
         className={[
-          "absolute left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[18rem] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-[0_18px_48px_rgba(15,23,42,0.12)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[5.25rem] sm:top-1/2 sm:w-64 sm:-translate-x-0 sm:-translate-y-1/2",
+          "absolute left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[16rem] -translate-x-1/2 rounded-[1.25rem] border border-slate-200 bg-white/96 p-2.5 shadow-[0_14px_36px_rgba(15,23,42,0.1)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[4.75rem] sm:top-1/2 sm:w-56 sm:-translate-x-0 sm:-translate-y-1/2",
           isViewsPanelOpen
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none translate-y-2 opacity-0",
@@ -1297,7 +1297,6 @@ export function MockupCanvas({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-slate-950">Camera Views</p>
-              <p className="text-xs text-slate-500">Jump to a clean angle</p>
             </div>
             <Button
               className="h-8 rounded-lg border border-slate-200 px-2 text-xs text-slate-600 shadow-none hover:bg-slate-100 hover:text-slate-950"
@@ -1353,7 +1352,7 @@ export function MockupCanvas({
           }
           onClick={() => setInteractionMode("rotate")}
           size="icon"
-          title="Rotate tool"
+          title="Select"
           variant="ghost"
         >
           <MousePointer2 className="h-4 w-4" />
@@ -1366,7 +1365,7 @@ export function MockupCanvas({
           }
           onClick={() => setInteractionMode("pan")}
           size="icon"
-          title="Hand tool"
+          title="Pan"
           variant="ghost"
         >
           <Hand className="h-4 w-4" />

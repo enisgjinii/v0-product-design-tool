@@ -213,7 +213,7 @@ export function MockupEditor() {
   const mobileChromeHeight = "5.75rem"
 
   const mobileTabLabels: Record<EditorSession["activeTab"], string> = {
-    ai: "AI Design",
+    ai: "AI",
     background: "Background",
     color: "Color",
     edit: "Design",
@@ -719,32 +719,28 @@ export function MockupEditor() {
             className={[
               "pointer-events-none absolute inset-x-0 z-20 px-3 transition-all duration-300 ease-out",
               isPanelOpen
-                ? "bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] translate-y-0 opacity-100"
-                : "bottom-[calc(env(safe-area-inset-bottom)+5.4rem)] translate-y-6 opacity-0",
+                ? "bottom-[calc(env(safe-area-inset-bottom)+4.9rem)] translate-y-0 opacity-100"
+                : "bottom-[calc(env(safe-area-inset-bottom)+4.7rem)] translate-y-6 opacity-0",
             ].join(" ")}
           >
-            <div className="pointer-events-auto mx-auto max-w-[32rem] overflow-hidden rounded-t-[1.75rem] rounded-b-[1.4rem] border border-slate-200 bg-white/98 shadow-[0_28px_80px_rgba(15,23,42,0.2)] backdrop-blur">
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 pb-3 pt-3">
+            <div className="pointer-events-auto mx-auto max-w-[30rem] overflow-hidden rounded-[1.3rem] border border-slate-200 bg-white/98 shadow-[0_18px_48px_rgba(15,23,42,0.16)] backdrop-blur">
+              <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-950">{mobileTabLabels[activeTab]}</p>
-                  <p className="text-xs text-slate-500">Tools and settings</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsPanelOpen(false)}
-                  className="flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
                   aria-label="Collapse panel"
                 >
                   <ChevronLeft className="size-4" />
                 </button>
               </div>
-              <div className="flex justify-center border-b border-slate-100 px-4 pb-3">
-                <div className="h-1.5 w-12 rounded-full bg-slate-200" />
-              </div>
               <div
                 className="[&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none"
                 style={{
-                  height: `min(32rem, calc(50dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom)))`,
+                  height: `min(29rem, calc(46dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom)))`,
                 }}
               >
                 {renderPanel()}
@@ -755,15 +751,14 @@ export function MockupEditor() {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
             <div className="pointer-events-auto mx-auto max-w-[32rem]">
               {!isPanelOpen ? (
-                <div className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_18px_48px_rgba(15,23,42,0.14)] backdrop-blur">
+                <div className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_14px_36px_rgba(15,23,42,0.12)] backdrop-blur">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">Current panel</p>
                     <p className="truncate text-sm font-medium text-slate-900">{mobileTabLabels[activeTab]}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsPanelOpen(true)}
-                    className="flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+                    className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
                     aria-label="Open active panel"
                   >
                     <ChevronRight className="size-4" />
@@ -779,8 +774,8 @@ export function MockupEditor() {
           </div>
         </>
       ) : (
-        <div className="pointer-events-none absolute left-6 top-1/2 z-20 -translate-y-1/2">
-          <div className="pointer-events-auto flex items-start gap-3">
+        <div className="pointer-events-none absolute left-4 top-1/2 z-20 -translate-y-1/2">
+          <div className="pointer-events-auto flex items-start gap-2.5">
             <EditorSidebar
               activeTab={activeTab}
               onTabChange={handleSidebarTabChange}
@@ -792,7 +787,7 @@ export function MockupEditor() {
                   <button
                     type="button"
                     onClick={() => setIsPanelOpen(false)}
-                    className="absolute -right-4 top-4 z-30 flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_10px_30px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
+                    className="absolute -right-3 top-3 z-30 flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
                     aria-label="Collapse panel"
                   >
                     <ChevronLeft className="size-4" />
@@ -802,7 +797,7 @@ export function MockupEditor() {
                 <button
                   type="button"
                   onClick={() => setIsPanelOpen(true)}
-                  className="mt-2 flex size-10 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-[0_18px_48px_rgba(15,23,42,0.12)] transition hover:bg-slate-50 hover:text-slate-950"
+                  className="mt-2 flex size-9 items-center justify-center rounded-[1rem] border border-slate-200 bg-white text-slate-600 shadow-[0_14px_36px_rgba(15,23,42,0.1)] transition hover:bg-slate-50 hover:text-slate-950"
                   aria-label="Expand panel"
                 >
                   <ChevronRight className="size-4" />
