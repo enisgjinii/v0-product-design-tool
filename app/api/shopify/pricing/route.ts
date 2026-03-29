@@ -55,8 +55,14 @@ type PricingTier = {
   variantId?: number
 }
 
+type CustomTableRow = {
+  pricePerCase: string
+  pricePerPiece: string
+  quantity: string
+}
+
 function parseGid(gid: string): number {
-  return parseInt(gid.split('/').pop() || '', 10) || 0;
+  return parseInt(gid.split("/").pop() || "", 10) || 0
 }
 
 function normalizeText(value: string | null | undefined) {
@@ -71,17 +77,51 @@ function normalizeText(value: string | null | undefined) {
     .trim()
 }
 
-function buildSearchCandidates(body: PricingRequestBody) {
-  const derived = normalizeText(body.modelLabel)
-  const terms = [...(body.searchTerms ?? []), body.modelLabel ?? "", derived]
+function uniquePush(target: string[], values: Array<string | null | undefined>) {
+  for (const value of values) {
+    const normalized = normalizeText(value)
+    if (normalized.length < 2 || target.includes(normalized)) continue
+    target.push(normalized)
+  }
+}
 
-  return Array.from(
-    new Set(
-      terms
-        .map((term) => normalizeText(term))
-        .filter((term) => term.length >= 2)
-    )
-  )
+function safeDecodeURIComponent(value: string) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+function buildSearchVariants(rawValue: string | null | undefined) {
+  const value = (rawValue ?? "").trim()
+  if (!value) return []
+
+  const decoded = safeDecodeURIComponent(value)
+  const pathSegments = decoded.split("/").filter(Boolean)
+  const fileName = pathSegments[pathSegments.length - 1] ?? decoded
+  const folderName = pathSegments[pathSegments.length - 2] ?? ""
+  const variants: string[] = []
+
+  uniquePush(variants, [
+    decoded,
+    fileName,
+    folderName,
+    `${folderName} ${fileName}`,
+    normalizeText(fileName).replace(/\b(cr|v\d+)\b/g, " "),
+  ])
+
+  return variants
+}
+
+function buildSearchCandidates(body: PricingRequestBody) {
+  const candidates: string[] = []
+
+  for (const term of [...(body.searchTerms ?? []), body.modelLabel ?? ""]) {
+    uniquePush(candidates, buildSearchVariants(term))
+  }
+
+  return candidates.sort((left, right) => right.length - left.length)
 }
 
 function scoreTextMatch(haystack: string, needle: string) {
@@ -92,8 +132,20 @@ function scoreTextMatch(haystack: string, needle: string) {
   const haystackTokens = new Set(haystack.split(" "))
   return needle.split(" ").reduce((score, token) => {
     if (token.length < 2) return score
-    return haystackTokens.has(token) ? score + token.length * 8 : score
+    if (haystackTokens.has(token)) {
+      return score + token.length * 8 + (/\d/.test(token) ? 60 : 0)
+    }
+
+    if (/\d/.test(token)) {
+      return score - 25
+    }
+
+    return score
   }, 0)
+}
+
+function hasMetafieldData(product: ShopifyProduct) {
+  return Boolean(product.qtyTable?.value || product.priceTable?.value || product.unitTable?.value)
 }
 
 function pickBestProduct(products: ShopifyProduct[], searchCandidates: string[]) {
@@ -105,7 +157,9 @@ function pickBestProduct(products: ShopifyProduct[], searchCandidates: string[])
       `${product.title} ${product.handle} ${product.variants.nodes.map((variant) => `${variant.title} ${variant.sku ?? ""}`).join(" ")}`
     )
 
-    const score = searchCandidates.reduce((total, candidate) => total + scoreTextMatch(searchText, candidate), 0)
+    const score =
+      searchCandidates.reduce((total, candidate) => total + scoreTextMatch(searchText, candidate), 0) +
+      (hasMetafieldData(product) ? 75 : 0)
 
     if (score > bestScore) {
       bestScore = score
@@ -113,7 +167,10 @@ function pickBestProduct(products: ShopifyProduct[], searchCandidates: string[])
     }
   }
 
-  return bestProduct
+  return {
+    product: bestProduct,
+    score: bestScore,
+  }
 }
 
 function parseQuantityRange(rawValue: string, allowExact: boolean) {
@@ -210,14 +267,111 @@ function pickVariantForColor(variants: ShopifyVariant[], selectedColor: string |
   return bestVariant
 }
 
+function parseJsonValue(rawValue: string | null | undefined): unknown {
+  if (!rawValue) return null
+
+  try {
+    return JSON.parse(rawValue)
+  } catch {
+    return null
+  }
+}
+
+function normalizeStringList(rawValue: string | null | undefined) {
+  if (!rawValue) return null
+
+  const parsed = parseJsonValue(rawValue)
+  if (Array.isArray(parsed)) {
+    const values = parsed
+      .map((item) => (item == null ? "" : String(item).trim()))
+      .filter(Boolean)
+    return values.length ? values : null
+  }
+
+  if (typeof parsed === "string") {
+    return normalizeStringList(parsed)
+  }
+
+  const fallback = rawValue
+    .split(/\r?\n|[,;|]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+
+  return fallback.length ? fallback : null
+}
+
+function normalizeCustomTableRows(product: ShopifyProduct): CustomTableRow[] | null {
+  const qtyValues = normalizeStringList(product.qtyTable?.value)
+  const priceValues = normalizeStringList(product.priceTable?.value)
+  const unitValues = normalizeStringList(product.unitTable?.value)
+
+  if (qtyValues && priceValues && unitValues) {
+    const rowCount = Math.min(qtyValues.length, priceValues.length, unitValues.length)
+    if (rowCount > 0) {
+      return Array.from({ length: rowCount }, (_, index) => ({
+        pricePerCase: priceValues[index] ?? "",
+        pricePerPiece: unitValues[index] ?? "",
+        quantity: qtyValues[index] ?? "",
+      })).filter((row) => row.quantity || row.pricePerCase || row.pricePerPiece)
+    }
+  }
+
+  const structuredSources = [product.qtyTable?.value, product.priceTable?.value, product.unitTable?.value]
+    .map(parseJsonValue)
+    .filter(Array.isArray)
+
+  for (const source of structuredSources) {
+    const rows = source
+      .map((item) => {
+        if (!item || typeof item !== "object") return null
+        const row = item as Record<string, unknown>
+        const quantity = row.quantity ?? row.qty ?? row.label
+        const pricePerCase = row.pricePerCase ?? row.casePrice ?? row.price ?? row.case_price
+        const pricePerPiece = row.pricePerPiece ?? row.unitPrice ?? row.unit ?? row.piecePrice ?? row.unit_price
+
+        if (!quantity && !pricePerCase && !pricePerPiece) return null
+
+        return {
+          pricePerCase: pricePerCase == null ? "" : String(pricePerCase).trim(),
+          pricePerPiece: pricePerPiece == null ? "" : String(pricePerPiece).trim(),
+          quantity: quantity == null ? "" : String(quantity).trim(),
+        }
+      })
+      .filter((row): row is CustomTableRow => Boolean(row))
+
+    if (rows.length) return rows
+  }
+
+  return null
+}
+
+function buildUnavailablePricingResponse(body: PricingRequestBody, message: string) {
+  return NextResponse.json({
+    currencyCode: "USD",
+    product: {
+      handle: "custom-product",
+      title: body.modelLabel || "Custom Product",
+    },
+    tiers: [],
+    shopifyLive: false,
+    message,
+    customTable: null,
+    metafields: {
+      qtyTable: null,
+      priceTable: null,
+      unitTable: null,
+    },
+  })
+}
+
 async function queryShopifyProducts(searchTerm: string) {
-  const domain = process.env.SHOPIFY_STORE_DOMAIN
-  const token = process.env.SHOPIFY_STOREFRONT_TOKEN
+  const domain = process.env.SHOPIFY_STORE_DOMAIN?.trim()
+  const token = process.env.SHOPIFY_STOREFRONT_TOKEN?.trim()
   const apiVersion = process.env.SHOPIFY_API_VERSION || "2025-01"
 
   // If missing token, return empty array to trigger fallback
   if (!domain || !token || token === "YOUR_STOREFRONT_TOKEN_HERE") {
-    return [];
+    return []
   }
 
   const response = await fetch(`https://${domain}/api/${apiVersion}/graphql.json`, {
@@ -298,6 +452,8 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as PricingRequestBody
     const searchCandidates = buildSearchCandidates(body)
+    const domain = process.env.SHOPIFY_STORE_DOMAIN?.trim()
+    const token = process.env.SHOPIFY_STOREFRONT_TOKEN?.trim()
 
     if (!searchCandidates.length) {
       return NextResponse.json(
@@ -306,37 +462,32 @@ export async function POST(request: Request) {
       )
     }
 
-    let matchedProduct: ShopifyProduct | null = null
+    if (!domain || !token || token === "YOUR_STOREFRONT_TOKEN_HERE") {
+      return buildUnavailablePricingResponse(
+        body,
+        "Shopify pricing is not configured yet. Add a valid SHOPIFY_STOREFRONT_TOKEN in .env.local to enable live pricing."
+      )
+    }
+
+    const matchedProducts = new Map<string, ShopifyProduct>()
 
     for (const candidate of searchCandidates) {
       const products = await queryShopifyProducts(candidate)
-      if (!products.length) continue
-
-      matchedProduct = pickBestProduct(products, searchCandidates)
-      if (matchedProduct) break
+      for (const product of products) {
+        matchedProducts.set(product.id, product)
+      }
     }
 
-    if (!matchedProduct) {
-      // Fallback: No Shopify product found or token missing, return default pricing
-      return NextResponse.json({
-        currencyCode: "USD",
-        product: {
-          handle: "custom-product",
-          title: body.modelLabel || "Custom Product",
-        },
-        tiers: [
-          {
-            compareAtPrice: null,
-            label: "Standard price",
-            maxQty: null,
-            minQty: 1,
-            unitPrice: 9.99,
-            variantId: 0,
-          },
-        ],
-        shopifyLive: false,
-        message: "Live Shopify pricing unavailable, using default pricing."
-      })
+    const { product: matchedProduct, score: matchedScore } = pickBestProduct(
+      Array.from(matchedProducts.values()),
+      searchCandidates
+    )
+
+    if (!matchedProduct || matchedScore <= 0) {
+      return buildUnavailablePricingResponse(
+        body,
+        "We couldn't match this model to a Shopify product yet. Try passing a more specific product or handle in the URL."
+      )
     }
 
     const quantityTiers = matchedProduct.variants.nodes
@@ -347,6 +498,7 @@ export async function POST(request: Request) {
     const preferredVariant = pickVariantForColor(matchedProduct.variants.nodes, body.selectedColor)
     const currencyCode =
       preferredVariant?.price.currencyCode ?? matchedProduct.priceRange.minVariantPrice.currencyCode
+    const customTable = normalizeCustomTableRows(matchedProduct)
 
     return NextResponse.json({
       currencyCode,
@@ -370,14 +522,22 @@ export async function POST(request: Request) {
               },
             ],
       shopifyLive: true,
+      customTable,
       metafields: {
-        qtyTable: matchedProduct.qtyTable?.value ? JSON.parse(matchedProduct.qtyTable.value) : null,
-        priceTable: matchedProduct.priceTable?.value ? JSON.parse(matchedProduct.priceTable.value) : null,
-        unitTable: matchedProduct.unitTable?.value ? JSON.parse(matchedProduct.unitTable.value) : null,
+        qtyTable: customTable?.map((row) => row.quantity) ?? normalizeStringList(matchedProduct.qtyTable?.value),
+        priceTable: customTable?.map((row) => row.pricePerCase) ?? normalizeStringList(matchedProduct.priceTable?.value),
+        unitTable: customTable?.map((row) => row.pricePerPiece) ?? normalizeStringList(matchedProduct.unitTable?.value),
       }
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load Shopify pricing."
+    if (/storefront token|unauthorized|shopify request failed/i.test(message)) {
+      return buildUnavailablePricingResponse(
+        {},
+        "Shopify rejected the configured Storefront token. Replace SHOPIFY_STOREFRONT_TOKEN with a valid Storefront API token."
+      )
+    }
+
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

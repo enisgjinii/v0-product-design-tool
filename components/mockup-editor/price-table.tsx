@@ -24,10 +24,17 @@ type ShopifyTier = {
 
 type ShopifyPricingResponse = {
   currencyCode: string
+  customTable?: Array<{
+    pricePerCase: string
+    pricePerPiece: string
+    quantity: string
+  }> | null
+  message?: string
   product: {
     handle: string
     title: string
   }
+  shopifyLive: boolean
   tiers: ShopifyTier[]
   metafields?: {
     qtyTable: string[] | null
@@ -118,7 +125,7 @@ export function PriceTable({
   }, [modelLabel, selectedColor, selectedModel, shopifySearchTerms])
 
   const activeTier = useMemo(() => {
-    if (!pricing?.tiers.length) return null
+    if (!pricing?.shopifyLive || !pricing.tiers.length) return null
 
     return (
       pricing.tiers.find((tier) => quantity >= tier.minQty && (tier.maxQty === null || quantity <= tier.maxQty)) ??
@@ -132,7 +139,7 @@ export function PriceTable({
   const hasQuantityPricing = (pricing?.tiers.length ?? 0) > 1
 
   useEffect(() => {
-    if (activeTier && window.parent !== window) {
+    if (activeTier?.variantId && window.parent !== window) {
       window.parent.postMessage({
         type: "updatePricing",
         variantId: activeTier.variantId,
@@ -168,12 +175,42 @@ export function PriceTable({
     )
   }
 
-  if (!pricing || !activeTier) {
+  if (!pricing) {
     return null
   }
 
-  const { qtyTable, priceTable, unitTable } = pricing.metafields || {}
-  const hasCustomTable = qtyTable && priceTable && unitTable && qtyTable.length > 0
+  if (!pricing.shopifyLive) {
+    return (
+      <div className={cn("rounded-2xl border border-amber-200 bg-amber-50 p-4", className)}>
+        <div className="flex items-start gap-2">
+          <AlertCircle className="mt-0.5 size-4 text-amber-600" />
+          <div>
+            <p className="text-sm font-semibold text-amber-900">Shopify pricing unavailable</p>
+            <p className="mt-1 text-xs leading-5 text-amber-800">
+              {pricing.message || "Live Shopify pricing is not available for this product right now."}
+            </p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!activeTier) {
+    return null
+  }
+
+  const customTableRows =
+    pricing.customTable && pricing.customTable.length > 0
+      ? pricing.customTable
+      : pricing.metafields?.qtyTable && pricing.metafields?.priceTable && pricing.metafields?.unitTable
+        ? pricing.metafields.qtyTable.map((quantityValue, index) => ({
+            pricePerCase: pricing.metafields?.priceTable?.[index] ?? "",
+            pricePerPiece: pricing.metafields?.unitTable?.[index] ?? "",
+            quantity: quantityValue,
+          }))
+        : []
+
+  const hasCustomTable = customTableRows.length > 0
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -189,11 +226,11 @@ export function PriceTable({
                 </tr>
               </thead>
               <tbody>
-                {qtyTable.map((qty, i) => (
-                  <tr key={i} className="hover:bg-slate-50 transition">
-                    <td className="border-b border-slate-200 px-3 py-3.5 text-slate-700">{qty}</td>
-                    <td className="border-b border-l border-slate-200 px-3 py-3.5 text-slate-700">{priceTable[i]}</td>
-                    <td className="border-b border-l border-slate-200 px-3 py-3.5 text-slate-700">{unitTable[i]}</td>
+                {customTableRows.map((row, index) => (
+                  <tr key={`${row.quantity}-${index}`} className="hover:bg-slate-50 transition">
+                    <td className="border-b border-slate-200 px-3 py-3.5 text-slate-700">{row.quantity}</td>
+                    <td className="border-b border-l border-slate-200 px-3 py-3.5 text-slate-700">{row.pricePerCase}</td>
+                    <td className="border-b border-l border-slate-200 px-3 py-3.5 text-slate-700">{row.pricePerPiece}</td>
                   </tr>
                 ))}
                 <tr>
@@ -324,7 +361,7 @@ export function PriceTable({
         <button
           type="button"
           onClick={() => {
-            if (activeTier && window.parent !== window) {
+            if (activeTier?.variantId && window.parent !== window) {
               window.parent.postMessage({
                 type: "addToCart",
                 variantId: activeTier.variantId,
@@ -332,7 +369,8 @@ export function PriceTable({
               }, "*");
             }
           }}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 font-medium text-white transition hover:bg-slate-800"
+          disabled={!activeTier?.variantId}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           <ShoppingCart className="size-5" />
           Add to Cart
