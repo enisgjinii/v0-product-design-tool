@@ -135,9 +135,6 @@ export function MorePanel({
         <div className="flex items-start justify-between gap-2.5">
           <div className="space-y-0.5">
             <h2 className="text-[1rem] font-semibold tracking-[-0.03em] text-slate-950">Finish</h2>
-            <p className="max-w-[14rem] text-[12px] leading-4.5 text-slate-500">
-              One choice per category. Finish changes are shown only on the 3D label and top area.
-            </p>
           </div>
           <button
             type="button"

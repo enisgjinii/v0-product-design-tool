@@ -129,7 +129,7 @@ export function AiPanel() {
           </button>
 
           {/* Suggestions */}
-          <section className="space-y-2 border-t border-slate-200 pt-4">
+          {/* <section className="space-y-2 border-t border-slate-200 pt-4">
             <p className="text-xs font-medium text-slate-500">Try a suggestion</p>
             <div className="space-y-2">
               {suggestions.map((s) => (
@@ -143,7 +143,7 @@ export function AiPanel() {
                 </button>
               ))}
             </div>
-          </section>
+          </section> */}
 
         </div>
       </ScrollArea>

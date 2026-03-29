@@ -57,12 +57,12 @@ export function EditPanel({
 
   return (
     <div className={cn(EDITOR_PANEL_FRAME_CLASS, "min-w-0")}>
-      <div className="flex items-center px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Design</h2>
+      <div className="flex items-center px-3 pb-2 pt-3">
+        <h2 className="text-[1rem] font-semibold tracking-[-0.02em] text-slate-950">Design</h2>
       </div>
 
       <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
-        <div className="min-w-0 space-y-4 px-4 pb-4">
+        <div className="min-w-0 space-y-3 px-3 pb-3">
 
           {/* Upload zone */}
           <div
@@ -70,33 +70,33 @@ export function EditPanel({
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             className={cn(
-              "flex min-h-[16rem] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border border-dashed px-4 py-6 text-center transition sm:min-h-[17rem]",
+              "flex min-h-[11rem] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed px-4 py-4 text-center transition sm:min-h-[12rem]",
               isDragging
                 ? "border-slate-950 bg-slate-100/50"
                 : "border-slate-300 bg-transparent hover:bg-slate-50/30"
             )}
           >
             <div className="mx-auto max-w-[13rem] space-y-1 text-center">
-              <p className="text-base font-medium text-slate-900">
-                {isDragging ? "Drop to upload" : "Upload & design"}
+              <p className="text-sm font-medium text-slate-900">
+                {isDragging ? "Drop image" : "Upload"}
               </p>
-              <p className="text-xs leading-5 text-slate-400">PNG / JPG · {printSurfaceDimensions.textureWidth} × {printSurfaceDimensions.textureHeight} px</p>
+              <p className="text-[11px] leading-4 text-slate-400">{printSurfaceDimensions.textureWidth} × {printSurfaceDimensions.textureHeight}px</p>
             </div>
             <button
               type="button"
               onClick={onOpenUploadDesign}
-              className="inline-flex min-h-10 w-full max-w-[11rem] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
+              className="inline-flex min-h-9 w-full max-w-[10rem] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
             >
-              Open studio
+              Open
             </button>
           </div>
 
           {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={onAddText}
-              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition hover:bg-white"
+              className="flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 transition hover:bg-white"
             >
               <Type className="size-4 text-slate-500" />
               Add Text
@@ -104,7 +104,7 @@ export function EditPanel({
             <button
               type="button"
               onClick={onClearAll}
-              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
+              className="flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
             >
               <Trash2 className="size-4" />
               Clear All
@@ -112,19 +112,19 @@ export function EditPanel({
           </div>
 
           {/* Layers */}
-          <section className="space-y-3 border-t border-slate-200 pt-4">
-            <p className="text-sm font-medium text-slate-700">Layers</p>
+          <section className="space-y-2 border-t border-slate-200 pt-3">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Layers</p>
             {layers.length === 0 ? (
-              <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50">
+              <div className="flex aspect-[2.5] w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 bg-slate-50">
                 <ImageIcon className="size-5 text-slate-300" />
-                <p className="text-xs text-slate-400">No layers yet</p>
+                <p className="text-[11px] text-slate-400">Empty</p>
               </div>
             ) : (
               <div className="min-w-0 space-y-2">
                 {layers.map((layer) => (
                   <div
                     key={layer.id}
-                    className="flex min-w-0 items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
+                    className="flex min-w-0 items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5"
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white">
                       {layer.type === "image" ? (

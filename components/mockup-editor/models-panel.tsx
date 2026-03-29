@@ -151,12 +151,12 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
 
   return (
     <div className={EDITOR_PANEL_FRAME_CLASS}>
-      <div className="px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Models</h2>
+      <div className="px-3 pb-2 pt-3">
+        <h2 className="text-[1rem] font-semibold tracking-[-0.02em] text-slate-950">Models</h2>
       </div>
 
-      <div className={cn(EDITOR_PANEL_SCROLL_CLASS, "overflow-y-auto px-4 pb-4")}>
-        <div className="space-y-3">
+      <div className={cn(EDITOR_PANEL_SCROLL_CLASS, "overflow-y-auto px-3 pb-3")}>
+        <div className="space-y-2.5">
 
           {/* Search */}
           <div className="relative">
@@ -165,7 +165,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search models…"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-950 focus:bg-white"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-950 focus:bg-white"
             />
           </div>
 
@@ -177,7 +177,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
               setShowAll(false)
             }}
           >
-            <SelectTrigger className="h-11 w-full rounded-xl border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
+            <SelectTrigger className="h-10 w-full rounded-xl border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
               <SelectValue placeholder="Choose a category" />
             </SelectTrigger>
             <SelectContent className="max-h-64 border-slate-200 bg-white text-slate-900">
@@ -191,7 +191,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
 
           {/* Results header */}
           <div className="flex items-center justify-between">
-            <p className="text-xs text-slate-500">
+            <p className="text-[11px] text-slate-500">
               {showAll ? `${filteredModels.length} results` : `${categoryResultCount} in category`}
             </p>
             <button
@@ -221,7 +221,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
                     type="button"
                     onClick={() => onSelectModel(model.path)}
                     className={cn(
-                      "relative flex min-h-[80px] flex-col items-center justify-start rounded-xl border px-1.5 py-2.5 text-center transition",
+                      "relative flex min-h-[68px] flex-col items-center justify-start rounded-xl border px-1.5 py-2 text-center transition",
                       isSelected
                         ? "border-slate-950 bg-slate-100 shadow-sm"
                         : "border-slate-200 bg-slate-50 hover:bg-white"
@@ -233,10 +233,10 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
                       </span>
                     )}
                     <span
-                      className="mb-1.5 mt-1 size-7 rounded-full border border-slate-200 shadow-sm"
+                      className="mb-1 mt-0.5 size-6 rounded-full border border-slate-200 shadow-sm"
                       style={isGradient ? { background: colorValue } : { backgroundColor: colorValue }}
                     />
-                    <span className="line-clamp-2 block w-full text-[10px] font-medium leading-[1.15] text-slate-800">
+                    <span className="line-clamp-2 block w-full text-[9px] font-medium leading-[1.15] text-slate-800">
                       {displayName}
                     </span>
                     <span className="mt-0.5 line-clamp-1 text-[9px] text-slate-500">{model.category}</span>

@@ -49,7 +49,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
 
   if (isMobile) {
     return (
-      <Card className="w-full rounded-[1.4rem] border border-slate-200/90 bg-white/98 p-1.5 shadow-[0_22px_56px_rgba(15,23,42,0.18)] backdrop-blur">
+      <Card className="w-full rounded-[1.1rem] border border-slate-200/90 bg-white/98 p-1 shadow-[0_16px_40px_rgba(15,23,42,0.14)] backdrop-blur">
         <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {mobileSidebarItems.map((item) => (
           <Button
@@ -58,7 +58,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
             onClick={() => onTabChange(item.id)}
             variant={activeTab === item.id ? "default" : "ghost"}
             className={cn(
-              "h-14 min-w-[4.8rem] shrink-0 flex-col gap-1 rounded-[1rem] px-2.5 text-[10px] shadow-none",
+              "h-12 min-w-[4.25rem] shrink-0 flex-col gap-0.5 rounded-[0.9rem] px-2 text-[9px] shadow-none",
               activeTab === item.id
                 ? "bg-slate-950 text-white hover:bg-slate-950"
                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -75,15 +75,15 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
   }
 
   return (
-    <Card className="w-[72px] gap-1 rounded-2xl border border-slate-200 bg-white px-2.5 py-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)]">
-      <div className="mb-1.5 flex justify-center">
-        <div className="rounded-xl border border-slate-200 bg-slate-950 p-1.5 shadow-sm">
+    <Card className="w-[64px] gap-1 rounded-[1.25rem] border border-slate-200 bg-white px-2 py-2 shadow-[0_14px_36px_rgba(15,23,42,0.1)]">
+      <div className="mb-1 flex justify-center">
+        <div className="rounded-[0.9rem] border border-slate-200 bg-slate-950 p-1.5 shadow-sm">
           <Image
             src="/PackTHC%20Logo%20-%20WHITE.png"
             alt="PackTHC"
             width={36}
             height={36}
-            className="h-7 w-7 object-contain"
+            className="h-6 w-6 object-contain"
             priority
           />
         </div>
@@ -96,7 +96,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
         onClick={() => onTabChange(item.id)}
         variant={activeTab === item.id ? "default" : "ghost"}
         className={cn(
-          "h-10 w-full flex-col gap-0.5 rounded-xl px-1 text-[9px] shadow-none",
+          "h-9 w-full flex-col gap-0.5 rounded-[0.9rem] px-1 text-[8px] shadow-none",
           activeTab === item.id
             ? "bg-slate-950 text-white hover:bg-slate-950"
             : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -115,7 +115,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
         variant="ghost"
         onClick={() => onTabChange("ai")}
         className={cn(
-          "h-10 w-full flex-col gap-0.5 rounded-xl px-1 text-[9px] shadow-none",
+          "h-9 w-full flex-col gap-0.5 rounded-[0.9rem] px-1 text-[8px] shadow-none",
           activeTab === "ai"
             ? "bg-slate-950 text-white hover:bg-slate-950"
             : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
@@ -123,7 +123,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
         aria-pressed={activeTab === "ai"}
       >
         <Bot className="h-5 w-5" />
-        <span className="font-medium">AI Design</span>
+        <span className="font-medium">AI</span>
       </Button>
     </Card>
   )
