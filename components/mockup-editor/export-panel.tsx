@@ -9,8 +9,7 @@ import {
   Square,
   Video,
 } from "lucide-react"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Input } from "@/components/ui/input"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import {
   Select,
   SelectContent,
@@ -18,10 +17,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import type { MockupExportHandle } from "./mockup-canvas"
 import { EDITOR_PANEL_FRAME_CLASS, EDITOR_PANEL_SCROLL_CLASS } from "./panel-shell"
-import { PriceTable } from "./price-table"
 
 // ─── data ──────────────────────────────────────────────────────────────────
 
@@ -46,14 +45,54 @@ const VIDEO_RESOLUTIONS = [
 
 const VIDEO_FORMATS = ["WebM", "MP4"] as const
 
-const ANIMATIONS = [
-  { id: "rotation", name: "360° Rotation", duration: "8s", durationMs: 8000 },
-  { id: "multi-axis", name: "Multi-Axis Spin", duration: "10s", durationMs: 10000 },
-  { id: "float", name: "Gentle Float", duration: "8s", durationMs: 8000 },
-  { id: "heartbeat", name: "Heartbeat Pulse", duration: "7s", durationMs: 7000 },
-  { id: "zoom", name: "Zoom In / Scale", duration: "7s", durationMs: 7000 },
-  { id: "drop", name: "Drop In", duration: "6s", durationMs: 6000 },
+type AnimationPreset = {
+  duration: string
+  durationMs: number
+  group: string
+  id: string
+  name: string
+}
+
+const ANIMATION_VARIANTS = [
+  { label: "Classic", durationMs: 6000 },
+  { label: "Smooth", durationMs: 7000 },
+  { label: "Studio", durationMs: 8000 },
+  { label: "Hero", durationMs: 9000 },
+  { label: "Sweep", durationMs: 10000 },
+  { label: "Turbo", durationMs: 6000 },
+  { label: "Punch", durationMs: 7000 },
+  { label: "Focus", durationMs: 8000 },
+  { label: "Lift", durationMs: 9000 },
+  { label: "Finale", durationMs: 10000 },
 ] as const
+
+const ANIMATION_FAMILIES = [
+  { id: "spin", title: "Spin" },
+  { id: "multi-axis", title: "Multi-Axis" },
+  { id: "float", title: "Float" },
+  { id: "pulse", title: "Pulse" },
+  { id: "drop", title: "Drop" },
+  { id: "orbit", title: "Orbit" },
+  { id: "wobble", title: "Wobble" },
+  { id: "reveal", title: "Reveal" },
+  { id: "bounce", title: "Bounce" },
+  { id: "drift", title: "Drift" },
+] as const
+
+const ANIMATION_GROUPS = ANIMATION_FAMILIES.map((family) => ({
+  id: family.id,
+  title: family.title,
+  presets: ANIMATION_VARIANTS.map((variant, index) => ({
+    id: `${family.id}__${String(index + 1).padStart(2, "0")}`,
+    name: `${family.title} ${variant.label}`,
+    durationMs: variant.durationMs,
+    duration: `${variant.durationMs / 1000}s`,
+    group: family.title,
+  })),
+}))
+
+const ANIMATIONS: AnimationPreset[] = ANIMATION_GROUPS.flatMap((group) => group.presets)
+const ANIMATION_LOOKUP = new Map(ANIMATIONS.map((animation) => [animation.id, animation]))
 
 const PRESET_BG_COLORS: Record<string, string> = {
   studio: "#f6f7fb",
@@ -293,7 +332,7 @@ export function ExportPanel({
   const [imageResolution, setImageResolution] = useState<string>(IMAGE_RESOLUTIONS[2].id)
   const [videoFormat, setVideoFormat] = useState<string>(VIDEO_FORMATS[0])
   const [videoResolution, setVideoResolution] = useState<string>(VIDEO_RESOLUTIONS[2].id)
-  const [quantity, setQuantity] = useState(100)
+  const [activeAnimationGroup, setActiveAnimationGroup] = useState<string>(ANIMATION_GROUPS[0]?.id ?? "spin")
   const [exportingImage, setExportingImage] = useState(false)
   const [exportMessage, setExportMessage] = useState<string | null>(null)
   const [recordingId, setRecordingId] = useState<string | null>(null)
@@ -323,25 +362,6 @@ export function ExportPanel({
       }),
     []
   )
-
-  const finishSummary = useMemo(
-    () => [
-      ...labelFinishes,
-      ...extraFinishes,
-      ...stickerMaterials.map((item) => `${item} sticker`),
-    ],
-    [extraFinishes, labelFinishes, stickerMaterials]
-  )
-
-  const modelLabel = useMemo(() => {
-    if (!selectedModelPath) return "No product selected"
-    return selectedModelPath
-      .split("/")
-      .pop()
-      ?.replace(/\.glb$/i, "")
-      .replace(/\s+/g, " ")
-      .trim() ?? "Selected product"
-  }, [selectedModelPath])
 
   useEffect(() => {
     const currentOption = videoFormatOptions.find((option) => option.format === videoFormat)
@@ -417,7 +437,11 @@ export function ExportPanel({
       return
     }
 
-    const animation = ANIMATIONS.find((a) => a.id === animId)!
+    const animation = ANIMATION_LOOKUP.get(animId)
+    if (!animation) {
+      setExportMessage("Animation preset could not be found.")
+      return
+    }
     const resolution =
       VIDEO_RESOLUTIONS.find((option) => option.id === videoResolution) ?? VIDEO_RESOLUTIONS[2]
     const compositionCanvas = document.createElement("canvas")
@@ -527,12 +551,12 @@ export function ExportPanel({
   return (
     <div className={EDITOR_PANEL_FRAME_CLASS}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pb-3 pt-4">
-        <h2 className="text-[1.1rem] font-semibold tracking-[-0.02em] text-slate-950">Export</h2>
+      <div className="flex items-center justify-between px-3 pb-2 pt-3">
+        <h2 className="text-[1rem] font-semibold tracking-[-0.02em] text-slate-950">Export</h2>
       </div>
 
       {/* Tab switcher */}
-      <div className="px-4 pb-4">
+      <div className="px-3 pb-3">
         <div className="grid grid-cols-2 rounded-xl border border-slate-200 bg-slate-100 p-1">
           {(["image", "animation"] as const).map((tab) => (
             <button
@@ -540,7 +564,7 @@ export function ExportPanel({
               type="button"
               onClick={() => setActiveTab(tab)}
               className={cn(
-                "rounded-[0.7rem] px-3 py-2 text-sm font-medium capitalize text-slate-600 transition",
+                "rounded-[0.7rem] px-3 py-1.5 text-sm font-medium capitalize text-slate-600 transition",
                 activeTab === tab ? "bg-slate-950 text-white shadow-sm" : "hover:bg-white"
               )}
             >
@@ -551,65 +575,7 @@ export function ExportPanel({
       </div>
 
       <ScrollArea className={EDITOR_PANEL_SCROLL_CLASS}>
-        <div className="space-y-4 px-4 pb-4">
-          {/* <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Order summary</p>
-            <p className="mt-1 text-sm font-semibold text-slate-950">{modelLabel}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Material</p>
-                <p className="mt-1 text-sm font-medium capitalize text-slate-900">{selectedMaterial || "Standard"}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Color</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">{productColor || "Original model"}</p>
-              </div>
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Label</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">{labelFinishes.length}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Extra</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">{extraFinishes.length}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-400">Sticker</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">{stickerMaterials.length}</p>
-              </div>
-            </div>
-            <div className="mt-3 space-y-2">
-              <label className="text-xs font-medium text-slate-600" htmlFor="export-quantity">
-                Quantity
-              </label>
-              <Input
-                id="export-quantity"
-                type="number"
-                min={1}
-                step={1}
-                value={quantity}
-                onChange={(event) => {
-                  const nextValue = Number.parseInt(event.target.value, 10)
-                  setQuantity(Number.isFinite(nextValue) && nextValue > 0 ? nextValue : 1)
-                }}
-                className="h-11 rounded-xl border-slate-200 bg-white"
-              />
-            </div>
-            {finishSummary.length > 0 ? (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {finishSummary.map((item) => (
-                  <span
-                    key={item}
-                    className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600"
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </section> */}
-
+        <div className="space-y-3 px-3 pb-3">
           {activeTab === "image" ? (
             <>
               {/* Format */}
@@ -662,7 +628,7 @@ export function ExportPanel({
                 type="button"
                 disabled={exportingImage}
                 onClick={handleDownloadImage}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-60"
               >
                 {exportingImage ? (
                   <>
@@ -739,64 +705,87 @@ export function ExportPanel({
 
               {/* Animation list */}
               <section className="space-y-2 border-t border-slate-200 pt-3">
-                {ANIMATIONS.map((anim) => {
-                  const isRecording = recordingId === anim.id
-                  const isPreviewing = previewingId === anim.id
-                  const isBusy = !!recordingId && !isRecording
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                  <span>{ANIMATIONS.length} presets</span>
+                  <span>{ANIMATION_GROUPS.length} tabs</span>
+                </div>
 
-                  return (
-                    <div
-                      key={anim.id}
-                      className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"
-                    >
-                      {/* Preview/stop button */}
-                      <button
-                        type="button"
-                        disabled={isBusy || isRecording}
-                        onClick={() => handlePreviewAnimation(anim.id)}
-                        className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition",
-                          "hover:border-slate-300 hover:bg-slate-50",
-                          isPreviewing && "border-slate-950 bg-slate-100 text-slate-950",
-                          (isBusy || isRecording) && "opacity-40"
-                        )}
-                        aria-label={isPreviewing ? "Stop preview" : "Preview animation"}
-                      >
-                        {isPreviewing ? (
-                          <Square className="size-3.5 fill-current" />
-                        ) : (
-                          <Play className="ml-0.5 size-3.5 fill-current" />
-                        )}
-                      </button>
+                <Tabs value={activeAnimationGroup} onValueChange={setActiveAnimationGroup} className="gap-3">
+                  <ScrollArea className="w-full rounded-xl border border-slate-200 bg-slate-50">
+                    <TabsList className="inline-flex h-10 min-w-max justify-start gap-1 rounded-none bg-transparent p-1">
+                      {ANIMATION_GROUPS.map((group) => (
+                        <TabsTrigger
+                          key={group.id}
+                          value={group.id}
+                          className="h-8 flex-none rounded-lg px-3 text-[11px] sm:text-xs"
+                        >
+                          {group.title}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                    <ScrollBar orientation="horizontal" />
+                  </ScrollArea>
 
-                      {/* Name & duration */}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-800">{anim.name}</p>
-                        <p className="text-xs text-slate-400">{anim.duration}</p>
-                      </div>
+                  {ANIMATION_GROUPS.map((group) => (
+                    <TabsContent key={group.id} value={group.id} className="space-y-2.5">
+                      {group.presets.map((anim) => {
+                        const isRecording = recordingId === anim.id
+                        const isPreviewing = previewingId === anim.id
+                        const isBusy = !!recordingId && !isRecording
 
-                      {/* Download / recording indicator */}
-                      <button
-                        type="button"
-                        disabled={isBusy || isRecording}
-                        onClick={() => handleDownloadAnimation(anim.id)}
-                        className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition",
-                          "hover:border-slate-300 hover:bg-slate-50",
-                          isRecording && "border-[#ef4444] bg-[#fef2f2] text-[#ef4444]",
-                          isBusy && "opacity-40"
-                        )}
-                        aria-label={isRecording ? "Recording…" : "Download animation"}
-                      >
-                        {isRecording ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Download className="size-4" />
-                        )}
-                      </button>
-                    </div>
-                  )
-                })}
+                        return (
+                          <div
+                            key={anim.id}
+                            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5"
+                          >
+                            <button
+                              type="button"
+                              disabled={isBusy || isRecording}
+                              onClick={() => handlePreviewAnimation(anim.id)}
+                              className={cn(
+                                "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition",
+                                "hover:border-slate-300 hover:bg-slate-50",
+                                isPreviewing && "border-slate-950 bg-slate-100 text-slate-950",
+                                (isBusy || isRecording) && "opacity-40"
+                              )}
+                              aria-label={isPreviewing ? "Stop preview" : "Preview animation"}
+                            >
+                              {isPreviewing ? (
+                                <Square className="size-3.5 fill-current" />
+                              ) : (
+                                <Play className="ml-0.5 size-3.5 fill-current" />
+                              )}
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium text-slate-800">{anim.name}</p>
+                              <p className="text-xs text-slate-400">{anim.duration}</p>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={isBusy || isRecording}
+                              onClick={() => handleDownloadAnimation(anim.id)}
+                              className={cn(
+                                "flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition",
+                                "hover:border-slate-300 hover:bg-slate-50",
+                                isRecording && "border-[#ef4444] bg-[#fef2f2] text-[#ef4444]",
+                                isBusy && "opacity-40"
+                              )}
+                              aria-label={isRecording ? "Recording…" : "Download animation"}
+                            >
+                              {isRecording ? (
+                                <Loader2 className="size-4 animate-spin" />
+                              ) : (
+                                <Download className="size-4" />
+                              )}
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </TabsContent>
+                  ))}
+                </Tabs>
               </section>
 
               <p className="text-center text-[11px] text-slate-400">
@@ -811,20 +800,9 @@ export function ExportPanel({
             </p>
           ) : null}
 
-          {/* Price Table */}
-          <div className="border-t border-slate-200 pt-4">
-            <PriceTable 
-              selectedModel={selectedModelPath || ""}
-              selectedMaterial={selectedMaterial || "standard"}
-              selectedColor={productColor}
-              quantity={quantity}
-              labelFinishes={labelFinishes}
-              extraFinishes={extraFinishes}
-              stickerMaterials={stickerMaterials}
-            />
-          </div>
         </div>
       </ScrollArea>
+
     </div>
   )
 }

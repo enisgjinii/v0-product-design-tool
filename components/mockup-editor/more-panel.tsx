@@ -226,7 +226,6 @@ export function MorePanel({
               </div>
             )}
           </div>
-
         </div>
       </ScrollArea>
     </div>

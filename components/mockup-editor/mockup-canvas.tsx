@@ -167,6 +167,47 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
+function parseAnimationPreset(type: string) {
+  const legacyFamilyMap: Record<string, string> = {
+    "barrel-roll": "multi-axis",
+    bounce: "bounce",
+    drift: "drift",
+    drop: "drop",
+    float: "float",
+    heartbeat: "pulse",
+    hero: "reveal",
+    "hover-spin": "float",
+    "multi-axis": "multi-axis",
+    orbit: "orbit",
+    pendulum: "wobble",
+    "pulse-spin": "pulse",
+    rise: "drift",
+    rotation: "spin",
+    "slow-reveal": "reveal",
+    "snap-turn": "spin",
+    spiral: "orbit",
+    tilt: "reveal",
+    wave: "wobble",
+    wobble: "wobble",
+    zoom: "pulse",
+  }
+
+  const [rawFamily, rawVariant] = type.split("__")
+  const parsedVariant = Number.parseInt(rawVariant ?? "1", 10)
+  const variantIndex = Number.isFinite(parsedVariant) ? clamp(parsedVariant - 1, 0, 9) : 0
+  const family = rawVariant ? rawFamily : (legacyFamilyMap[type] ?? rawFamily)
+  const normalized = variantIndex / 9
+
+  return {
+    family,
+    variantIndex,
+    speed: 0.8 + normalized * 0.9,
+    tilt: 0.04 + normalized * 0.2,
+    travel: 0.03 + normalized * 0.18,
+    zoomAmount: 0.03 + normalized * 0.13,
+  }
+}
+
 function mixHexColors(startHex: string, endHex: string, weight = 0.5) {
   const start = new THREE.Color(startHex)
   const end = new THREE.Color(endHex)
@@ -397,60 +438,116 @@ function SceneContents({
 
     if (anim) {
       const t = (performance.now() - anim.startTime) / 1000
+      const preset = parseAnimationPreset(anim.type)
 
-      switch (anim.type) {
-        case "rotation":
-          rotationGroup.rotation.y = baseRotY + (t / 8) * Math.PI * 2
+      switch (preset.family) {
+        case "spin":
+          rotationGroup.rotation.y = baseRotY + t * preset.speed * 0.72
           rotationGroup.rotation.x = 0
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = 0
           rotationGroup.position.y = 0
-          zoomGroup.scale.setScalar(baseZoom)
+          zoomGroup.scale.setScalar(baseZoom * (1 + Math.sin(t * preset.speed * 0.6) * preset.zoomAmount * 0.15))
           break
         case "multi-axis":
-          rotationGroup.rotation.y = baseRotY + (t / 10) * Math.PI * 2
-          rotationGroup.rotation.x = Math.sin(t * 1.1) * 0.22
+          rotationGroup.rotation.y = baseRotY + t * preset.speed * 0.56
+          rotationGroup.rotation.x = Math.sin(t * preset.speed * 1.3) * preset.tilt
+          rotationGroup.rotation.z = Math.cos(t * preset.speed) * preset.tilt * 0.55
+          rotationGroup.position.x = 0
           rotationGroup.position.y = 0
           zoomGroup.scale.setScalar(baseZoom)
           break
         case "float":
-          rotationGroup.rotation.y = baseRotY + (t / 28) * Math.PI * 2
-          rotationGroup.rotation.x = 0
-          rotationGroup.position.y = Math.sin(t * 0.9) * 0.08
+          rotationGroup.rotation.y = baseRotY + t * preset.speed * 0.18
+          rotationGroup.rotation.x = Math.sin(t * preset.speed * 0.8) * preset.tilt * 0.35
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = 0
+          rotationGroup.position.y = Math.sin(t * preset.speed * 0.85) * preset.travel * 0.7
           zoomGroup.scale.setScalar(baseZoom)
           break
-        case "heartbeat": {
-          const beat = Math.max(0, Math.sin(t * Math.PI * 1.4))
-          rotationGroup.rotation.y = baseRotY
+        case "pulse": {
+          const pulse = (Math.sin(t * preset.speed * 2.1) + 1) / 2
+          rotationGroup.rotation.y = baseRotY + t * preset.speed * 0.28
           rotationGroup.rotation.x = 0
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = 0
           rotationGroup.position.y = 0
-          zoomGroup.scale.setScalar(baseZoom * (1 + beat * beat * 0.08))
-          break
-        }
-        case "zoom": {
-          const cycle = (t % 7) / 7
-          rotationGroup.rotation.y = baseRotY
-          rotationGroup.rotation.x = 0
-          rotationGroup.position.y = 0
-          zoomGroup.scale.setScalar(baseZoom * (1 + Math.sin(cycle * Math.PI * 2) * 0.16))
+          zoomGroup.scale.setScalar(baseZoom * (1 + pulse * preset.zoomAmount))
           break
         }
         case "drop": {
-          const d = 0.55
-          const ease = Math.min(t / d, 1)
-          const drop = 1 - Math.pow(1 - ease, 3)
-          const bounceT = t - d
-          const bounce = bounceT > 0 ? Math.sin(bounceT * 9) * Math.exp(-bounceT * 5) * 0.12 : 0
-          rotationGroup.position.y = -2.5 * (1 - drop) + bounce
-          rotationGroup.rotation.y = baseRotY
+          const dropDuration = Math.max(0.45, 1.2 - preset.variantIndex * 0.05)
+          const ease = Math.min(t / dropDuration, 1)
+          const landing = 1 - Math.pow(1 - ease, 3)
+          const bounceT = t - dropDuration
+          const bounce = bounceT > 0 ? Math.sin(bounceT * (8 + preset.variantIndex * 0.4)) * Math.exp(-bounceT * 4.8) * preset.travel : 0
+          rotationGroup.rotation.y = baseRotY + Math.sin(t * preset.speed * 0.7) * preset.tilt * 0.4
           rotationGroup.rotation.x = 0
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = 0
+          rotationGroup.position.y = -2.2 * (1 - landing) + bounce
           zoomGroup.scale.setScalar(baseZoom)
           break
         }
+        case "orbit":
+          rotationGroup.rotation.y = baseRotY + t * preset.speed * 0.48
+          rotationGroup.rotation.x = Math.sin(t * preset.speed * 0.9) * preset.tilt * 0.4
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = Math.sin(t * preset.speed * 0.7) * preset.travel
+          rotationGroup.position.y = Math.cos(t * preset.speed * 0.7) * preset.travel * 0.55
+          zoomGroup.scale.setScalar(baseZoom)
+          break
+        case "wobble":
+          rotationGroup.rotation.y = baseRotY + Math.sin(t * preset.speed * 0.85) * preset.tilt * 1.8
+          rotationGroup.rotation.x = Math.sin(t * preset.speed * 1.6) * preset.tilt
+          rotationGroup.rotation.z = Math.cos(t * preset.speed * 1.4) * preset.tilt * 0.75
+          rotationGroup.position.x = Math.sin(t * preset.speed * 1.1) * preset.travel * 0.35
+          rotationGroup.position.y = Math.cos(t * preset.speed) * preset.travel * 0.18
+          zoomGroup.scale.setScalar(baseZoom)
+          break
+        case "reveal": {
+          const progress = Math.min(t / (2.2 + preset.variantIndex * 0.12), 1)
+          const ease = 1 - Math.pow(1 - progress, 3)
+          rotationGroup.rotation.y = baseRotY - (1 - ease) * (0.4 + preset.tilt)
+          rotationGroup.rotation.x = (1 - ease) * preset.tilt
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = 0
+          rotationGroup.position.y = (1 - ease) * -(0.15 + preset.travel * 0.7)
+          zoomGroup.scale.setScalar(baseZoom * (0.86 + ease * (0.14 + preset.zoomAmount * 0.2)))
+          break
+        }
+        case "bounce": {
+          const bounce = Math.abs(Math.sin(t * preset.speed * 2.5)) * (0.12 + preset.travel * 0.85)
+          rotationGroup.rotation.y = baseRotY + Math.sin(t * preset.speed) * preset.tilt * 0.8
+          rotationGroup.rotation.x = 0
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = 0
+          rotationGroup.position.y = bounce
+          zoomGroup.scale.setScalar(baseZoom * (1 + bounce * 0.28))
+          break
+        }
+        case "drift":
+          rotationGroup.rotation.y = baseRotY + Math.sin(t * preset.speed * 0.75) * preset.tilt * 1.3
+          rotationGroup.rotation.x = 0
+          rotationGroup.rotation.z = Math.cos(t * preset.speed * 0.9) * preset.tilt * 0.28
+          rotationGroup.position.x = Math.sin(t * preset.speed * 0.65) * preset.travel * 1.05
+          rotationGroup.position.y = Math.cos(t * preset.speed * 0.8) * preset.travel * 0.25
+          zoomGroup.scale.setScalar(baseZoom * (1 + Math.sin(t * preset.speed * 0.45) * preset.zoomAmount * 0.18))
+          break
         default:
+          rotationGroup.rotation.y = baseRotY
+          rotationGroup.rotation.x = 0
+          rotationGroup.rotation.z = 0
+          rotationGroup.position.x = 0
+          rotationGroup.position.y = 0
+          zoomGroup.scale.setScalar(baseZoom)
           break
       }
     } else {
       rotationGroup.rotation.y = baseRotY
       rotationGroup.rotation.x = 0
+      rotationGroup.rotation.z = 0
+      rotationGroup.position.x = 0
       rotationGroup.position.y = 0
       zoomGroup.scale.setScalar(baseZoom)
     }

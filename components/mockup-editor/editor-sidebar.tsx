@@ -25,18 +25,18 @@ type SidebarItem = {
 }
 
 const sidebarItems: SidebarItem[] = [
-  { id: "edit", icon: <Pencil className="h-5 w-5" />, label: "Edit" },
-  { id: "models", icon: <Box className="h-5 w-5" />, label: "Models" },
-  { id: "color", icon: <Palette className="h-5 w-5" />, label: "Color" },
-  { id: "material", icon: <Layers className="h-5 w-5" />, label: "Material" },
-  { id: "background", icon: <ImageIcon className="h-5 w-5" />, label: "Background" },
-  { id: "export", icon: <Download className="h-5 w-5" />, label: "Export" },
-  { id: "more", icon: <Ellipsis className="h-5 w-5" />, label: "Finish" },
+  { id: "edit", icon: <Pencil className="size-4" />, label: "Edit" },
+  { id: "models", icon: <Box className="size-4" />, label: "Models" },
+  { id: "color", icon: <Palette className="size-4" />, label: "Color" },
+  { id: "material", icon: <Layers className="size-4" />, label: "Material" },
+  { id: "background", icon: <ImageIcon className="size-4" />, label: "Background" },
+  { id: "export", icon: <Download className="size-4" />, label: "Export" },
+  { id: "more", icon: <Ellipsis className="size-4" />, label: "Finish" },
 ]
 
 const mobileSidebarItems: SidebarItem[] = [
   ...sidebarItems,
-  { id: "ai", icon: <Bot className="h-5 w-5" />, label: "AI" },
+  { id: "ai", icon: <Bot className="size-4" />, label: "AI" },
 ]
 
 interface EditorSidebarProps {
@@ -122,7 +122,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
         )}
         aria-pressed={activeTab === "ai"}
       >
-        <Bot className="h-5 w-5" />
+        <Bot className="size-4" />
         <span className="font-medium">AI</span>
       </Button>
     </Card>

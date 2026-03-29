@@ -14,6 +14,7 @@ import { MorePanel } from "./more-panel"
 import { AiPanel } from "./ai-panel"
 import { MockupCanvas, type MockupExportHandle } from "./mockup-canvas"
 import { UploadDesignSheet } from "./upload-design-sheet"
+import { PricingFab } from "./pricing-fab"
 import {
   type EditorSession,
   type Layer,
@@ -711,6 +712,16 @@ export function MockupEditor() {
             layers: nextLayers,
           }))
         }
+      />
+
+      <PricingFab
+        selectedModelPath={selectedModelPath}
+        selectedMaterial={selectedMaterial}
+        productColor={productColor}
+        labelFinishes={labelFinishes}
+        extraFinishes={extraFinishes}
+        stickerMaterials={stickerMaterials}
+        mobileBottomOffset={isMobile ? "calc(env(safe-area-inset-bottom) + 5rem)" : undefined}
       />
 
       {isMobile ? (
