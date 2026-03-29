@@ -1,5 +1,6 @@
 "use client"
 
+import { useRef } from "react"
 import Image from "next/image"
 import {
   Bot,
@@ -10,6 +11,8 @@ import {
   Image as ImageIcon,
   Download,
   Ellipsis,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -46,29 +49,65 @@ interface EditorSidebarProps {
 
 export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
   const isMobile = useIsMobile()
+  const mobileRailRef = useRef<HTMLDivElement | null>(null)
+
+  const scrollMobileRail = (direction: "left" | "right") => {
+    const rail = mobileRailRef.current
+    if (!rail) return
+
+    rail.scrollBy({
+      left: direction === "left" ? -168 : 168,
+      behavior: "smooth",
+    })
+  }
 
   if (isMobile) {
     return (
       <Card className="w-full rounded-[1.1rem] border border-slate-200/90 bg-white/98 p-1 shadow-[0_16px_40px_rgba(15,23,42,0.14)] backdrop-blur">
-        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {mobileSidebarItems.map((item) => (
+        <div className="flex items-center gap-1">
           <Button
-            key={item.id}
             type="button"
-            onClick={() => onTabChange(item.id)}
-            variant={activeTab === item.id ? "default" : "ghost"}
-            className={cn(
-              "h-12 min-w-[4.25rem] shrink-0 flex-col gap-0.5 rounded-[0.9rem] px-2 text-[9px] shadow-none",
-              activeTab === item.id
-                ? "bg-slate-950 text-white hover:bg-slate-950"
-                : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-            )}
-            aria-pressed={activeTab === item.id}
+            variant="ghost"
+            size="icon"
+            onClick={() => scrollMobileRail("left")}
+            className="size-10 shrink-0 rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm hover:bg-slate-100 hover:text-slate-900"
+            aria-label="Scroll navigation left"
           >
-            {item.icon}
-            <span className="truncate font-medium">{item.label}</span>
+            <ChevronLeft className="size-4" />
           </Button>
-        ))}
+          <div
+            ref={mobileRailRef}
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {mobileSidebarItems.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                onClick={() => onTabChange(item.id)}
+                variant={activeTab === item.id ? "default" : "ghost"}
+                className={cn(
+                  "h-12 min-w-[4.25rem] shrink-0 flex-col gap-0.5 rounded-[0.9rem] px-2 text-[9px] shadow-none",
+                  activeTab === item.id
+                    ? "bg-slate-950 text-white hover:bg-slate-950"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                )}
+                aria-pressed={activeTab === item.id}
+              >
+                {item.icon}
+                <span className="truncate font-medium">{item.label}</span>
+              </Button>
+            ))}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => scrollMobileRail("right")}
+            className="size-10 shrink-0 rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm hover:bg-slate-100 hover:text-slate-900"
+            aria-label="Scroll navigation right"
+          >
+            <ChevronRight className="size-4" />
+          </Button>
         </div>
       </Card>
     )

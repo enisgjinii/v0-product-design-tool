@@ -721,7 +721,14 @@ export function MockupEditor() {
         labelFinishes={labelFinishes}
         extraFinishes={extraFinishes}
         stickerMaterials={stickerMaterials}
-        mobileBottomOffset={isMobile ? "calc(env(safe-area-inset-bottom) + 5rem)" : undefined}
+        mobileCompact={isMobile}
+        mobileBottomOffset={
+          isMobile
+            ? isPanelOpen
+              ? "calc(50dvh + 2.5rem)"
+              : "calc(env(safe-area-inset-bottom) + 8.75rem)"
+            : undefined
+        }
       />
 
       {isMobile ? (
@@ -751,7 +758,7 @@ export function MockupEditor() {
               <div
                 className="[&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none"
                 style={{
-                  height: `min(36rem, calc(68dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom)))`,
+                  height: `calc(50dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom))`,
                 }}
               >
                 {renderPanel()}

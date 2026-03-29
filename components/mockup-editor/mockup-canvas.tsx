@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import {
   applyCapPrintTexture,
   applyPrintTexture,
@@ -320,7 +321,7 @@ function cloneMeshMaterials(root: THREE.Object3D) {
   })
 }
 
-function computeSceneLayout(object: THREE.Object3D, aspectRatio: number) {
+function computeSceneLayout(object: THREE.Object3D, aspectRatio: number, isMobile = false) {
   object.updateWorldMatrix(true, true)
 
   const box = new THREE.Box3().setFromObject(object)
@@ -351,7 +352,8 @@ function computeSceneLayout(object: THREE.Object3D, aspectRatio: number) {
   const targetY = Math.max(0.2, modelHeight * 0.5)
   const fitHeightDistance = (modelRadius * 1.8) / Math.tan((CAMERA_FOV * Math.PI) / 360)
   const fitWidthDistance = fitHeightDistance / Math.max(aspectRatio, 0.1)
-  const distance = Math.max(fitHeightDistance, fitWidthDistance)
+  const fitDistance = Math.max(fitHeightDistance, fitWidthDistance)
+  const distance = fitDistance * (isMobile ? 1.22 : 1)
   const azimuth = (28 * Math.PI) / 180
   const cameraPosition = new THREE.Vector3(
     Math.sin(azimuth) * distance * 0.98,
@@ -815,8 +817,8 @@ export function MockupCanvas({
   const layout = useMemo(() => {
     if (!modelInstance) return null
     const aspectRatio = viewportSize.width / Math.max(viewportSize.height, 1)
-    return computeSceneLayout(modelInstance, aspectRatio || 1)
-  }, [modelInstance, viewportSize.height, viewportSize.width])
+    return computeSceneLayout(modelInstance, aspectRatio || 1, isMobile)
+  }, [isMobile, modelInstance, viewportSize.height, viewportSize.width])
 
   const syncViewHistoryState = useCallback(() => {
     setCanUndoView(cameraHistoryRef.current.length > 1)
@@ -1309,7 +1311,17 @@ export function MockupCanvas({
       : null
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-background" ref={containerRef}>
+    <div
+      className="relative h-full w-full overflow-hidden bg-background transition-transform duration-300 ease-out"
+      ref={containerRef}
+      style={
+        isMobile
+          ? {
+              transform: isMobilePanelOpen ? "translateY(-7dvh)" : "translateY(0)",
+            }
+          : undefined
+      }
+    >
       {backgroundImage ? (
         <div
           className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
@@ -1327,7 +1339,10 @@ export function MockupCanvas({
 
       <Canvas
         camera={{ fov: CAMERA_FOV, near: 0.01, far: 500, position: [0, 1.25, 4.5] }}
-        className="relative z-10 h-full w-full touch-none bg-transparent"
+        className={cn(
+          "relative z-10 h-full w-full bg-transparent",
+          "touch-none"
+        )}
         dpr={[1, 1.25]}
         gl={{
           alpha: true,
@@ -1442,7 +1457,7 @@ export function MockupCanvas({
       ) : null}
 
       {!isMobile ? (
-        <div className="absolute left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 flex-row gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2">
+        <div className="absolute left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 flex-row gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:flex-col sm:gap-1 sm:rounded-[1.35rem]">
             <Button
               className={
                 interactionMode === "rotate"
@@ -1469,7 +1484,7 @@ export function MockupCanvas({
             >
               <Hand className="h-4 w-4" />
             </Button>
-            <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
+            <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block sm:mx-0 sm:h-px sm:w-auto" />
             <Button
               className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
               disabled={!canUndoView || isCameraTransitioning}
@@ -1490,7 +1505,7 @@ export function MockupCanvas({
             >
               <Redo2 className="h-4 w-4" />
             </Button>
-            <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
+            <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block sm:mx-0 sm:h-px sm:w-auto" />
             <Button
               className={
                 autoRotate

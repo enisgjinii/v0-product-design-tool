@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import {
-  Hand,
+  ChevronDown,
+  ChevronUp,
   ImagePlus,
   Maximize2,
   Minimize2,
-  MousePointer2,
   Trash2,
   Type,
   Upload,
@@ -23,6 +23,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
 import { MODEL_OPTIONS } from "./models-catalog"
+import { useIsMobile } from "@/components/ui/use-mobile"
 import {
   applyCapPrintTexture,
   applyPrintTexture,
@@ -35,7 +36,6 @@ import { applyMaterialOverrides } from "./material-effects"
 import { createStudioEnvironment } from "./studio-environment"
 
 type UploadDesignTab = "uploads" | "text"
-type SurfaceTool = "select" | "hand"
 
 interface UploadDesignSheetProps {
   open: boolean
@@ -496,13 +496,14 @@ export function UploadDesignSheet({
   onLayersChange,
 }: UploadDesignSheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const isMobile = useIsMobile()
   const [activeTab, setActiveTab] = useState<UploadDesignTab>("uploads")
   const [activeSurface, setActiveSurface] = useState<LayerSurface>("main")
   const [selectedLayerIds, setSelectedLayerIds] = useState<Record<LayerSurface, string | null>>({
     cap: null,
     main: null,
   })
-  const [surfaceTool, setSurfaceTool] = useState<SurfaceTool>("select")
+  const [showMobilePreview, setShowMobilePreview] = useState(false)
   const [surfaceInfo, setSurfaceInfo] = useState<PrintSurfaceInfo>({
     capSurface: null,
     dimensions: printSurfaceDimensions,
@@ -530,6 +531,19 @@ export function UploadDesignSheet({
     () => layers.filter((layer) => layer.type === "image"),
     [layers]
   )
+  const textLayers = useMemo(
+    () => layers.filter((layer) => layer.type === "text"),
+    [layers]
+  )
+  const currentSurfaceLayers = useMemo(
+    () => layers.filter((layer) => (layer.surface ?? "main") === activeSurface),
+    [activeSurface, layers]
+  )
+  const selectedSurfaceLayer = useMemo(
+    () => currentSurfaceLayers.find((layer) => layer.id === selectedLayerIds[activeSurface]) ?? null,
+    [activeSurface, currentSurfaceLayers, selectedLayerIds]
+  )
+  const selectedTextLayer = selectedSurfaceLayer?.type === "text" ? selectedSurfaceLayer : null
 
   const faceAreaLayout = useMemo(() => {
     const aspectRatio = Math.max(surfaceInfo.dimensions.aspectRatio || 1, 0.1)
@@ -597,6 +611,7 @@ export function UploadDesignSheet({
     if (!open) return
     setActiveTab("uploads")
     setActiveSurface("main")
+    setShowMobilePreview(false)
   }, [open])
 
   useEffect(() => {
@@ -637,6 +652,11 @@ export function UploadDesignSheet({
       y: activeSurface === "cap" ? 0.36 : 0.43,
     }
     onLayersChange([...layers, nextLayer])
+    setSelectedLayerIds((current) => ({
+      ...current,
+      [activeSurface]: nextLayer.id,
+    }))
+    setActiveTab("text")
   }
 
   const appendSurfaceImage = (file: File, surface: LayerSurface) => {
@@ -655,6 +675,12 @@ export function UploadDesignSheet({
         y: surface === "cap" ? 0.23 : 0.14,
       }
       onLayersChange([...layers, nextLayer])
+      setSelectedLayerIds((current) => ({
+        ...current,
+        [surface]: nextLayer.id,
+      }))
+      setActiveSurface(surface)
+      setActiveTab("uploads")
     }
     reader.readAsDataURL(file)
   }
@@ -674,6 +700,30 @@ export function UploadDesignSheet({
       appendSurfaceImage(file, activeSurface)
       setActiveTab("uploads")
     }
+  }
+
+  const handleSelectLayer = (layer: Layer) => {
+    const surface = layer.surface ?? "main"
+    setActiveSurface(surface)
+    setSelectedLayerIds((current) => ({
+      ...current,
+      [surface]: layer.id,
+    }))
+    setActiveTab(layer.type === "text" ? "text" : "uploads")
+  }
+
+  const updateSelectedTextLayer = (updates: Partial<Layer>) => {
+    if (!selectedTextLayer) return
+    onLayersChange(
+      layers.map((layer) =>
+        layer.id === selectedTextLayer.id
+          ? {
+              ...layer,
+              ...updates,
+            }
+          : layer
+      )
+    )
   }
 
   return (
@@ -790,6 +840,7 @@ export function UploadDesignSheet({
                                 <button
                                   key={layer.id}
                                   type="button"
+                                  onClick={() => handleSelectLayer(layer)}
                                   className="group flex items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80 p-2 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white"
                                   title={layer.name}
                                 >
@@ -810,7 +861,9 @@ export function UploadDesignSheet({
                                     <p className="truncate text-[12px] font-semibold text-slate-900">
                                       {getCompactName(layer.name)}
                                     </p>
-                                    <p className="mt-0.5 text-[11px] text-slate-500">Image</p>
+                                    <p className="mt-0.5 text-[11px] text-slate-500">
+                                      {(layer.surface ?? "main") === "cap" ? "Cap image" : "Main image"}
+                                    </p>
                                   </div>
                                 </button>
                               ))}
@@ -851,6 +904,102 @@ export function UploadDesignSheet({
 
                         <div className="rounded-[1rem] border border-slate-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
                           <div className="flex items-center justify-between gap-3">
+                            <p className="text-sm font-semibold text-slate-950">Text layers</p>
+                            <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                              {textLayers.filter((layer) => (layer.surface ?? "main") === activeSurface).length}
+                            </div>
+                          </div>
+                          {textLayers.filter((layer) => (layer.surface ?? "main") === activeSurface).length > 0 ? (
+                            <div className="mt-3 grid gap-2">
+                              {textLayers
+                                .filter((layer) => (layer.surface ?? "main") === activeSurface)
+                                .map((layer) => (
+                                  <button
+                                    key={layer.id}
+                                    type="button"
+                                    onClick={() => handleSelectLayer(layer)}
+                                    className={cn(
+                                      "rounded-xl border px-3 py-2 text-left transition",
+                                      selectedTextLayer?.id === layer.id
+                                        ? "border-slate-950 bg-slate-950 text-white"
+                                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white"
+                                    )}
+                                  >
+                                    <p className="truncate text-sm font-semibold">
+                                      {layer.text?.trim() || layer.name}
+                                    </p>
+                                    <p
+                                      className={cn(
+                                        "mt-1 text-[11px]",
+                                        selectedTextLayer?.id === layer.id ? "text-white/70" : "text-slate-500"
+                                      )}
+                                    >
+                                      {(layer.surface ?? "main") === "cap" ? "Cap surface" : "Main surface"}
+                                    </p>
+                                  </button>
+                                ))}
+                            </div>
+                          ) : (
+                            <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center">
+                              <p className="text-sm font-medium text-slate-900">No text on this surface yet</p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded-[1rem] border border-slate-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="text-sm font-semibold text-slate-950">Editor</p>
+                            <div className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                              {activeSurface === "cap" ? "Cap" : "Main"}
+                            </div>
+                          </div>
+
+                          {selectedTextLayer ? (
+                            <div className="mt-3 space-y-3">
+                              <label className="block">
+                                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                  Text
+                                </span>
+                                <textarea
+                                  value={selectedTextLayer.text ?? ""}
+                                  onChange={(event) =>
+                                    updateSelectedTextLayer({
+                                      name: event.target.value.trim() || selectedTextLayer.name,
+                                      text: event.target.value,
+                                    })
+                                  }
+                                  rows={4}
+                                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-950 outline-none transition focus:border-slate-950 focus:bg-white"
+                                  placeholder="Type your artwork text"
+                                />
+                              </label>
+
+                              <label className="block">
+                                <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                                  Color
+                                </span>
+                                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                  <input
+                                    type="color"
+                                    value={selectedTextLayer.color ?? "#0F172A"}
+                                    onChange={(event) => updateSelectedTextLayer({ color: event.target.value })}
+                                    className="h-9 w-12 rounded-md border-0 bg-transparent p-0"
+                                  />
+                                  <span className="text-sm font-medium text-slate-600">
+                                    {(selectedTextLayer.color ?? "#0F172A").toUpperCase()}
+                                  </span>
+                                </div>
+                              </label>
+                            </div>
+                          ) : (
+                            <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center">
+                              <p className="text-sm font-medium text-slate-900">Select a text layer to edit it</p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded-[1rem] border border-slate-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                          <div className="flex items-center justify-between gap-3">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Assets</p>
                             <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
                               {layers.length} layer{layers.length === 1 ? "" : "s"}
@@ -865,7 +1014,7 @@ export function UploadDesignSheet({
                                 Upload image
                               </button>
                               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                                {imageLayers.length} image{imageLayers.length === 1 ? "" : "s"} on canvas
+                                {currentSurfaceLayers.length} layer{currentSurfaceLayers.length === 1 ? "" : "s"} on this surface
                               </div>
                           </div>
                         </div>
@@ -1010,36 +1159,47 @@ export function UploadDesignSheet({
                         Cap surface
                       </Button>
                     ) : null}
-                    <div className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setSurfaceTool("select")}
-                      className={cn(
-                        "size-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950",
-                        surfaceTool === "select" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
-                      )}
-                    >
-                      <MousePointer2 className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setSurfaceTool("hand")}
-                      className={cn(
-                        "size-9 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-950",
-                        surfaceTool === "hand" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
-                      )}
-                    >
-                      <Hand className="size-4" />
-                    </Button>
                   </div>
                 </div>
               </section>
 
-              <section className="mx-auto w-full max-w-[18rem] pb-20 xl:absolute xl:right-0 xl:top-6 xl:z-20 xl:w-[11.5rem] xl:max-w-none sm:pb-0">
+              {isMobile ? (
+                <section className="w-full pb-20">
+                  <button
+                    type="button"
+                    onClick={() => setShowMobilePreview((current) => !current)}
+                    className="flex w-full items-center justify-between rounded-[1rem] border border-slate-200 bg-white px-3 py-3 text-left shadow-sm"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-slate-950">3D preview</p>
+                      <p className="text-xs text-slate-500">Open only when you want to check placement</p>
+                    </div>
+                    {showMobilePreview ? (
+                      <ChevronUp className="size-4 text-slate-500" />
+                    ) : (
+                      <ChevronDown className="size-4 text-slate-500" />
+                    )}
+                  </button>
+                  {showMobilePreview ? (
+                    <div className="mt-3 mx-auto w-full max-w-[18rem]">
+                      <ModelPipPreview
+                        modelPath={selectedModelPath}
+                        onSurfaceInfoChange={setSurfaceInfo}
+                        printTextureCanvas={printTextureCanvas}
+                        printTextureVersion={printTextureVersion}
+                        capPrintTextureCanvas={capPrintTextureCanvas}
+                        capPrintTextureVersion={capPrintTextureVersion}
+                        productColor={productColor}
+                        selectedMaterial={selectedMaterial}
+                        labelFinishes={labelFinishes}
+                        extraFinishes={extraFinishes}
+                        stickerMaterials={stickerMaterials}
+                      />
+                    </div>
+                  ) : null}
+                </section>
+              ) : (
+                <section className="mx-auto w-full max-w-[18rem] pb-20 xl:absolute xl:right-0 xl:top-6 xl:z-20 xl:w-[11.5rem] xl:max-w-none sm:pb-0">
                   <ModelPipPreview
                     modelPath={selectedModelPath}
                     onSurfaceInfoChange={setSurfaceInfo}
@@ -1053,7 +1213,8 @@ export function UploadDesignSheet({
                     extraFinishes={extraFinishes}
                     stickerMaterials={stickerMaterials}
                   />
-               </section>
+                </section>
+              )}
             </div>
           </div>
         </div>

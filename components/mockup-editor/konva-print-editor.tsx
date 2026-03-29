@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Slider } from "@/components/ui/slider"
+import { useIsMobile } from "@/components/ui/use-mobile"
 import { type Layer } from "./editor-session"
 import { type PrintSurfaceDimensions } from "./print-surface"
 
@@ -172,6 +173,7 @@ export function KonvaPrintEditor({
   onSelectedLayerIdChange,
   selectedLayerId: controlledSelectedLayerId,
 }: KonvaPrintEditorProps) {
+  const isMobile = useIsMobile()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const transformerRef = useRef<any>(null)
   const nodeRefs = useRef<Record<string, any>>({})
@@ -447,53 +449,87 @@ export function KonvaPrintEditor({
             transform: "translateX(-50%)",
           }}
         >
-          <div className="pointer-events-auto flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-xl border border-black/70 bg-black/95 px-1.5 py-1.5 shadow-[0_18px_40px_rgba(15,23,42,0.28)] backdrop-blur">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={handleRemoveBackground}
-              disabled={selection.type !== "image" || isRemovingBackground}
-              className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white disabled:opacity-40"
-            >
-              <Sparkles className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => void handleDuplicate()} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <Copy className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleRotate(-15)} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <RotateCcw className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleRotate(15)} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <RotateCw className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={handleCenterObject} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <Crosshair className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={handleToggleLock} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              {selection.locked ? <Unlock className="size-4" /> : <Lock className="size-4" />}
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleFlip("x")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <FlipHorizontal2 className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleFlip("y")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <FlipVertical2 className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("front")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <ChevronsUp className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("forward")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <MoveUp className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("backward")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <MoveDown className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("back")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
-              <ChevronsDown className="size-4" />
-            </Button>
-            <Button type="button" variant="ghost" size="icon" onClick={handleDelete} className="size-9 rounded-lg text-rose-300 hover:bg-rose-500/18 hover:text-rose-200">
-              <Trash2 className="size-4" />
-            </Button>
+          <div className="pointer-events-auto flex w-max max-w-[calc(100%-1rem)] items-center gap-1 overflow-x-auto rounded-xl border border-black/70 bg-black/95 px-1.5 py-1.5 shadow-[0_18px_40px_rgba(15,23,42,0.28)] backdrop-blur [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {isMobile ? (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => void handleDuplicate()}
+                  className="size-9 shrink-0 rounded-lg text-white/80 hover:bg-white/12 hover:text-white"
+                >
+                  <Copy className="size-4" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleToggleLock}
+                  className="size-9 shrink-0 rounded-lg text-white/80 hover:bg-white/12 hover:text-white"
+                >
+                  {selection.locked ? <Unlock className="size-4" /> : <Lock className="size-4" />}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleDelete}
+                  className="size-9 shrink-0 rounded-lg text-rose-300 hover:bg-rose-500/18 hover:text-rose-200"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleRemoveBackground}
+                  disabled={selection.type !== "image" || isRemovingBackground}
+                  className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white disabled:opacity-40"
+                >
+                  <Sparkles className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => void handleDuplicate()} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <Copy className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleRotate(-15)} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <RotateCcw className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleRotate(15)} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <RotateCw className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={handleCenterObject} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <Crosshair className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={handleToggleLock} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  {selection.locked ? <Unlock className="size-4" /> : <Lock className="size-4" />}
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleFlip("x")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <FlipHorizontal2 className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleFlip("y")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <FlipVertical2 className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("front")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <ChevronsUp className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("forward")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <MoveUp className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("backward")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <MoveDown className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={() => handleLayerOrder("back")} className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
+                  <ChevronsDown className="size-4" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" onClick={handleDelete} className="size-9 rounded-lg text-rose-300 hover:bg-rose-500/18 hover:text-rose-200">
+                  <Trash2 className="size-4" />
+                </Button>
+              </>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="ghost" size="icon" className="size-9 rounded-lg text-white/80 hover:bg-white/12 hover:text-white">
@@ -512,9 +548,49 @@ export function KonvaPrintEditor({
                   <RotateCw className="size-4" />
                   Rotate right
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void handleDuplicate()} className="rounded-lg">
+                  <Copy className="size-4" />
+                  Duplicate
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleCenterObject} className="rounded-lg">
                   <Crosshair className="size-4" />
                   Center on face
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={handleRemoveBackground}
+                  disabled={selection.type !== "image" || isRemovingBackground}
+                  className="rounded-lg"
+                >
+                  <Sparkles className="size-4" />
+                  Remove background
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleToggleLock} className="rounded-lg">
+                  {selection.locked ? <Unlock className="size-4" /> : <Lock className="size-4" />}
+                  {selection.locked ? "Unlock layer" : "Lock layer"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleFlip("x")} className="rounded-lg">
+                  <FlipHorizontal2 className="size-4" />
+                  Flip horizontal
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleFlip("y")} className="rounded-lg">
+                  <FlipVertical2 className="size-4" />
+                  Flip vertical
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleLayerOrder("front")} className="rounded-lg">
+                  <ChevronsUp className="size-4" />
+                  Bring to front
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleLayerOrder("forward")} className="rounded-lg">
+                  <MoveUp className="size-4" />
+                  Move forward
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleLayerOrder("backward")} className="rounded-lg">
+                  <MoveDown className="size-4" />
+                  Move backward
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleLayerOrder("back")} className="rounded-lg">
+                  <ChevronsDown className="size-4" />
+                  Send to back
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <div className="px-2 pb-2 pt-1">

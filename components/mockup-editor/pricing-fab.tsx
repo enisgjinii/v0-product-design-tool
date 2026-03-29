@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { DollarSign } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -14,12 +13,14 @@ interface PricingFabProps {
   labelFinishes?: string[]
   extraFinishes?: string[]
   stickerMaterials?: string[]
+  mobileCompact?: boolean
   mobileBottomOffset?: string
 }
 
 export function PricingFab({
   selectedModelPath,
   productColor,
+  mobileCompact = false,
   mobileBottomOffset,
 }: PricingFabProps) {
   const searchParams = useSearchParams()
@@ -54,10 +55,12 @@ export function PricingFab({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="pointer-events-auto flex h-12 items-center gap-2 rounded-full bg-slate-950 px-4 text-sm font-medium text-white shadow-[0_18px_42px_rgba(15,23,42,0.22)] transition hover:bg-slate-900"
+          className={[
+            "pointer-events-auto flex items-center rounded-full bg-slate-950 font-medium text-white shadow-[0_18px_42px_rgba(15,23,42,0.22)] transition hover:bg-slate-900",
+            mobileCompact ? "h-10 px-3 text-xs" : "h-12 px-4 text-sm",
+          ].join(" ")}
           aria-label="Open pricing"
         >
-          <DollarSign className="size-4" />
           Pricing
         </button>
       </div>
