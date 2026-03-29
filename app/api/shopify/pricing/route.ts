@@ -212,8 +212,9 @@ async function queryShopifyProducts(searchTerm: string) {
   const token = process.env.SHOPIFY_STOREFRONT_TOKEN
   const apiVersion = process.env.SHOPIFY_API_VERSION || "2025-01"
 
+  // If missing token, return empty array to trigger fallback
   if (!domain || !token || token === "YOUR_STOREFRONT_TOKEN_HERE") {
-    throw new Error("Add a valid SHOPIFY_STOREFRONT_TOKEN to .env.local and restart the dev server.")
+    return [];
   }
 
   const response = await fetch(`https://${domain}/api/${apiVersion}/graphql.json`, {
@@ -310,10 +311,26 @@ export async function POST(request: Request) {
     }
 
     if (!matchedProduct) {
-      return NextResponse.json(
-        { error: "No Shopify product matched the selected model." },
-        { status: 404 }
-      )
+      // Fallback: No Shopify product found or token missing, return default pricing
+      return NextResponse.json({
+        currencyCode: "USD",
+        product: {
+          handle: "custom-product",
+          title: body.modelLabel || "Custom Product",
+        },
+        tiers: [
+          {
+            compareAtPrice: null,
+            label: "Standard price",
+            maxQty: null,
+            minQty: 1,
+            unitPrice: 9.99,
+            variantId: 0,
+          },
+        ],
+        shopifyLive: false,
+        message: "Live Shopify pricing unavailable, using default pricing."
+      })
     }
 
     const quantityTiers = matchedProduct.variants.nodes
@@ -346,6 +363,7 @@ export async function POST(request: Request) {
                 variantId: preferredVariant ? parseGid(preferredVariant.id) : undefined,
               },
             ],
+      shopifyLive: true,
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load Shopify pricing."
