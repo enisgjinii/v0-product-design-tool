@@ -39,6 +39,8 @@ interface KonvaPrintEditorProps {
   layers: Layer[]
   onLayersChange: (layers: Layer[]) => void
   onRequestUpload: () => void
+  onSelectedLayerIdChange?: (layerId: string | null) => void
+  selectedLayerId?: string | null
 }
 
 type DisplaySize = {
@@ -167,14 +169,28 @@ export function KonvaPrintEditor({
   layers,
   onLayersChange,
   onRequestUpload,
+  onSelectedLayerIdChange,
+  selectedLayerId: controlledSelectedLayerId,
 }: KonvaPrintEditorProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const transformerRef = useRef<any>(null)
   const nodeRefs = useRef<Record<string, any>>({})
   const [displaySize, setDisplaySize] = useState<DisplaySize>({ height: 0, width: 0 })
-  const [selectedLayerId, setSelectedLayerId] = useState<string | null>(null)
+  const [internalSelectedLayerId, setInternalSelectedLayerId] = useState<string | null>(null)
   const [isRemovingBackground, setIsRemovingBackground] = useState(false)
   const imageMap = useLoadedImages(layers)
+  const selectedLayerId =
+    controlledSelectedLayerId !== undefined ? controlledSelectedLayerId : internalSelectedLayerId
+
+  const setSelectedLayerId = useCallback(
+    (layerId: string | null) => {
+      if (controlledSelectedLayerId === undefined) {
+        setInternalSelectedLayerId(layerId)
+      }
+      onSelectedLayerIdChange?.(layerId)
+    },
+    [controlledSelectedLayerId, onSelectedLayerIdChange]
+  )
   const hasDesign = useMemo(
     () =>
       layers.some((layer) => {

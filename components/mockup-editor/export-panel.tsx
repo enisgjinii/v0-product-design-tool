@@ -9,7 +9,7 @@ import {
   Square,
   Video,
 } from "lucide-react"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Select,
   SelectContent,
@@ -705,26 +705,23 @@ export function ExportPanel({
 
               {/* Animation list */}
               <section className="space-y-2 border-t border-slate-200 pt-3">
-                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                  <span>Animation categories</span>
                   <span>{ANIMATIONS.length} presets</span>
-                  <span>{ANIMATION_GROUPS.length} tabs</span>
                 </div>
 
                 <Tabs value={activeAnimationGroup} onValueChange={setActiveAnimationGroup} className="gap-3">
-                  <ScrollArea className="w-full rounded-xl border border-slate-200 bg-slate-50">
-                    <TabsList className="inline-flex h-10 min-w-max justify-start gap-1 rounded-none bg-transparent p-1">
-                      {ANIMATION_GROUPS.map((group) => (
-                        <TabsTrigger
-                          key={group.id}
-                          value={group.id}
-                          className="h-8 flex-none rounded-lg px-3 text-[11px] sm:text-xs"
-                        >
-                          {group.title}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
+                  <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+                    {ANIMATION_GROUPS.map((group) => (
+                      <TabsTrigger
+                        key={group.id}
+                        value={group.id}
+                        className="h-9 rounded-lg px-3 text-[11px] sm:text-xs"
+                      >
+                        {group.title}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
 
                   {ANIMATION_GROUPS.map((group) => (
                     <TabsContent key={group.id} value={group.id} className="space-y-2.5">

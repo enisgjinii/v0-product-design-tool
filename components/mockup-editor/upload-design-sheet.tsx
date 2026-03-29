@@ -8,6 +8,7 @@ import {
   Maximize2,
   Minimize2,
   MousePointer2,
+  Trash2,
   Type,
   Upload,
   X,
@@ -497,6 +498,10 @@ export function UploadDesignSheet({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [activeTab, setActiveTab] = useState<UploadDesignTab>("uploads")
   const [activeSurface, setActiveSurface] = useState<LayerSurface>("main")
+  const [selectedLayerIds, setSelectedLayerIds] = useState<Record<LayerSurface, string | null>>({
+    cap: null,
+    main: null,
+  })
   const [surfaceTool, setSurfaceTool] = useState<SurfaceTool>("select")
   const [surfaceInfo, setSurfaceInfo] = useState<PrintSurfaceInfo>({
     capSurface: null,
@@ -594,9 +599,27 @@ export function UploadDesignSheet({
     setActiveSurface("main")
   }, [open])
 
+  useEffect(() => {
+    setSelectedLayerIds((current) => ({
+      cap: current.cap && layers.some((layer) => layer.id === current.cap) ? current.cap : null,
+      main: current.main && layers.some((layer) => layer.id === current.main) ? current.main : null,
+    }))
+  }, [layers])
+
   const mergeSurfaceLayers = (surface: LayerSurface, nextSurfaceLayers: Layer[]) => {
     const preservedLayers = layers.filter((layer) => (layer.surface ?? "main") !== surface)
     onLayersChange([...preservedLayers, ...nextSurfaceLayers])
+  }
+
+  const handleDeleteSelectedLayer = () => {
+    const selectedLayerId = selectedLayerIds[activeSurface]
+    if (!selectedLayerId) return
+
+    onLayersChange(layers.filter((layer) => layer.id !== selectedLayerId))
+    setSelectedLayerIds((current) => ({
+      ...current,
+      [activeSurface]: null,
+    }))
   }
 
   const handleAddSurfaceText = () => {
@@ -690,28 +713,42 @@ export function UploadDesignSheet({
               <section className="flex min-h-0 shrink-0 rounded-[1.2rem] border border-slate-200/90 bg-white/95 p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] backdrop-blur xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[14rem]">
                 <div className="flex w-full min-h-0 flex-col gap-2.5">
                   <div className="rounded-[1rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-1">
-                    <div className="grid grid-cols-2 gap-1">
-                    {NAV_ITEMS.map((item) => {
-                      const Icon = item.icon
-                      const isActive = activeTab === item.id
+                    <div className="grid grid-cols-3 gap-1">
+                      {NAV_ITEMS.map((item) => {
+                        const Icon = item.icon
+                        const isActive = activeTab === item.id
 
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setActiveTab(item.id)}
-                          className={cn(
-                            "flex min-h-10 w-full flex-col items-center justify-center gap-1 rounded-[0.9rem] px-2 py-1.5 text-center transition",
-                            isActive
-                              ? "bg-slate-950 text-white shadow-[0_16px_32px_rgba(15,23,42,0.22)]"
-                              : "bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-950"
-                          )}
-                        >
-                          <Icon className="size-4" />
-                          <span className="text-[10px] font-semibold leading-tight">{item.label}</span>
-                        </button>
-                      )
-                    })}
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setActiveTab(item.id)}
+                            className={cn(
+                              "flex min-h-10 w-full flex-col items-center justify-center gap-1 rounded-[0.9rem] px-2 py-1.5 text-center transition",
+                              isActive
+                                ? "bg-slate-950 text-white shadow-[0_16px_32px_rgba(15,23,42,0.22)]"
+                                : "bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-950"
+                            )}
+                          >
+                            <Icon className="size-4" />
+                            <span className="text-[10px] font-semibold leading-tight">{item.label}</span>
+                          </button>
+                        )
+                      })}
+                      <button
+                        type="button"
+                        onClick={handleDeleteSelectedLayer}
+                        disabled={!selectedLayerIds[activeSurface]}
+                        className={cn(
+                          "flex min-h-10 w-full flex-col items-center justify-center gap-1 rounded-[0.9rem] px-2 py-1.5 text-center transition",
+                          selectedLayerIds[activeSurface]
+                            ? "bg-white text-rose-500 hover:bg-rose-50 hover:text-rose-600"
+                            : "bg-white text-slate-300"
+                        )}
+                      >
+                        <Trash2 className="size-4" />
+                        <span className="text-[10px] font-semibold leading-tight">Delete</span>
+                      </button>
                     </div>
                   </div>
 
@@ -872,10 +909,14 @@ export function UploadDesignSheet({
                               dimensions={surfaceInfo.capSurface.dimensions}
                               layers={layers.filter((layer) => (layer.surface ?? "main") === "cap")}
                               onLayersChange={(nextCapLayers) => mergeSurfaceLayers("cap", nextCapLayers)}
+                              onSelectedLayerIdChange={(layerId) =>
+                                setSelectedLayerIds((current) => ({ ...current, cap: layerId }))
+                              }
                               onRequestUpload={() => {
                                 setActiveSurface("cap")
                                 fileInputRef.current?.click()
                               }}
+                              selectedLayerId={selectedLayerIds.cap}
                             />
                           </div>
                         </div>
@@ -928,10 +969,14 @@ export function UploadDesignSheet({
                             dimensions={surfaceInfo.dimensions}
                             layers={layers.filter((layer) => (layer.surface ?? "main") === "main")}
                             onLayersChange={(nextMainLayers) => mergeSurfaceLayers("main", nextMainLayers)}
+                            onSelectedLayerIdChange={(layerId) =>
+                              setSelectedLayerIds((current) => ({ ...current, main: layerId }))
+                            }
                             onRequestUpload={() => {
                               setActiveSurface("main")
                               fileInputRef.current?.click()
                             }}
+                            selectedLayerId={selectedLayerIds.main}
                           />
                         </div>
                       </div>

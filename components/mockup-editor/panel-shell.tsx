@@ -6,7 +6,7 @@ import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
 export const EDITOR_PANEL_FRAME_CLASS =
-  "flex h-[56vh] min-h-0 min-w-0 w-full max-w-none flex-col overflow-hidden rounded-[1.25rem] border border-slate-200 bg-white text-slate-950 shadow-[0_14px_36px_rgba(15,23,42,0.1)] md:h-[min(38rem,calc(100vh-2.5rem))] md:w-[min(18rem,calc(100vw-6rem))] md:max-h-[calc(100vh-2.5rem)] md:max-w-[23rem] md:rounded-[1.4rem]"
+  "flex h-full min-h-0 min-w-0 w-full max-w-none flex-col overflow-hidden rounded-[1.25rem] border border-slate-200 bg-white text-slate-950 shadow-[0_14px_36px_rgba(15,23,42,0.1)] md:h-[min(38rem,calc(100vh-2.5rem))] md:w-[min(18rem,calc(100vw-6rem))] md:max-h-[calc(100vh-2.5rem)] md:max-w-[23rem] md:rounded-[1.4rem]"
 
 export const EDITOR_PANEL_SCROLL_CLASS = "min-h-0 min-w-0 flex-1 overflow-x-hidden"
 

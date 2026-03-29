@@ -22,7 +22,6 @@ import {
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import {
   applyCapPrintTexture,
   applyPrintTexture,
@@ -384,6 +383,7 @@ function SceneContents({
   controlsRef,
   gridColors,
   interactionMode,
+  isMobile,
   layout,
   lightRef,
   model,
@@ -401,6 +401,7 @@ function SceneContents({
   controlsRef: React.RefObject<ThreeOrbitControls | null>
   gridColors: { major: string; minor: string }
   interactionMode: InteractionMode
+  isMobile: boolean
   layout: SceneLayout | null
   lightRef: React.RefObject<THREE.DirectionalLight | null>
   model: THREE.Object3D | null
@@ -615,6 +616,17 @@ function SceneContents({
     const controls = controlsRef.current
     if (!controls) return
 
+    if (isMobile) {
+      controls.enableRotate = true
+      controls.enablePan = true
+      controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE
+      controls.mouseButtons.RIGHT = THREE.MOUSE.PAN
+      controls.touches.ONE = THREE.TOUCH.ROTATE
+      controls.touches.TWO = THREE.TOUCH.DOLLY_PAN
+      controls.update()
+      return
+    }
+
     const isRotateMode = interactionMode === "rotate"
 
     controls.enableRotate = isRotateMode
@@ -624,7 +636,7 @@ function SceneContents({
     controls.touches.ONE = isRotateMode ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN
     controls.touches.TWO = isRotateMode ? THREE.TOUCH.DOLLY_PAN : THREE.TOUCH.DOLLY_ROTATE
     controls.update()
-  }, [interactionMode])
+  }, [interactionMode, isMobile])
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -769,16 +781,6 @@ export function MockupCanvas({
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [sceneReady, setSceneReady] = useState(false)
   const [modelInstance, setModelInstance] = useState<THREE.Object3D | null>(null)
-  const mobileControlsBottom = isMobile
-    ? isMobilePanelOpen
-      ? "calc(50dvh + 1rem)"
-      : "calc(env(safe-area-inset-bottom) + 5.1rem)"
-    : undefined
-  const mobileViewsBottom = isMobile
-    ? isMobilePanelOpen
-      ? "calc(50dvh + 6.1rem)"
-      : "calc(env(safe-area-inset-bottom) + 10.5rem)"
-    : undefined
 
   const backgroundPreset = useMemo(
     () =>
@@ -1357,6 +1359,7 @@ export function MockupCanvas({
           controlsRef={controlsRef}
           gridColors={gridColors}
           interactionMode={interactionMode}
+          isMobile={isMobile}
           layout={layout}
           lightRef={lightRef}
           model={modelInstance}
@@ -1376,14 +1379,14 @@ export function MockupCanvas({
         </div>
       )}
 
-      <Card
+      {!isMobile ? (
+      <div
         className={[
           "absolute left-1/2 z-20 w-[calc(100vw-2rem)] max-w-[16rem] -translate-x-1/2 rounded-[1.25rem] border border-slate-200 bg-white/96 p-2.5 shadow-[0_14px_36px_rgba(15,23,42,0.1)] backdrop-blur transition-all duration-200 sm:bottom-auto sm:left-auto sm:right-[4.75rem] sm:top-1/2 sm:w-56 sm:-translate-x-0 sm:-translate-y-1/2",
           isViewsPanelOpen
             ? "pointer-events-auto translate-y-0 opacity-100"
             : "pointer-events-none translate-y-2 opacity-0",
         ].join(" ")}
-        style={isMobile ? { bottom: mobileViewsBottom } : undefined}
       >
         <div
           className={[
@@ -1435,87 +1438,87 @@ export function MockupCanvas({
             Save Current View
           </button>
         </div>
-      </Card>
+      </div>
+      ) : null}
 
-      <Card
-        className="absolute left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2 sm:gap-1.5 sm:p-1.5"
-        style={isMobile ? { bottom: mobileControlsBottom } : undefined}
-      >
-        <Button
-          className={
-            interactionMode === "rotate"
-              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
-              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          }
-          onClick={() => setInteractionMode("rotate")}
-          size="icon"
-          title="Select"
-          variant="ghost"
-        >
-          <MousePointer2 className="h-4 w-4" />
-        </Button>
-        <Button
-          className={
-            interactionMode === "pan"
-              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
-              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          }
-          onClick={() => setInteractionMode("pan")}
-          size="icon"
-          title="Pan"
-          variant="ghost"
-        >
-          <Hand className="h-4 w-4" />
-        </Button>
-        <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
-        <Button
-          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
-          disabled={!canUndoView || isCameraTransitioning}
-          onClick={handleUndoCamera}
-          size="icon"
-          title="Undo camera view"
-          variant="ghost"
-        >
-          <Undo2 className="h-4 w-4" />
-        </Button>
-        <Button
-          className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
-          disabled={!canRedoView || isCameraTransitioning}
-          onClick={handleRedoCamera}
-          size="icon"
-          title="Redo camera view"
-          variant="ghost"
-        >
-          <Redo2 className="h-4 w-4" />
-        </Button>
-        <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
-        <Button
-          className={
-            autoRotate
-              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
-              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          }
-          onClick={() => setAutoRotate((current) => !current)}
-          size="icon"
-          title="Auto rotate"
-          variant="ghost"
-        >
-          {autoRotate ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-        </Button>
-        <Button
-          className={
-            isViewsPanelOpen
-              ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
-              : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
-          }
-          onClick={() => setIsViewsPanelOpen((current) => !current)}
-          size="icon"
-          title="Open camera views"
-          variant="ghost"
-        >
-          <Box className="h-4 w-4" />
-        </Button>
-      </Card>
+      {!isMobile ? (
+        <div className="absolute left-1/2 z-20 flex w-[calc(100vw-2rem)] max-w-max -translate-x-1/2 flex-row gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_48px_rgba(15,23,42,0.12)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:w-auto sm:-translate-x-0 sm:-translate-y-1/2">
+            <Button
+              className={
+                interactionMode === "rotate"
+                  ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+                  : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+              }
+              onClick={() => setInteractionMode("rotate")}
+              size="icon"
+              title="Rotate"
+              variant="ghost"
+            >
+              <MousePointer2 className="h-4 w-4" />
+            </Button>
+            <Button
+              className={
+                interactionMode === "pan"
+                  ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+                  : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+              }
+              onClick={() => setInteractionMode("pan")}
+              size="icon"
+              title="Pan"
+              variant="ghost"
+            >
+              <Hand className="h-4 w-4" />
+            </Button>
+            <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
+            <Button
+              className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
+              disabled={!canUndoView || isCameraTransitioning}
+              onClick={handleUndoCamera}
+              size="icon"
+              title="Undo camera view"
+              variant="ghost"
+            >
+              <Undo2 className="h-4 w-4" />
+            </Button>
+            <Button
+              className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
+              disabled={!canRedoView || isCameraTransitioning}
+              onClick={handleRedoCamera}
+              size="icon"
+              title="Redo camera view"
+              variant="ghost"
+            >
+              <Redo2 className="h-4 w-4" />
+            </Button>
+            <div className="mx-0.5 hidden w-px self-stretch bg-slate-200 sm:block" />
+            <Button
+              className={
+                autoRotate
+                  ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+                  : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+              }
+              onClick={() => setAutoRotate((current) => !current)}
+              size="icon"
+              title="Auto rotate"
+              variant="ghost"
+            >
+              {autoRotate ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </Button>
+            <Button
+              className={
+                isViewsPanelOpen
+                  ? "rounded-xl border border-slate-950 bg-slate-950 text-white shadow-none hover:bg-slate-900"
+                  : "rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950"
+              }
+              onClick={() => setIsViewsPanelOpen((current) => !current)}
+              size="icon"
+              title="Open camera views"
+              variant="ghost"
+            >
+              <Box className="h-4 w-4" />
+            </Button>
+        </div>
+      ) : null}
     </div>
   )
 }

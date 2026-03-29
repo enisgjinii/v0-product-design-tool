@@ -1,273 +1,245 @@
 "use client"
 
-import { useMemo } from "react"
-import { DollarSign, Package, Truck } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
+import { AlertCircle, CheckCircle2, Loader2, ShoppingBag } from "lucide-react"
 import { cn } from "@/lib/utils"
-import {
-  EXTRA_FINISH_COSTS,
-  LABEL_FINISH_COSTS,
-  STICKER_MATERIAL_COSTS,
-} from "@/lib/label-finish"
 
 interface PriceTableProps {
   selectedModel?: string
-  selectedMaterial?: string
+  modelLabel?: string
   selectedColor?: string | null
   quantity?: number
-  labelFinishes?: string[]
-  extraFinishes?: string[]
-  stickerMaterials?: string[]
+  shopifySearchTerms?: string[]
   className?: string
 }
 
-type PriceTier = {
+type ShopifyTier = {
+  compareAtPrice: number | null
+  label: string
+  maxQty: number | null
   minQty: number
-  maxQty: number
   unitPrice: number
-  setupFee: number
 }
 
-// Mock pricing data - in a real app this would come from an API
-const PRODUCT_PRICING: Record<string, PriceTier[]> = {
-  "6-dram": [
-    { minQty: 1, maxQty: 99, unitPrice: 2.50, setupFee: 25 },
-    { minQty: 100, maxQty: 499, unitPrice: 2.25, setupFee: 25 },
-    { minQty: 500, maxQty: 999, unitPrice: 2.00, setupFee: 0 },
-    { minQty: 1000, maxQty: 4999, unitPrice: 1.75, setupFee: 0 },
-    { minQty: 5000, maxQty: Infinity, unitPrice: 1.50, setupFee: 0 },
-  ],
-  "19-dram": [
-    { minQty: 1, maxQty: 99, unitPrice: 3.00, setupFee: 25 },
-    { minQty: 100, maxQty: 499, unitPrice: 2.75, setupFee: 25 },
-    { minQty: 500, maxQty: 999, unitPrice: 2.50, setupFee: 0 },
-    { minQty: 1000, maxQty: 4999, unitPrice: 2.25, setupFee: 0 },
-    { minQty: 5000, maxQty: Infinity, unitPrice: 2.00, setupFee: 0 },
-  ],
-  "30-dram": [
-    { minQty: 1, maxQty: 99, unitPrice: 3.50, setupFee: 25 },
-    { minQty: 100, maxQty: 499, unitPrice: 3.25, setupFee: 25 },
-    { minQty: 500, maxQty: 999, unitPrice: 3.00, setupFee: 0 },
-    { minQty: 1000, maxQty: 4999, unitPrice: 2.75, setupFee: 0 },
-    { minQty: 5000, maxQty: Infinity, unitPrice: 2.50, setupFee: 0 },
-  ],
-  "60-dram": [
-    { minQty: 1, maxQty: 99, unitPrice: 4.00, setupFee: 25 },
-    { minQty: 100, maxQty: 499, unitPrice: 3.75, setupFee: 25 },
-    { minQty: 500, maxQty: 999, unitPrice: 3.50, setupFee: 0 },
-    { minQty: 1000, maxQty: 4999, unitPrice: 3.25, setupFee: 0 },
-    { minQty: 5000, maxQty: Infinity, unitPrice: 3.00, setupFee: 0 },
-  ],
-  "pet-jar": [
-    { minQty: 1, maxQty: 49, unitPrice: 8.50, setupFee: 50 },
-    { minQty: 50, maxQty: 199, unitPrice: 8.00, setupFee: 50 },
-    { minQty: 200, maxQty: 499, unitPrice: 7.50, setupFee: 0 },
-    { minQty: 500, maxQty: 999, unitPrice: 7.00, setupFee: 0 },
-    { minQty: 1000, maxQty: Infinity, unitPrice: 6.50, setupFee: 0 },
-  ],
-  default: [
-    { minQty: 1, maxQty: 99, unitPrice: 3.00, setupFee: 25 },
-    { minQty: 100, maxQty: 499, unitPrice: 2.75, setupFee: 25 },
-    { minQty: 500, maxQty: 999, unitPrice: 2.50, setupFee: 0 },
-    { minQty: 1000, maxQty: 4999, unitPrice: 2.25, setupFee: 0 },
-    { minQty: 5000, maxQty: Infinity, unitPrice: 2.00, setupFee: 0 },
-  ],
-}
-
-function getProductType(modelPath: string): string {
-  const path = modelPath.toLowerCase()
-  if (path.includes("6-dram")) return "6-dram"
-  if (path.includes("13-dram")) return "6-dram"
-  if (path.includes("19-dram")) return "19-dram" 
-  if (path.includes("30-dram")) return "30-dram"
-  if (path.includes("60-dram")) return "60-dram"
-  if (path.includes("90-dram")) return "60-dram"
-  if (path.includes("pet-jar") || path.includes("pet jar") || path.includes("pre-roll pet jar")) return "pet-jar"
-  if (path.includes("dome-jars") || path.includes("dome jars")) return "pet-jar"
-  return "default"
-}
-
-function getMaterialMultiplier(material: string): number {
-  switch (material) {
-    case "glossy": return 1.1
-    case "frosted": return 1.15
-    case "translucent": return 1.05
-    case "ceramic": return 1.25
-    case "soft-touch": return 1.2
-    default: return 1.0
+type ShopifyPricingResponse = {
+  currencyCode: string
+  product: {
+    handle: string
+    title: string
   }
+  tiers: ShopifyTier[]
 }
 
-export function PriceTable({ 
-  selectedModel = "", 
-  selectedMaterial = "standard", 
+function formatMoney(value: number, currencyCode: string) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currencyCode,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
+function formatTierLabel(tier: ShopifyTier) {
+  if (tier.maxQty === null) return `${tier.minQty}+`
+  if (tier.minQty === tier.maxQty) return `${tier.minQty}`
+  return `${tier.minQty}-${tier.maxQty}`
+}
+
+export function PriceTable({
+  selectedModel = "",
+  modelLabel,
+  selectedColor,
   quantity = 100,
-  labelFinishes = [],
-  extraFinishes = [],
-  stickerMaterials = [],
-  className 
+  shopifySearchTerms = [],
+  className,
 }: PriceTableProps) {
-  const finishDetails = useMemo(() => {
-    const entries = [
-      ...labelFinishes.map((name) => ({
-        name,
-        unitCost: LABEL_FINISH_COSTS[name as keyof typeof LABEL_FINISH_COSTS] ?? 0,
-      })),
-      ...extraFinishes.map((name) => ({
-        name,
-        unitCost: EXTRA_FINISH_COSTS[name as keyof typeof EXTRA_FINISH_COSTS] ?? 0,
-      })),
-      ...stickerMaterials.map((name) => ({
-        name: `${name} sticker`,
-        unitCost: STICKER_MATERIAL_COSTS[name as keyof typeof STICKER_MATERIAL_COSTS] ?? 0,
-      })),
-    ].filter((item) => item.unitCost > 0)
+  const [pricing, setPricing] = useState<ShopifyPricingResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
 
-    const unitCost = entries.reduce((sum, item) => sum + item.unitCost, 0)
+  useEffect(() => {
+    let isCancelled = false
 
-    return {
-      entries,
-      unitCost,
-      totalCost: unitCost * quantity,
+    const loadPricing = async () => {
+      const searchTerms = shopifySearchTerms.filter(Boolean)
+      if (!searchTerms.length && !modelLabel && !selectedModel) {
+        setPricing(null)
+        setError("No Shopify product is selected yet.")
+        return
+      }
+
+      setIsLoading(true)
+      setError(null)
+
+      try {
+        const response = await fetch("/api/shopify/pricing", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            modelLabel,
+            searchTerms,
+            selectedColor,
+          }),
+        })
+
+        const payload = (await response.json()) as ShopifyPricingResponse & { error?: string }
+        if (!response.ok) {
+          throw new Error(payload.error || "Unable to load Shopify pricing.")
+        }
+
+        if (!isCancelled) {
+          setPricing(payload)
+        }
+      } catch (requestError) {
+        if (!isCancelled) {
+          setPricing(null)
+          setError(requestError instanceof Error ? requestError.message : "Unable to load Shopify pricing.")
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoading(false)
+        }
+      }
     }
-  }, [extraFinishes, labelFinishes, quantity, stickerMaterials])
 
-  const pricing = useMemo(() => {
-    const productType = getProductType(selectedModel)
-    const tiers = PRODUCT_PRICING[productType] || PRODUCT_PRICING.default
-    const materialMultiplier = getMaterialMultiplier(selectedMaterial)
-    
-    return tiers.map(tier => ({
-      ...tier,
-      unitPrice: tier.unitPrice * materialMultiplier,
-      totalPrice:
-        ((tier.unitPrice * materialMultiplier) + finishDetails.unitCost) *
-          Math.max(tier.minQty, quantity) +
-        tier.setupFee
-    }))
-  }, [finishDetails.unitCost, selectedModel, selectedMaterial, quantity])
+    void loadPricing()
 
-  const currentTier = pricing.find(tier => 
-    quantity >= tier.minQty && quantity <= tier.maxQty
-  ) || pricing[0]
+    return () => {
+      isCancelled = true
+    }
+  }, [modelLabel, selectedColor, selectedModel, shopifySearchTerms])
 
-  const baseSubtotal = currentTier.unitPrice * quantity
-  const finishSubtotal = finishDetails.totalCost
-  const currentTotal = baseSubtotal + finishSubtotal + currentTier.setupFee
+  const activeTier = useMemo(() => {
+    if (!pricing?.tiers.length) return null
+
+    return (
+      pricing.tiers.find((tier) => quantity >= tier.minQty && (tier.maxQty === null || quantity <= tier.maxQty)) ??
+      pricing.tiers[pricing.tiers.length - 1] ??
+      null
+    )
+  }, [pricing, quantity])
+
+  const currencyCode = pricing?.currencyCode ?? "USD"
+  const subtotal = activeTier ? activeTier.unitPrice * quantity : 0
+  const hasQuantityPricing = (pricing?.tiers.length ?? 0) > 1
+
+  if (isLoading) {
+    return (
+      <div className={cn("rounded-2xl border border-slate-200 bg-white p-4", className)}>
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+          <Loader2 className="size-4 animate-spin" />
+          Loading live Shopify pricing
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className={cn("rounded-2xl border border-amber-200 bg-amber-50 p-4", className)}>
+        <div className="flex items-start gap-2">
+          <AlertCircle className="mt-0.5 size-4 text-amber-600" />
+          <div>
+            <p className="text-sm font-semibold text-amber-900">Shopify pricing unavailable</p>
+            <p className="mt-1 text-xs leading-5 text-amber-800">{error}</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!pricing || !activeTier) {
+    return null
+  }
 
   return (
-    <div className={cn(
-      "rounded-xl border border-slate-200 bg-white p-4 shadow-sm",
-      className
-    )}>
-      <div className="mb-4 flex items-center gap-2">
-        <DollarSign className="size-5 text-green-600" />
-        <h3 className="font-semibold text-slate-900">Pricing</h3>
+    <div className={cn("space-y-3", className)}>
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="size-4 text-slate-500" />
+              <p className="text-sm font-semibold text-slate-950">Live pricing</p>
+            </div>
+            <p className="mt-1 truncate text-xs text-slate-500">{pricing.product.title}</p>
+          </div>
+          <div className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+            Shopify
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-2xl bg-slate-50 p-4">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Subtotal</p>
+              <p className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-slate-950">
+                {formatMoney(subtotal, currencyCode)}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-slate-500">Unit price</p>
+              <p className="text-base font-semibold text-slate-900">
+                {formatMoney(activeTier.unitPrice, currencyCode)}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+            <span>{quantity} units</span>
+            <span>{formatTierLabel(activeTier)} tier</span>
+            {activeTier.compareAtPrice && activeTier.compareAtPrice > activeTier.unitPrice ? (
+              <span className="text-slate-500 line-through">
+                {formatMoney(activeTier.compareAtPrice, currencyCode)}
+              </span>
+            ) : null}
+          </div>
+        </div>
       </div>
 
-      {/* Current Selection Summary */}
-      <div className="mb-4 rounded-lg bg-slate-50 p-3">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-slate-600">Your Total</span>
-          <span className="text-lg font-bold text-slate-900">
-            ${currentTotal.toFixed(2)}
-          </span>
-        </div>
-        <div className="text-xs text-slate-500 space-y-1">
-          <div className="flex justify-between">
-            <span>{quantity} units × ${currentTier.unitPrice.toFixed(2)}</span>
-            <span>${baseSubtotal.toFixed(2)}</span>
-          </div>
-          {finishDetails.totalCost > 0 && (
-            <div className="flex justify-between">
-              <span>Finish options</span>
-              <span>${finishDetails.totalCost.toFixed(2)}</span>
+      {hasQuantityPricing ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-950">Quantity pricing</p>
+              <p className="text-xs text-slate-500">Directly from Shopify variants</p>
             </div>
-          )}
-          {currentTier.setupFee > 0 && (
-            <div className="flex justify-between">
-              <span>Setup fee</span>
-              <span>${currentTier.setupFee.toFixed(2)}</span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {finishDetails.entries.length > 0 && (
-        <div className="mb-4 rounded-lg border border-slate-200 bg-white p-3">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-700">Finish pricing</span>
-            <span className="text-xs text-slate-500">${finishDetails.unitCost.toFixed(2)}/unit</span>
           </div>
-          <div className="space-y-1.5 text-xs text-slate-500">
-            {finishDetails.entries.map((item) => (
-              <div key={item.name} className="flex justify-between gap-3">
-                <span className="truncate">{item.name}</span>
-                <span>${item.unitCost.toFixed(2)}/unit</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
-      {/* Price Tiers */}
-      <div className="space-y-2">
-        <h4 className="text-sm font-medium text-slate-700">Price Breaks</h4>
-        {pricing.map((tier, index) => {
-          const isActive = tier === currentTier
-          return (
-            <div
-              key={index}
-              className={cn(
-                "flex items-center justify-between rounded-lg border p-2 text-sm",
-                isActive
-                  ? "border-green-200 bg-green-50"
-                  : "border-slate-200 bg-white"
-              )}
-            >
-              <div className="flex items-center gap-2">
-                <Package className="size-3 text-slate-400" />
-                <span className={cn(
-                  "font-medium",
-                  isActive ? "text-green-900" : "text-slate-600"
-                )}>
-                  {tier.minQty === tier.maxQty ? tier.minQty : 
-                   tier.maxQty === Infinity ? `${tier.minQty}+` : 
-                   `${tier.minQty}-${tier.maxQty}`}
-                </span>
-              </div>
-              <div className="text-right">
-                <div className={cn(
-                  "font-semibold",
-                  isActive ? "text-green-900" : "text-slate-700"
-                )}>
-                  ${tier.unitPrice.toFixed(2)}
+          <div className="space-y-2">
+            {pricing.tiers.map((tier) => {
+              const isActive = tier.label === activeTier.label && tier.unitPrice === activeTier.unitPrice
+
+              return (
+                <div
+                  key={`${tier.label}-${tier.unitPrice}`}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl border px-3 py-3 transition",
+                    isActive ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-slate-50"
+                  )}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      {isActive ? <CheckCircle2 className="size-4 text-emerald-600" /> : null}
+                      <p className={cn("text-sm font-medium", isActive ? "text-emerald-900" : "text-slate-800")}>
+                        {formatTierLabel(tier)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <p className={cn("text-sm font-semibold", isActive ? "text-emerald-900" : "text-slate-900")}>
+                      {formatMoney(tier.unitPrice, currencyCode)}
+                    </p>
+                    <p className="text-[11px] text-slate-500">per unit</p>
+                  </div>
                 </div>
-                {finishDetails.unitCost > 0 && (
-                  <div className="text-xs text-slate-500">
-                    +${finishDetails.unitCost.toFixed(2)} finish
-                  </div>
-                )}
-                {tier.setupFee > 0 && (
-                  <div className="text-xs text-slate-500">
-                    +${tier.setupFee} setup
-                  </div>
-                )}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {/* Additional Info */}
-      <div className="mt-4 border-t border-slate-200 pt-3">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Truck className="size-3" />
-          <span>Free shipping on orders over $500</span>
+              )
+            })}
+          </div>
         </div>
-        <div className="mt-1 text-xs text-slate-500">
-          Lead time: 5-7 business days after approval
-        </div>
-      </div>
+      ) : null}
     </div>
   )
 }

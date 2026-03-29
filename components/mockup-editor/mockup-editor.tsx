@@ -751,7 +751,7 @@ export function MockupEditor() {
               <div
                 className="[&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none"
                 style={{
-                  height: `min(29rem, calc(46dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom)))`,
+                  height: `min(36rem, calc(68dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom)))`,
                 }}
               >
                 {renderPanel()}
