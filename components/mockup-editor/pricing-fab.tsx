@@ -2,7 +2,8 @@
 
 import { useCallback, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { BadgeDollarSign } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PriceTable } from "./price-table"
 import { type Layer } from "./editor-session"
 import { hasRenderableDesign, type PrintSurfaceDimensions } from "./print-surface"
@@ -340,20 +341,6 @@ export function PricingFab({
         ? "bottom-[calc(env(safe-area-inset-bottom)+8.75rem)]"
         : "bottom-4"
 
-  if (!mobileCompact) {
-    return (
-      <div className="pointer-events-none absolute right-4 top-4 z-40 w-[22rem]">
-        <div className="pointer-events-auto max-h-[calc(100vh-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-[#f8fafc] shadow-[0_16px_36px_rgba(15,23,42,0.14)]">
-          <div className="border-b border-slate-200 px-4 py-3">
-            <p className="text-sm font-semibold text-slate-950">Pricing table</p>
-            <p className="truncate text-xs text-slate-500">{modelLabel}</p>
-          </div>
-          <div className="max-h-[calc(100vh-6.5rem)] overflow-y-auto px-3 py-3">{table}</div>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <>
       <div
@@ -363,25 +350,26 @@ export function PricingFab({
           type="button"
           onClick={() => setOpen(true)}
           className={[
-            "pointer-events-auto flex items-center rounded-full bg-slate-950 font-medium text-white shadow-[0_18px_42px_rgba(15,23,42,0.22)] transition hover:bg-slate-900",
+            "pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950 font-medium text-white shadow-[0_18px_42px_rgba(15,23,42,0.22)] transition hover:bg-slate-900",
             mobileCompact ? "h-10 px-3 text-xs" : "h-12 px-4 text-sm",
           ].join(" ")}
           aria-label="Open pricing"
         >
+          <BadgeDollarSign className={mobileCompact ? "size-4" : "size-4.5"} />
           Pricing
         </button>
       </div>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-[26rem] max-w-[calc(100vw-1rem)] gap-0 border-slate-200 bg-[#f8fafc] p-0 sm:max-w-[26rem]">
-          <SheetHeader className="border-b border-slate-200 px-4 py-4">
-            <SheetTitle className="text-base font-semibold text-slate-950">Pricing table</SheetTitle>
-            <SheetDescription className="text-xs text-slate-500">{modelLabel}</SheetDescription>
-          </SheetHeader>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[min(88vh,900px)] w-[min(100%-1rem,32rem)] gap-0 overflow-hidden rounded-[1.5rem] border-slate-200 bg-[#f8fafc] p-0 shadow-[0_22px_70px_rgba(15,23,42,0.28)] sm:max-w-[32rem]">
+          <DialogHeader className="border-b border-slate-200 px-5 py-4">
+            <DialogTitle className="text-base font-semibold text-slate-950">Pricing table</DialogTitle>
+            <DialogDescription className="truncate text-xs text-slate-500">{modelLabel}</DialogDescription>
+          </DialogHeader>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">{table}</div>
-        </SheetContent>
-      </Sheet>
+          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">{table}</div>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }
