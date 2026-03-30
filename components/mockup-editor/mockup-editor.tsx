@@ -721,6 +721,13 @@ export function MockupEditor() {
         labelFinishes={labelFinishes}
         extraFinishes={extraFinishes}
         stickerMaterials={stickerMaterials}
+        layers={layers}
+        printSurfaceDimensions={printSurfaceDimensions}
+        capPrintSurfaceDimensions={capPrintSurfaceDimensions}
+        printTextureCanvas={mainPrintDesignCanvas}
+        capPrintTextureCanvas={capPrintDesignCanvas}
+        printPreviewUrl={printPreviewUrl}
+        capPrintPreviewUrl={capPrintPreviewUrl}
         mobileCompact={isMobile}
         mobileBottomOffset={
           isMobile

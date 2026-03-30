@@ -188,7 +188,7 @@ function parseQuantityRange(rawValue: string, allowExact: boolean) {
     }
   }
 
-  const plusMatch = value.match(/(\d+)\s*\+/)
+  const plusMatch = value.match(/(\d+)(?:\s*[a-z]+)*\s*\+/)
   if (plusMatch) {
     const minQty = Number.parseInt(plusMatch[1] ?? "", 10)
     if (Number.isFinite(minQty)) {
@@ -201,7 +201,7 @@ function parseQuantityRange(rawValue: string, allowExact: boolean) {
   }
 
   if (allowExact) {
-    const exactMatch = value.match(/^(\d+)$/)
+    const exactMatch = value.match(/^(\d+)(?:\s*[a-z]+)*$/)
     if (exactMatch) {
       const exactQty = Number.parseInt(exactMatch[1] ?? "", 10)
       if (Number.isFinite(exactQty)) {

@@ -10,6 +10,8 @@ interface PriceTableProps {
   modelLabel?: string
   selectedColor?: string | null
   shopifySearchTerms?: string[]
+  cartProperties?: Record<string, string>
+  prepareCartProperties?: () => Promise<Record<string, string>>
   className?: string
 }
 
@@ -55,6 +57,25 @@ type ThemePricingErrorMessage = {
   error?: string
 }
 
+type ParentCartMessage =
+  | {
+      type: "cartAddSuccess"
+    }
+  | {
+      type: "cartAddError"
+      error?: string
+    }
+
+type ParsedPricingTier = {
+  compareAtPrice: number | null
+  label: string
+  maxQty: number | null
+  minQty: number
+  pricePerCase: number
+  pricePerPiece: number | null
+  variantId?: number
+}
+
 function formatMoney(value: number, currencyCode: string) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -70,17 +91,121 @@ function formatTierLabel(tier: ShopifyTier) {
   return `${tier.minQty}-${tier.maxQty}`
 }
 
+function formatQuantityLabel(quantity: number, noun: string) {
+  return `${quantity} ${noun}${quantity === 1 ? "" : "s"}`
+}
+
+function parseQuantityRange(rawValue: string) {
+  const value = rawValue.toLowerCase().replace(/,/g, " ").trim()
+  const rangeMatch = value.match(/(\d+)\s*[-–]\s*(\d+)/)
+  if (rangeMatch) {
+    const minQty = Number.parseInt(rangeMatch[1] ?? "", 10)
+    const maxQty = Number.parseInt(rangeMatch[2] ?? "", 10)
+    if (Number.isFinite(minQty) && Number.isFinite(maxQty)) {
+      return {
+        label: `${minQty}-${maxQty}`,
+        maxQty,
+        minQty,
+      }
+    }
+  }
+
+  const plusMatch = value.match(/(\d+)(?:\s*[a-z]+)*\s*\+/)
+  if (plusMatch) {
+    const minQty = Number.parseInt(plusMatch[1] ?? "", 10)
+    if (Number.isFinite(minQty)) {
+      return {
+        label: `${minQty}+`,
+        maxQty: null,
+        minQty,
+      }
+    }
+  }
+
+  const exactMatch = value.match(/^(\d+)(?:\s*[a-z]+)*$/)
+  if (exactMatch) {
+    const exactQty = Number.parseInt(exactMatch[1] ?? "", 10)
+    if (Number.isFinite(exactQty)) {
+      return {
+        label: `${exactQty}`,
+        maxQty: exactQty,
+        minQty: exactQty,
+      }
+    }
+  }
+
+  return null
+}
+
+function parseMoneyValue(rawValue: string | number | null | undefined) {
+  if (typeof rawValue === "number") {
+    return Number.isFinite(rawValue) ? rawValue : null
+  }
+
+  if (typeof rawValue !== "string") return null
+
+  const normalized = rawValue.replace(/[^0-9.-]+/g, "")
+  if (!normalized) return null
+
+  const parsed = Number.parseFloat(normalized)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function buildCustomPricingTiers(
+  rows: Array<{ pricePerCase: string; pricePerPiece: string; quantity: string }>,
+  fallbackVariantId?: number
+) {
+  return rows
+    .map<ParsedPricingTier | null>((row) => {
+      const parsedRange = parseQuantityRange(row.quantity)
+      const pricePerCase = parseMoneyValue(row.pricePerCase)
+      const pricePerPiece = parseMoneyValue(row.pricePerPiece)
+
+      if (!parsedRange || pricePerCase === null) {
+        return null
+      }
+
+      return {
+        ...parsedRange,
+        compareAtPrice: null,
+        pricePerCase,
+        pricePerPiece,
+        variantId: fallbackVariantId,
+      }
+    })
+    .filter((tier): tier is ParsedPricingTier => Boolean(tier))
+    .sort((left, right) => left.minQty - right.minQty)
+}
+
+function toParsedPricingTier(tier: ShopifyTier | null | undefined): ParsedPricingTier | null {
+  if (!tier) return null
+
+  return {
+    compareAtPrice: tier.compareAtPrice,
+    label: tier.label,
+    maxQty: tier.maxQty,
+    minQty: tier.minQty,
+    pricePerCase: tier.unitPrice,
+    pricePerPiece: null,
+    variantId: tier.variantId,
+  }
+}
+
 export function PriceTable({
   selectedModel = "",
   modelLabel,
   selectedColor,
   shopifySearchTerms = [],
+  cartProperties = {},
+  prepareCartProperties,
   className,
 }: PriceTableProps) {
   const [pricing, setPricing] = useState<ShopifyPricingResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [quantity, setQuantity] = useState(100)
+  const [quantity, setQuantity] = useState(1)
+  const [cartState, setCartState] = useState<"idle" | "submitting" | "success" | "error">("idle")
+  const [cartMessage, setCartMessage] = useState<string | null>(null)
 
   const requestThemePricing = async (searchTerms: string[]) => {
     if (typeof window === "undefined" || window.parent === window) {
@@ -212,6 +337,74 @@ export function PriceTable({
     }
   }, [modelLabel, selectedColor, selectedModel, shopifySearchTerms])
 
+  useEffect(() => {
+    if (typeof window === "undefined" || window.parent === window) return
+
+    let resetTimer: number | null = null
+
+    const scheduleReset = () => {
+      if (resetTimer) {
+        window.clearTimeout(resetTimer)
+      }
+
+      resetTimer = window.setTimeout(() => {
+        setCartState("idle")
+        setCartMessage(null)
+      }, 2600)
+    }
+
+    const onMessage = (event: MessageEvent<ParentCartMessage>) => {
+      if (event.source !== window.parent) return
+      const payload = event.data
+      if (!payload || typeof payload !== "object" || !("type" in payload)) return
+
+      if (payload.type === "cartAddSuccess") {
+        setCartState("success")
+        setCartMessage("Added to cart")
+        scheduleReset()
+      }
+
+      if (payload.type === "cartAddError") {
+        setCartState("error")
+        setCartMessage(payload.error || "Unable to add to cart")
+        scheduleReset()
+      }
+    }
+
+    window.addEventListener("message", onMessage)
+
+    return () => {
+      window.removeEventListener("message", onMessage)
+      if (resetTimer) {
+        window.clearTimeout(resetTimer)
+      }
+    }
+  }, [])
+
+  const customTableRows = useMemo(
+    () =>
+      pricing?.customTable && pricing.customTable.length > 0
+        ? pricing.customTable
+        : pricing?.metafields?.qtyTable && pricing.metafields?.priceTable && pricing.metafields?.unitTable
+          ? pricing.metafields.qtyTable.map((quantityValue, index) => ({
+              pricePerCase: pricing.metafields?.priceTable?.[index] ?? "",
+              pricePerPiece: pricing.metafields?.unitTable?.[index] ?? "",
+              quantity: quantityValue,
+            }))
+          : [],
+    [pricing]
+  )
+
+  const fallbackVariantId = useMemo(
+    () => pricing?.tiers.find((tier) => tier.variantId)?.variantId,
+    [pricing]
+  )
+
+  const customPricingTiers = useMemo(
+    () => buildCustomPricingTiers(customTableRows, fallbackVariantId),
+    [customTableRows, fallbackVariantId]
+  )
+
   const activeTier = useMemo(() => {
     if (!pricing?.shopifyLive || !pricing.tiers.length) return null
 
@@ -222,20 +415,38 @@ export function PriceTable({
     )
   }, [pricing, quantity])
 
+  const activePricing = useMemo<ParsedPricingTier | null>(() => {
+    if (!pricing?.shopifyLive) return null
+
+    if (customPricingTiers.length > 0) {
+      return (
+        customPricingTiers.find((tier) => quantity >= tier.minQty && (tier.maxQty === null || quantity <= tier.maxQty)) ??
+        customPricingTiers[customPricingTiers.length - 1] ??
+        null
+      )
+    }
+
+    return toParsedPricingTier(activeTier)
+  }, [activeTier, customPricingTiers, pricing])
+
   const currencyCode = pricing?.currencyCode ?? "USD"
-  const subtotal = activeTier ? activeTier.unitPrice * quantity : 0
+  const subtotal = activePricing ? activePricing.pricePerCase * quantity : 0
+
+  const hasCustomTable = customTableRows.length > 0
 
   useEffect(() => {
-    if (activeTier?.variantId && window.parent !== window) {
+    if (activePricing?.variantId && window.parent !== window) {
       window.parent.postMessage({
         type: "updatePricing",
-        variantId: activeTier.variantId,
+        variantId: activePricing.variantId,
         quantity: quantity,
-        price: activeTier.unitPrice,
+        price: activePricing.pricePerCase,
+        pricePerCase: activePricing.pricePerCase,
+        pricePerPiece: activePricing.pricePerPiece,
         subtotal: subtotal
       }, "*");
     }
-  }, [activeTier, quantity, subtotal]);
+  }, [activePricing, quantity, subtotal]);
 
   if (isLoading) {
     return (
@@ -282,25 +493,73 @@ export function PriceTable({
     )
   }
 
-  if (!activeTier) {
+  if (!activePricing) {
     return null
   }
 
-  const customTableRows =
-    pricing.customTable && pricing.customTable.length > 0
-      ? pricing.customTable
-      : pricing.metafields?.qtyTable && pricing.metafields?.priceTable && pricing.metafields?.unitTable
-        ? pricing.metafields.qtyTable.map((quantityValue, index) => ({
-            pricePerCase: pricing.metafields?.priceTable?.[index] ?? "",
-            pricePerPiece: pricing.metafields?.unitTable?.[index] ?? "",
-            quantity: quantityValue,
-          }))
-        : []
-
-  const hasCustomTable = customTableRows.length > 0
+  const cartButtonLabel =
+    cartState === "submitting"
+      ? "Adding…"
+      : cartState === "success"
+        ? "Added to Cart"
+        : cartState === "error"
+          ? "Try Again"
+          : "Add to Cart"
 
   return (
     <div className={cn("space-y-4", className)}>
+      <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="size-4 text-slate-500" />
+              <p className="text-sm font-semibold text-slate-950">Live pricing</p>
+            </div>
+            <p className="mt-1 truncate text-xs text-slate-500">{pricing.product.title}</p>
+          </div>
+          <div className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+            Shopify
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-2xl bg-slate-50 p-4">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Cases subtotal</p>
+              <p className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-slate-950">
+                {formatMoney(subtotal, currencyCode)}
+              </p>
+            </div>
+            <div className="space-y-1 text-right">
+              <div>
+                <p className="text-xs text-slate-500">Price per case</p>
+                <p className="text-base font-semibold text-slate-900">
+                  {formatMoney(activePricing.pricePerCase, currencyCode)}
+                </p>
+              </div>
+              {activePricing.pricePerPiece !== null ? (
+                <div>
+                  <p className="text-xs text-slate-500">Price per piece</p>
+                  <p className="text-sm font-semibold text-slate-700">
+                    {formatMoney(activePricing.pricePerPiece, currencyCode)}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+            <span>{formatQuantityLabel(quantity, "case")}</span>
+            <span>{activePricing.label} tier</span>
+            {activePricing.compareAtPrice && activePricing.compareAtPrice > activePricing.pricePerCase ? (
+              <span className="text-slate-500 line-through">
+                {formatMoney(activePricing.compareAtPrice, currencyCode)}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
       {hasCustomTable ? (
         <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <div className="overflow-x-auto">
@@ -313,13 +572,30 @@ export function PriceTable({
                 </tr>
               </thead>
               <tbody>
-                {customTableRows.map((row, index) => (
-                  <tr key={`${row.quantity}-${index}`} className="hover:bg-slate-50 transition">
-                    <td className="border-b border-slate-200 px-3 py-3.5 text-slate-700">{row.quantity}</td>
-                    <td className="border-b border-l border-slate-200 px-3 py-3.5 text-slate-700">{row.pricePerCase}</td>
-                    <td className="border-b border-l border-slate-200 px-3 py-3.5 text-slate-700">{row.pricePerPiece}</td>
-                  </tr>
-                ))}
+                {customTableRows.map((row, index) => {
+                  const parsedTier = customPricingTiers[index]
+                  const isActive =
+                    parsedTier &&
+                    parsedTier.label === activePricing.label &&
+                    parsedTier.pricePerCase === activePricing.pricePerCase
+
+                  return (
+                    <tr key={`${row.quantity}-${index}`} className={cn("transition", isActive ? "bg-emerald-50" : "hover:bg-slate-50")}>
+                      <td className={cn("border-b border-slate-200 px-3 py-3.5", isActive ? "font-semibold text-emerald-900" : "text-slate-700")}>
+                        <span className="inline-flex items-center gap-1.5">
+                          {isActive ? <CheckCircle2 className="size-4 text-emerald-600" /> : null}
+                          {row.quantity}
+                        </span>
+                      </td>
+                      <td className={cn("border-b border-l border-slate-200 px-3 py-3.5", isActive ? "font-semibold text-emerald-900" : "text-slate-700")}>
+                        {row.pricePerCase}
+                      </td>
+                      <td className={cn("border-b border-l border-slate-200 px-3 py-3.5", isActive ? "font-semibold text-emerald-900" : "text-slate-700")}>
+                        {row.pricePerPiece}
+                      </td>
+                    </tr>
+                  )
+                })}
                 <tr>
                   <td colSpan={3} className="px-4 py-4 text-sm font-semibold text-[#003B70]">
                     For Higher Quantity Pricing, Please{" "}
@@ -337,85 +613,41 @@ export function PriceTable({
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <ShoppingBag className="size-4 text-slate-500" />
-                  <p className="text-sm font-semibold text-slate-950">Live pricing</p>
-                </div>
-                <p className="mt-1 truncate text-xs text-slate-500">{pricing.product.title}</p>
-              </div>
-              <div className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                Shopify
-              </div>
-            </div>
+        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr>
+                  <th className="border-b border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Quantity</th>
+                  <th className="border-b border-l border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Price Per Case</th>
+                  <th className="border-b border-l border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Compare At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pricing.tiers.map((tier) => {
+                  const isActive = tier.label === activeTier?.label && tier.unitPrice === activeTier?.unitPrice
 
-            <div className="mt-4 rounded-2xl bg-slate-50 p-4">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">Subtotal</p>
-                  <p className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-slate-950">
-                    {formatMoney(subtotal, currencyCode)}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-slate-500">Unit price</p>
-                  <p className="text-base font-semibold text-slate-900">
-                    {formatMoney(activeTier.unitPrice, currencyCode)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                <span>{quantity} units</span>
-                <span>{formatTierLabel(activeTier)} tier</span>
-                {activeTier.compareAtPrice && activeTier.compareAtPrice > activeTier.unitPrice ? (
-                  <span className="text-slate-500 line-through">
-                    {formatMoney(activeTier.compareAtPrice, currencyCode)}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr>
-                    <th className="border-b border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Quantity</th>
-                    <th className="border-b border-l border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Unit Price</th>
-                    <th className="border-b border-l border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Compare At</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pricing.tiers.map((tier) => {
-                    const isActive = tier.label === activeTier.label && tier.unitPrice === activeTier.unitPrice
-
-                    return (
-                      <tr key={`${tier.label}-${tier.unitPrice}`} className={cn("transition", isActive ? "bg-emerald-50" : "hover:bg-slate-50")}>
-                        <td className={cn("border-b border-slate-200 px-3 py-3", isActive ? "text-emerald-900" : "text-slate-800")}>
-                          <span className="inline-flex items-center gap-1.5">
-                            {isActive ? <CheckCircle2 className="size-4 text-emerald-600" /> : null}
-                            {formatTierLabel(tier)}
-                          </span>
-                        </td>
-                        <td className={cn("border-b border-l border-slate-200 px-3 py-3 font-semibold", isActive ? "text-emerald-900" : "text-slate-900")}>
-                          {formatMoney(tier.unitPrice, currencyCode)}
-                        </td>
-                        <td className="border-b border-l border-slate-200 px-3 py-3 text-slate-600">
-                          {tier.compareAtPrice && tier.compareAtPrice > tier.unitPrice
-                            ? formatMoney(tier.compareAtPrice, currencyCode)
-                            : "—"}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                  return (
+                    <tr key={`${tier.label}-${tier.unitPrice}`} className={cn("transition", isActive ? "bg-emerald-50" : "hover:bg-slate-50")}>
+                      <td className={cn("border-b border-slate-200 px-3 py-3", isActive ? "text-emerald-900" : "text-slate-800")}>
+                        <span className="inline-flex items-center gap-1.5">
+                          {isActive ? <CheckCircle2 className="size-4 text-emerald-600" /> : null}
+                          {formatTierLabel(tier)}
+                        </span>
+                      </td>
+                      <td className={cn("border-b border-l border-slate-200 px-3 py-3 font-semibold", isActive ? "text-emerald-900" : "text-slate-900")}>
+                        {formatMoney(tier.unitPrice, currencyCode)}
+                      </td>
+                      <td className="border-b border-l border-slate-200 px-3 py-3 text-slate-600">
+                        {tier.compareAtPrice && tier.compareAtPrice > tier.unitPrice
+                          ? formatMoney(tier.compareAtPrice, currencyCode)
+                          : "—"}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
@@ -424,7 +656,7 @@ export function PriceTable({
       <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4">
         <div>
           <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500" htmlFor="price-table-quantity">
-            Quantity
+            Cases
           </label>
           <Input
             id="price-table-quantity"
@@ -442,21 +674,31 @@ export function PriceTable({
 
         <button
           type="button"
-          onClick={() => {
-            if (activeTier?.variantId && window.parent !== window) {
+          onClick={async () => {
+            if (activePricing?.variantId && window.parent !== window) {
+              setCartState("submitting")
+              setCartMessage(null)
+
+              const resolvedProperties = prepareCartProperties
+                ? await prepareCartProperties()
+                : cartProperties
+
               window.parent.postMessage({
                 type: "addToCart",
-                variantId: activeTier.variantId,
+                variantId: activePricing.variantId,
                 quantity: quantity,
+                properties: resolvedProperties,
               }, "*");
             }
           }}
-          disabled={!activeTier?.variantId}
+          disabled={!activePricing?.variantId || cartState === "submitting"}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           <ShoppingCart className="size-5" />
-          Add to Cart
+          {cartButtonLabel}
         </button>
+
+        {cartMessage ? <p className={cn("text-xs", cartState === "error" ? "text-rose-600" : "text-emerald-700")}>{cartMessage}</p> : null}
       </div>
     </div>
   )
