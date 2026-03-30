@@ -43,6 +43,18 @@ type ShopifyPricingResponse = {
   }
 }
 
+type ThemePricingMessage = {
+  type: "themePricingResponse"
+  requestId?: string
+  pricing?: ShopifyPricingResponse | null
+}
+
+type ThemePricingErrorMessage = {
+  type: "themePricingError"
+  requestId?: string
+  error?: string
+}
+
 function formatMoney(value: number, currencyCode: string) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -70,6 +82,65 @@ export function PriceTable({
   const [isLoading, setIsLoading] = useState(false)
   const [quantity, setQuantity] = useState(100)
 
+  const requestThemePricing = async (searchTerms: string[]) => {
+    if (typeof window === "undefined" || window.parent === window) {
+      return null
+    }
+
+    const requestId = `theme-pricing-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
+    return await new Promise<ShopifyPricingResponse | null>((resolve) => {
+      let settled = false
+
+      const cleanup = () => {
+        window.removeEventListener("message", onMessage)
+      }
+
+      const finish = (result: ShopifyPricingResponse | null) => {
+        if (settled) return
+        settled = true
+        cleanup()
+        resolve(result)
+      }
+
+      const timeout = window.setTimeout(() => {
+        finish(null)
+      }, 1800)
+
+      const onMessage = (event: MessageEvent<ThemePricingMessage | ThemePricingErrorMessage>) => {
+        if (event.source !== window.parent) return
+        const payload = event.data
+        if (!payload || typeof payload !== "object" || !("type" in payload)) return
+
+        if ((payload.type === "themePricingResponse" || payload.type === "themePricingError") && payload.requestId !== requestId) {
+          return
+        }
+
+        window.clearTimeout(timeout)
+
+        if (payload.type === "themePricingResponse") {
+          finish(payload.pricing ?? null)
+          return
+        }
+
+        finish(null)
+      }
+
+      window.addEventListener("message", onMessage)
+
+      window.parent.postMessage(
+        {
+          type: "requestThemePricing",
+          requestId,
+          modelLabel,
+          selectedColor,
+          searchTerms,
+        },
+        "*"
+      )
+    })
+  }
+
   useEffect(() => {
     let isCancelled = false
 
@@ -85,6 +156,13 @@ export function PriceTable({
       setError(null)
 
       try {
+        const themePricing = await requestThemePricing(searchTerms)
+        if (!isCancelled && themePricing?.shopifyLive) {
+          setPricing(themePricing)
+          setIsLoading(false)
+          return
+        }
+
         const response = await fetch("/api/shopify/pricing", {
           method: "POST",
           headers: {
@@ -103,12 +181,22 @@ export function PriceTable({
         }
 
         if (!isCancelled) {
-          setPricing(payload)
+          if (!payload.shopifyLive && themePricing?.shopifyLive) {
+            setPricing(themePricing)
+          } else {
+            setPricing(payload)
+          }
         }
       } catch (requestError) {
         if (!isCancelled) {
-          setPricing(null)
-          setError(requestError instanceof Error ? requestError.message : "Unable to load Shopify pricing.")
+          const themePricing = await requestThemePricing(searchTerms)
+          if (themePricing?.shopifyLive) {
+            setPricing(themePricing)
+            setError(null)
+          } else {
+            setPricing(null)
+            setError(requestError instanceof Error ? requestError.message : "Unable to load Shopify pricing.")
+          }
         }
       } finally {
         if (!isCancelled) {
