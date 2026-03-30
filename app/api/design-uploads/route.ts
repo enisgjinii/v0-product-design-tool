@@ -112,19 +112,14 @@ export async function POST(request: Request) {
     const designId = randomUUID()
     const datePrefix = new Date().toISOString().slice(0, 10)
     const uploadPrefix = `design-uploads/${datePrefix}/${slugify(parsedMetadata.model)}-${designId}`
+    const [uploadedMainPrint, uploadedCapPrint] = await Promise.all([
+      isFile(mainPrint) ? uploadFile(`${uploadPrefix}/main-print.png`, mainPrint) : Promise.resolve(null),
+      isFile(capPrint) ? uploadFile(`${uploadPrefix}/cap-print.png`, capPrint) : Promise.resolve(null),
+    ])
+
     const assets: UploadedAssetUrls = {
-      capPrintUrl: null,
-      mainPrintUrl: null,
-    }
-
-    if (isFile(mainPrint)) {
-      const uploadedMainPrint = await uploadFile(`${uploadPrefix}/main-print.png`, mainPrint)
-      assets.mainPrintUrl = uploadedMainPrint.url
-    }
-
-    if (isFile(capPrint)) {
-      const uploadedCapPrint = await uploadFile(`${uploadPrefix}/cap-print.png`, capPrint)
-      assets.capPrintUrl = uploadedCapPrint.url
+      capPrintUrl: uploadedCapPrint?.url ?? null,
+      mainPrintUrl: uploadedMainPrint?.url ?? null,
     }
 
     const manifest = {
@@ -136,7 +131,7 @@ export async function POST(request: Request) {
 
     const uploadedManifest = await put(
       `${uploadPrefix}/design-manifest.json`,
-      JSON.stringify(manifest, null, 2),
+      JSON.stringify(manifest),
       {
         access: "public",
         addRandomSuffix: false,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { BadgeDollarSign } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -105,6 +105,8 @@ export function PricingFab({
   const searchParams = useSearchParams()
   const [open, setOpen] = useState(false)
   const uploadCacheRef = useRef<{ key: string; properties: Record<string, string> } | null>(null)
+  const uploadInFlightRef = useRef<Promise<Record<string, string>> | null>(null)
+  const uploadInFlightKeyRef = useRef<string | null>(null)
 
   const modelLabel = useMemo(() => {
     if (!selectedModelPath) return "Custom product"
@@ -240,72 +242,86 @@ export function PricingFab({
       return uploadCacheRef.current.properties
     }
 
-    try {
-      const formData = new FormData()
-      const metadata = {
-        capDieline: formatDieline(capPrintSurfaceDimensions),
-        extraFinishes,
-        labelFinishes,
-        layers: layers.map(sanitizeLayer),
-        mainDieline: formatDieline(printSurfaceDimensions),
-        model: modelLabel,
-        productColor,
-        selectedMaterial,
-        stickerMaterials,
-      }
-
-      formData.append("metadata", JSON.stringify(metadata))
-
-      if (hasMainArtwork && printTextureCanvas) {
-        const mainPrintBlob = await canvasToBlob(printTextureCanvas)
-        formData.append("mainPrint", new File([mainPrintBlob], "main-print.png", { type: "image/png" }))
-      }
-
-      if (hasCapArtwork && capPrintTextureCanvas) {
-        const capPrintBlob = await canvasToBlob(capPrintTextureCanvas)
-        formData.append("capPrint", new File([capPrintBlob], "cap-print.png", { type: "image/png" }))
-      }
-
-      const response = await fetch("/api/design-uploads", {
-        body: formData,
-        method: "POST",
-      })
-
-      const payload = (await response.json()) as (DesignUploadResponse & { error?: string })
-      if (!response.ok) {
-        throw new Error(payload.error || "Unable to upload the design package.")
-      }
-
-      const resolvedProperties = {
-        ...baseProperties,
-        "Design ID": payload.designId,
-        "Design package": payload.manifestUrl,
-      }
-
-      delete resolvedProperties["Design upload status"]
-
-      if (payload.assets.mainPrintUrl) {
-        resolvedProperties["Main artwork preview"] = payload.assets.mainPrintUrl
-      }
-
-      if (payload.assets.capPrintUrl) {
-        resolvedProperties["Cap artwork preview"] = payload.assets.capPrintUrl
-      }
-
-      uploadCacheRef.current = {
-        key: uploadFingerprint,
-        properties: resolvedProperties,
-      }
-
-      return resolvedProperties
-    } catch (error) {
-      return {
-        ...baseProperties,
-        "Design upload status": truncateValue(
-          error instanceof Error ? error.message : "Artwork upload unavailable"
-        ),
-      }
+    if (uploadInFlightRef.current && uploadInFlightKeyRef.current === uploadFingerprint) {
+      return uploadInFlightRef.current
     }
+
+    const uploadPromise = (async () => {
+      try {
+        const formData = new FormData()
+        const metadata = {
+          capDieline: formatDieline(capPrintSurfaceDimensions),
+          extraFinishes,
+          labelFinishes,
+          layers: layers.map(sanitizeLayer),
+          mainDieline: formatDieline(printSurfaceDimensions),
+          model: modelLabel,
+          productColor,
+          selectedMaterial,
+          stickerMaterials,
+        }
+
+        formData.append("metadata", JSON.stringify(metadata))
+
+        if (hasMainArtwork && printTextureCanvas) {
+          const mainPrintBlob = await canvasToBlob(printTextureCanvas)
+          formData.append("mainPrint", new File([mainPrintBlob], "main-print.png", { type: "image/png" }))
+        }
+
+        if (hasCapArtwork && capPrintTextureCanvas) {
+          const capPrintBlob = await canvasToBlob(capPrintTextureCanvas)
+          formData.append("capPrint", new File([capPrintBlob], "cap-print.png", { type: "image/png" }))
+        }
+
+        const response = await fetch("/api/design-uploads", {
+          body: formData,
+          method: "POST",
+        })
+
+        const payload = (await response.json()) as (DesignUploadResponse & { error?: string })
+        if (!response.ok) {
+          throw new Error(payload.error || "Unable to upload the design package.")
+        }
+
+        const resolvedProperties = {
+          ...baseProperties,
+          "Design ID": payload.designId,
+          "Design package": payload.manifestUrl,
+        }
+
+        if (payload.assets.mainPrintUrl) {
+          resolvedProperties["Main artwork preview"] = payload.assets.mainPrintUrl
+        }
+
+        if (payload.assets.capPrintUrl) {
+          resolvedProperties["Cap artwork preview"] = payload.assets.capPrintUrl
+        }
+
+        uploadCacheRef.current = {
+          key: uploadFingerprint,
+          properties: resolvedProperties,
+        }
+
+        return resolvedProperties
+      } catch {
+        uploadCacheRef.current = {
+          key: uploadFingerprint,
+          properties: baseProperties,
+        }
+
+        return baseProperties
+      } finally {
+        if (uploadInFlightKeyRef.current === uploadFingerprint) {
+          uploadInFlightKeyRef.current = null
+          uploadInFlightRef.current = null
+        }
+      }
+    })()
+
+    uploadInFlightKeyRef.current = uploadFingerprint
+    uploadInFlightRef.current = uploadPromise
+
+    return uploadPromise
   }, [
     capPrintPreviewUrl,
     capPrintSurfaceDimensions,
@@ -322,6 +338,22 @@ export function PricingFab({
     selectedMaterial,
     stickerMaterials,
   ])
+
+  useEffect(() => {
+    const hasAnyArtwork =
+      (Boolean(printTextureCanvas) && hasSurfaceArtwork(layers, "main")) ||
+      (Boolean(capPrintTextureCanvas) && hasSurfaceArtwork(layers, "cap"))
+
+    if (!hasAnyArtwork) return
+
+    const prewarmTimer = window.setTimeout(() => {
+      void prepareCartProperties()
+    }, 350)
+
+    return () => {
+      window.clearTimeout(prewarmTimer)
+    }
+  }, [capPrintTextureCanvas, layers, prepareCartProperties, printTextureCanvas])
 
   const table = (
     <PriceTable
