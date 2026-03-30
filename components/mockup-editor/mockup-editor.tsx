@@ -477,6 +477,15 @@ export function MockupEditor() {
     }))
   }
 
+  const handleApplyAiBackgroundImage = (imageDataUrl: string) => {
+    updateSession((prev) => ({
+      ...prev,
+      activeTab: "background",
+      backgroundImage: imageDataUrl,
+      backgroundImageFit: "cover",
+    }))
+  }
+
   const handleClearAll = () => {
     updateSession((prev) => ({
       ...prev,
@@ -650,7 +659,12 @@ export function MockupEditor() {
           />
         )
       case "ai":
-        return <AiPanel onApplyImage={handleApplyAiImage} />
+        return (
+          <AiPanel
+            onApplyImage={handleApplyAiImage}
+            onApplyBackgroundImage={handleApplyAiBackgroundImage}
+          />
+        )
       default:
         return (
           <EditPanel

@@ -35,9 +35,10 @@ type GenerateDesignResponse = {
 
 interface AiPanelProps {
   onApplyImage?: (imageDataUrl: string) => void
+  onApplyBackgroundImage?: (imageDataUrl: string) => void
 }
 
-export function AiPanel({ onApplyImage }: AiPanelProps) {
+export function AiPanel({ onApplyImage, onApplyBackgroundImage }: AiPanelProps) {
   const [prompt, setPrompt] = useState("")
   const [selectedStyles, setSelectedStyles] = useState<Set<string>>(new Set())
   const [isGenerating, setIsGenerating] = useState(false)
@@ -190,17 +191,30 @@ export function AiPanel({ onApplyImage }: AiPanelProps) {
                 className="w-full rounded-lg border border-slate-200 object-cover"
               />
 
-              <button
-                type="button"
-                onClick={() => {
-                  if (!generatedImageUrl || !onApplyImage) return
-                  onApplyImage(generatedImageUrl)
-                }}
-                disabled={!onApplyImage}
-                className="flex h-9 w-full items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Use This as Label
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!generatedImageUrl || !onApplyImage) return
+                    onApplyImage(generatedImageUrl)
+                  }}
+                  disabled={!onApplyImage}
+                  className="flex h-9 w-full items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Use as Label
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!generatedImageUrl || !onApplyBackgroundImage) return
+                    onApplyBackgroundImage(generatedImageUrl)
+                  }}
+                  disabled={!onApplyBackgroundImage}
+                  className="flex h-9 w-full items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Use as Background
+                </button>
+              </div>
             </section>
           ) : null}
 
