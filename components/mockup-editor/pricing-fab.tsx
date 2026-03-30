@@ -393,13 +393,13 @@ export function PricingFab({
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[min(88vh,900px)] w-[min(100%-1rem,32rem)] gap-0 overflow-hidden rounded-[1.5rem] border-slate-200 bg-[#f8fafc] p-0 shadow-[0_22px_70px_rgba(15,23,42,0.28)] sm:max-w-[32rem]">
-          <DialogHeader className="border-b border-slate-200 px-5 py-4">
+        <DialogContent className="max-h-[min(88vh,900px)] w-[min(100%-1rem,32rem)] gap-0 overflow-hidden rounded-[1.5rem] border-slate-200 bg-[#f8fafc] p-0 shadow-[0_22px_70px_rgba(15,23,42,0.28)] sm:max-w-[32rem] flex flex-col">
+          <DialogHeader className="border-b border-slate-200 px-5 py-4 shrink-0">
             <DialogTitle className="text-base font-semibold text-slate-950">Pricing table</DialogTitle>
             <DialogDescription className="truncate text-xs text-slate-500">{modelLabel}</DialogDescription>
           </DialogHeader>
 
-          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">{table}</div>
+          <div className="flex-1 space-y-4 overflow-hidden px-4 py-4 sm:px-5 sm:py-5 overflow-y-auto">{table}</div>
         </DialogContent>
       </Dialog>
     </>

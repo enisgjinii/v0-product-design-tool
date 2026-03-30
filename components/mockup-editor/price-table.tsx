@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { AlertCircle, CheckCircle2, Loader2, ShoppingBag, ShoppingCart } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/hooks/use-toast"
 import { Input } from "@/components/ui/input"
 
 interface PriceTableProps {
@@ -200,6 +201,7 @@ export function PriceTable({
   prepareCartProperties,
   className,
 }: PriceTableProps) {
+  const { toast } = useToast()
   const [pricing, setPricing] = useState<ShopifyPricingResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -361,12 +363,23 @@ export function PriceTable({
       if (payload.type === "cartAddSuccess") {
         setCartState("success")
         setCartMessage("Added to cart")
+        toast({
+          title: "Success",
+          description: "Product added to cart",
+          variant: "default",
+        })
         scheduleReset()
       }
 
       if (payload.type === "cartAddError") {
         setCartState("error")
-        setCartMessage(payload.error || "Unable to add to cart")
+        const errorMsg = payload.error || "Unable to add to cart"
+        setCartMessage(errorMsg)
+        toast({
+          title: "Error",
+          description: errorMsg,
+          variant: "destructive",
+        })
         scheduleReset()
       }
     }
