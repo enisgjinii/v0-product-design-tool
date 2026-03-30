@@ -136,7 +136,6 @@ export function PriceTable({
 
   const currencyCode = pricing?.currencyCode ?? "USD"
   const subtotal = activeTier ? activeTier.unitPrice * quantity : 0
-  const hasQuantityPricing = (pricing?.tiers.length ?? 0) > 1
 
   useEffect(() => {
     if (activeTier?.variantId && window.parent !== window) {
@@ -293,48 +292,43 @@ export function PriceTable({
             </div>
           </div>
 
-          {hasQuantityPricing ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-950">Quantity pricing</p>
-                  <p className="text-xs text-slate-500">Directly from Shopify variants</p>
-                </div>
-              </div>
+          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr>
+                    <th className="border-b border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Quantity</th>
+                    <th className="border-b border-l border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Unit Price</th>
+                    <th className="border-b border-l border-slate-200 px-3 py-3.5 font-semibold text-slate-600">Compare At</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pricing.tiers.map((tier) => {
+                    const isActive = tier.label === activeTier.label && tier.unitPrice === activeTier.unitPrice
 
-              <div className="space-y-2">
-                {pricing.tiers.map((tier) => {
-                  const isActive = tier.label === activeTier.label && tier.unitPrice === activeTier.unitPrice
-
-                  return (
-                    <div
-                      key={`${tier.label}-${tier.unitPrice}`}
-                      className={cn(
-                        "flex items-center justify-between rounded-xl border px-3 py-3 transition",
-                        isActive ? "border-emerald-200 bg-emerald-50" : "border-slate-200 bg-slate-50"
-                      )}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          {isActive ? <CheckCircle2 className="size-4 text-emerald-600" /> : null}
-                          <p className={cn("text-sm font-medium", isActive ? "text-emerald-900" : "text-slate-800")}>
+                    return (
+                      <tr key={`${tier.label}-${tier.unitPrice}`} className={cn("transition", isActive ? "bg-emerald-50" : "hover:bg-slate-50")}>
+                        <td className={cn("border-b border-slate-200 px-3 py-3", isActive ? "text-emerald-900" : "text-slate-800")}>
+                          <span className="inline-flex items-center gap-1.5">
+                            {isActive ? <CheckCircle2 className="size-4 text-emerald-600" /> : null}
                             {formatTierLabel(tier)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="text-right">
-                        <p className={cn("text-sm font-semibold", isActive ? "text-emerald-900" : "text-slate-900")}>
+                          </span>
+                        </td>
+                        <td className={cn("border-b border-l border-slate-200 px-3 py-3 font-semibold", isActive ? "text-emerald-900" : "text-slate-900")}>
                           {formatMoney(tier.unitPrice, currencyCode)}
-                        </p>
-                        <p className="text-[11px] text-slate-500">per unit</p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
+                        </td>
+                        <td className="border-b border-l border-slate-200 px-3 py-3 text-slate-600">
+                          {tier.compareAtPrice && tier.compareAtPrice > tier.unitPrice
+                            ? formatMoney(tier.compareAtPrice, currencyCode)
+                            : "—"}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
-          ) : null}
+          </div>
         </div>
       )}
 
