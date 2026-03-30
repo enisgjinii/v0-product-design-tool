@@ -456,6 +456,27 @@ export function MockupEditor() {
     updateLayerSession(newLayer)
   }
 
+  const handleApplyAiImage = (imageDataUrl: string) => {
+    const newLayer: Layer = {
+      height: 0.72,
+      id: `layer-${Date.now()}`,
+      type: "image",
+      name: "AI Generated Label",
+      preview: imageDataUrl,
+      surface: "main",
+      width: 0.72,
+      x: 0.14,
+      y: 0.14,
+    }
+
+    updateSession((prev) => ({
+      ...prev,
+      activeTab: "edit",
+      labelImage: imageDataUrl,
+      layers: [...prev.layers, newLayer],
+    }))
+  }
+
   const handleClearAll = () => {
     updateSession((prev) => ({
       ...prev,
@@ -629,7 +650,7 @@ export function MockupEditor() {
           />
         )
       case "ai":
-        return <AiPanel />
+        return <AiPanel onApplyImage={handleApplyAiImage} />
       default:
         return (
           <EditPanel

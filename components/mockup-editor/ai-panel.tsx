@@ -24,10 +24,26 @@ const suggestions = [
   "Matte black with embossed logo",
 ]
 
-export function AiPanel() {
+type GenerateDesignResponse = {
+  result?: {
+    imageDataUrl: string
+    mimeType: string
+    model: string
+  }
+  error?: string
+}
+
+interface AiPanelProps {
+  onApplyImage?: (imageDataUrl: string) => void
+}
+
+export function AiPanel({ onApplyImage }: AiPanelProps) {
   const [prompt, setPrompt] = useState("")
   const [selectedStyles, setSelectedStyles] = useState<Set<string>>(new Set())
   const [isGenerating, setIsGenerating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null)
+  const [generatedWith, setGeneratedWith] = useState<string | null>(null)
 
   const toggleStyle = (style: string) => {
     setSelectedStyles((prev) => {
@@ -38,11 +54,39 @@ export function AiPanel() {
     })
   }
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!prompt.trim() && selectedStyles.size === 0) return
+
     setIsGenerating(true)
-    // Placeholder — real generation would call an API here
-    setTimeout(() => setIsGenerating(false), 2000)
+    setError(null)
+
+    try {
+      const response = await fetch("/api/ai/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          prompt: prompt.trim(),
+          styles: Array.from(selectedStyles),
+        }),
+      })
+
+      const payload = (await response.json()) as GenerateDesignResponse
+
+      if (!response.ok || !payload.result?.imageDataUrl) {
+        throw new Error(payload.error || "AI generation failed.")
+      }
+
+      setGeneratedImageUrl(payload.result.imageDataUrl)
+      setGeneratedWith(payload.result.model)
+    } catch (requestError) {
+      setGeneratedImageUrl(null)
+      setGeneratedWith(null)
+      setError(requestError instanceof Error ? requestError.message : "Unable to generate a design concept right now.")
+    } finally {
+      setIsGenerating(false)
+    }
   }
 
   return (
@@ -63,7 +107,7 @@ export function AiPanel() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition focus-within:border-slate-950 focus-within:bg-white">
             <textarea
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={(e) => setPrompt(e.target.value.slice(0, 280))}
               placeholder="Describe the label design you want…"
               rows={3}
               className="w-full resize-none bg-transparent px-3 pt-3 text-sm text-slate-700 outline-none placeholder:text-slate-400"
@@ -122,13 +166,45 @@ export function AiPanel() {
             ) : (
               <>
                 <Sparkles className="size-4" />
-                Generate Design
+                Generate Image
               </>
             )}
           </button>
 
-          {/* Suggestions */}
-          {/* <section className="space-y-2 border-t border-slate-200 pt-4">
+          {error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>
+          ) : null}
+
+          {generatedImageUrl ? (
+            <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">Generated Label</p>
+                {generatedWith ? (
+                  <p className="mt-1 text-[10px] text-slate-500">Model: {generatedWith}</p>
+                ) : null}
+              </div>
+
+              <img
+                src={generatedImageUrl}
+                alt="Generated AI label"
+                className="w-full rounded-lg border border-slate-200 object-cover"
+              />
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!generatedImageUrl || !onApplyImage) return
+                  onApplyImage(generatedImageUrl)
+                }}
+                disabled={!onApplyImage}
+                className="flex h-9 w-full items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Use This as Label
+              </button>
+            </section>
+          ) : null}
+
+          <section className="space-y-2 border-t border-slate-200 pt-4">
             <p className="text-xs font-medium text-slate-500">Try a suggestion</p>
             <div className="space-y-2">
               {suggestions.map((s) => (
@@ -142,7 +218,7 @@ export function AiPanel() {
                 </button>
               ))}
             </div>
-          </section> */}
+          </section>
 
         </div>
       </ScrollArea>
