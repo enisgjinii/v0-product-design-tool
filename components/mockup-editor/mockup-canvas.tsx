@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
@@ -28,6 +28,8 @@ import {
   applyPrintTexture,
   getPrintAreaFacingRotationDegrees,
   getPrintSurfaceInfo,
+  isCapPrintSurfaceMesh,
+  isMainPrintAreaMesh,
   type PrintSurfaceInfo,
   type PrintSurfaceDimensions,
 } from "./print-surface"
@@ -536,10 +538,92 @@ function cloneMeshMaterials(root: THREE.Object3D) {
   })
 }
 
+type MeshBoundsCandidate = {
+  box: THREE.Box3
+  center: THREE.Vector3
+  largestDimension: number
+}
+
+function buildMeshBoundsCandidate(mesh: THREE.Mesh) {
+  const geometry = mesh.geometry
+  if (!geometry) return null
+
+  if (!geometry.boundingBox) {
+    geometry.computeBoundingBox()
+  }
+
+  const geometryBox = geometry.boundingBox
+  if (!geometryBox || geometryBox.isEmpty()) return null
+
+  const worldBox = geometryBox.clone().applyMatrix4(mesh.matrixWorld)
+  if (worldBox.isEmpty()) return null
+
+  const size = worldBox.getSize(new THREE.Vector3())
+  const largestDimension = Math.max(size.x, size.y, size.z)
+  if (!Number.isFinite(largestDimension) || largestDimension <= 0.0001) return null
+
+  return {
+    box: worldBox,
+    center: worldBox.getCenter(new THREE.Vector3()),
+    largestDimension,
+  } satisfies MeshBoundsCandidate
+}
+
+function collectSceneBounds(root: THREE.Object3D, includePrintSurfaces: boolean) {
+  root.updateWorldMatrix(true, true)
+
+  const candidates: MeshBoundsCandidate[] = []
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+    if (!child.visible) return
+
+    if (!includePrintSurfaces && (isMainPrintAreaMesh(child) || isCapPrintSurfaceMesh(child))) {
+      return
+    }
+
+    const candidate = buildMeshBoundsCandidate(child)
+    if (!candidate) return
+    candidates.push(candidate)
+  })
+
+  if (candidates.length === 0) return null
+
+  const sortedDimensions = candidates
+    .map((candidate) => candidate.largestDimension)
+    .sort((a, b) => a - b)
+  const medianDimension = sortedDimensions[Math.floor(sortedDimensions.length / 2)] ?? sortedDimensions[0] ?? 1
+  const maxAcceptedDimension = Math.max(medianDimension * 4.5, medianDimension + 0.25)
+
+  const filteredCandidates = candidates.filter(
+    (candidate) => candidate.largestDimension <= maxAcceptedDimension
+  )
+  const effectiveCandidates = filteredCandidates.length > 0 ? filteredCandidates : candidates
+
+  return effectiveCandidates.reduce((box, candidate, index) => {
+    if (index === 0) return candidate.box.clone()
+    return box.union(candidate.box)
+  }, new THREE.Box3())
+}
+
+function getFramingBounds(root: THREE.Object3D) {
+  const primaryBounds = collectSceneBounds(root, false)
+  if (primaryBounds && !primaryBounds.isEmpty()) {
+    return primaryBounds
+  }
+
+  const fallbackBounds = collectSceneBounds(root, true)
+  if (fallbackBounds && !fallbackBounds.isEmpty()) {
+    return fallbackBounds
+  }
+
+  return new THREE.Box3().setFromObject(root)
+}
+
 function computeSceneLayout(object: THREE.Object3D, aspectRatio: number, isMobile = false) {
   object.updateWorldMatrix(true, true)
 
-  const box = new THREE.Box3().setFromObject(object)
+  const box = getFramingBounds(object)
   const size = box.getSize(new THREE.Vector3())
   const min = box.min.clone()
   const max = box.max.clone()
@@ -549,7 +633,7 @@ function computeSceneLayout(object: THREE.Object3D, aspectRatio: number, isMobil
 
   const modelPosition = new THREE.Vector3(
     -center.x * modelScale,
-    -box.min.y * modelScale + MODEL_FLOOR_OFFSET,
+    Math.max(MODEL_FLOOR_OFFSET, -box.min.y * modelScale + MODEL_FLOOR_OFFSET),
     -center.z * modelScale
   )
 
@@ -978,6 +1062,7 @@ export function MockupCanvas({
   const cameraHistoryRef = useRef<CameraSnapshot[]>([])
   const cameraRedoRef = useRef<CameraSnapshot[]>([])
   const cameraInteractionStartRef = useRef<CameraSnapshot | null>(null)
+  const lastLayoutModelKeyRef = useRef<string | null>(null)
   const currentClearSpecRef = useRef<ClearSpec>(toColor4(BACKGROUND_PRESETS.studio.color))
   const exportRenderStateRef = useRef<ExportRenderState | null>(null)
   const overriddenClearSpecRef = useRef<ClearSpec | null>(null)
@@ -994,13 +1079,15 @@ export function MockupCanvas({
   const [interactionMode, setInteractionMode] = useState<InteractionMode>("rotate")
   const [isCameraTransitioning, setIsCameraTransitioning] = useState(false)
   const [isViewsPanelOpen, setIsViewsPanelOpen] = useState(false)
-  const [viewportSize, setViewportSize] = useState({ height: 1, width: 1 })
+  const [viewportSize, setViewportSize] = useState<{ height: number; width: number } | null>(null)
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [sceneReady, setSceneReady] = useState(false)
   const [modelInstance, setModelInstance] = useState<THREE.Object3D | null>(null)
   const [activeModelPath, setActiveModelPath] = useState(modelPath)
   const modelInstanceRef = useRef<THREE.Object3D | null>(null)
   const lastViewportSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 })
+  const stableViewportSizeRef = useRef<{ width: number; height: number } | null>(null)
+  const viewportStabilizeTimeoutRef = useRef<number | null>(null)
 
   const backgroundPreset = useMemo(
     () =>
@@ -1016,6 +1103,8 @@ export function MockupCanvas({
     () => getGridColors(backgroundPreset.color),
     [backgroundPreset.color]
   )
+  const hasMeasuredViewport =
+    (viewportSize?.width ?? 0) >= 32 && (viewportSize?.height ?? 0) >= 32
 
   const clearSpec = useMemo(() => {
     const hasGradientBackdrop =
@@ -1033,10 +1122,10 @@ export function MockupCanvas({
   ])
 
   const layout = useMemo(() => {
-    if (!modelInstance) return null
+    if (!modelInstance || !viewportSize || !hasMeasuredViewport) return null
     const aspectRatio = viewportSize.width / Math.max(viewportSize.height, 1)
     return computeSceneLayout(modelInstance, aspectRatio || 1, isMobile)
-  }, [isMobile, modelInstance, viewportSize.height, viewportSize.width])
+  }, [hasMeasuredViewport, isMobile, modelInstance, viewportSize])
 
   const syncViewHistoryState = useCallback(() => {
     setCanUndoView(cameraHistoryRef.current.length > 1)
@@ -1174,15 +1263,22 @@ export function MockupCanvas({
     modelInstanceRef.current = modelInstance
   }, [modelInstance])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = containerRef.current
     if (!element) return
 
     const updateSize = () => {
       const rect = element.getBoundingClientRect()
+      const nextWidth = Math.round(rect.width)
+      const nextHeight = Math.round(rect.height)
+
+      if (nextWidth < 32 || nextHeight < 32) {
+        return
+      }
+
       const newSize = {
-        height: Math.max(1, Math.round(rect.height)),
-        width: Math.max(1, Math.round(rect.width)),
+        height: nextHeight,
+        width: nextWidth,
       }
 
       // Only update if size actually changed
@@ -1194,7 +1290,6 @@ export function MockupCanvas({
       }
 
       lastViewportSizeRef.current = newSize
-      setViewportSize(newSize)
 
       // Update renderer and camera when size changes
       if (glRef.current && cameraRef.current && sceneRef.current) {
@@ -1208,6 +1303,27 @@ export function MockupCanvas({
           console.warn("Error updating canvas size:", error)
         }
       }
+
+      if (!stableViewportSizeRef.current) {
+        stableViewportSizeRef.current = newSize
+        setViewportSize(newSize)
+        return
+      }
+
+      if (viewportStabilizeTimeoutRef.current !== null) {
+        window.clearTimeout(viewportStabilizeTimeoutRef.current)
+      }
+
+      viewportStabilizeTimeoutRef.current = window.setTimeout(() => {
+        stableViewportSizeRef.current = newSize
+        setViewportSize((current) => {
+          if (current && current.width === newSize.width && current.height === newSize.height) {
+            return current
+          }
+          return newSize
+        })
+        viewportStabilizeTimeoutRef.current = null
+      }, 140)
     }
 
     updateSize()
@@ -1230,6 +1346,10 @@ export function MockupCanvas({
       observer.disconnect()
       window.removeEventListener("resize", handleWindowResize)
       if (resizeTimeout) clearTimeout(resizeTimeout)
+      if (viewportStabilizeTimeoutRef.current !== null) {
+        window.clearTimeout(viewportStabilizeTimeoutRef.current)
+        viewportStabilizeTimeoutRef.current = null
+      }
     }
   }, [])
 
@@ -1382,11 +1502,40 @@ export function MockupCanvas({
     stickerMaterials,
   ])
 
-  useEffect(() => {
-    if (!layout || !cameraRef.current) return
+  useLayoutEffect(() => {
+    if (!layout || !cameraRef.current || !viewportSize) return
 
     const camera = cameraRef.current
-    camera.position.copy(layout.cameraPosition)
+    const controls = controlsRef.current
+    const layoutModelKey = `${activeModelPath}:${isMobile ? "mobile" : "desktop"}`
+    const shouldResetForModelChange = lastLayoutModelKeyRef.current !== layoutModelKey
+    const shouldResetToDefaultView = shouldResetForModelChange || cameraHistoryRef.current.length <= 1
+
+    if (shouldResetToDefaultView) {
+      camera.position.copy(layout.cameraPosition)
+      if (controls) {
+        controls.target.copy(layout.cameraTarget)
+      }
+    } else if (controls) {
+      const currentOffset = camera.position.clone().sub(controls.target)
+      const currentSpherical = new THREE.Spherical().setFromVector3(currentOffset)
+      const previousDefaultDistance = defaultCameraStateRef.current.position.distanceTo(
+        defaultCameraStateRef.current.target
+      )
+      const desiredDistance = layout.cameraPosition.distanceTo(layout.cameraTarget)
+      const relativeZoom = previousDefaultDistance > 0 ? currentSpherical.radius / previousDefaultDistance : 1
+
+      currentSpherical.radius = clamp(
+        desiredDistance * clamp(relativeZoom, 0.6, 2.4),
+        layout.cameraMinDistance,
+        layout.cameraMaxDistance
+      )
+
+      controls.target.copy(layout.cameraTarget)
+      const nextOffset = new THREE.Vector3().setFromSpherical(currentSpherical)
+      camera.position.copy(layout.cameraTarget.clone().add(nextOffset))
+    }
+
     camera.near = Math.max(0.01, layout.cameraPosition.length() / 100)
     camera.far = layout.cameraPosition.length() * 100
     camera.fov = CAMERA_FOV
@@ -1398,21 +1547,23 @@ export function MockupCanvas({
       target: layout.cameraTarget.clone(),
     }
 
-    const controls = controlsRef.current
     if (controls) {
-      controls.target.copy(layout.cameraTarget)
       controls.minDistance = layout.cameraMinDistance
       controls.maxDistance = layout.cameraMaxDistance
       controls.update()
     }
 
-    initializeCameraHistory(defaultCameraStateRef.current)
-    cameraInteractionStartRef.current = null
-    savedViewRef.current = null
-    setHasSavedView(false)
-    setAutoRotate(false)
-    setIsViewsPanelOpen(false)
-  }, [layout, viewportSize.height, viewportSize.width])
+    if (shouldResetForModelChange) {
+      initializeCameraHistory(defaultCameraStateRef.current)
+      cameraInteractionStartRef.current = null
+      savedViewRef.current = null
+      setHasSavedView(false)
+      setAutoRotate(false)
+      setIsViewsPanelOpen(false)
+    }
+
+    lastLayoutModelKeyRef.current = layoutModelKey
+  }, [activeModelPath, initializeCameraHistory, isMobile, layout, viewportSize])
 
   const handleControlsInteractionStart = useCallback(() => {
     if (cameraTransitionRef.current) return
@@ -1675,7 +1826,7 @@ export function MockupCanvas({
         />
       </Canvas>
 
-      {loadState !== "ready" && (
+      {(loadState !== "ready" || !hasMeasuredViewport || !layout) && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/45 backdrop-blur-sm">
           <div className="rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground shadow-lg">
             {loadState === "error" ? "Unable to load the 3D preview." : "Loading 3D preview..."}
