@@ -281,13 +281,6 @@ export function MockupEditor() {
     setSession((prev) => updater(prev))
   }, [])
 
-  const updateLayerSession = useCallback((nextLayer: Layer) => {
-    setSession((prev) => ({
-      ...prev,
-      layers: [...prev.layers, nextLayer],
-    }))
-  }, [])
-
   const handleRotationChange = useCallback((rotation: number) => {
     setSession((prev) => ({
       ...prev,
@@ -405,18 +398,9 @@ export function MockupEditor() {
     setCapPrintSurfaceDimensions(info.capSurface?.dimensions ?? null)
   }, [])
 
-  if (!isSessionReady) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <div className="flex items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 text-sm text-muted-foreground shadow-sm backdrop-blur">
-          <Spinner className="size-4" />
-          Restoring your workspace
-        </div>
-      </div>
-    )
-  }
+  const handleOpenUploadDesign = useCallback(() => setIsUploadDesignOpen(true), [])
 
-  const handleUpload = (file: File) => {
+  const handleUpload = useCallback((file: File) => {
     const reader = new FileReader()
     reader.onload = (e) => {
       const result = e.target?.result as string
@@ -431,16 +415,16 @@ export function MockupEditor() {
         x: 0.14,
         y: 0.14,
       }
-      updateSession((prev) => ({
+      setSession((prev) => ({
         ...prev,
         labelImage: result,
         layers: [...prev.layers, newLayer],
       }))
     }
     reader.readAsDataURL(file)
-  }
+  }, [])
 
-  const handleAddText = () => {
+  const handleAddText = useCallback(() => {
     const newLayer: Layer = {
       color: "#0F172A",
       fontSize: 0.085,
@@ -454,45 +438,166 @@ export function MockupEditor() {
       x: 0.19,
       y: 0.43,
     }
-    updateLayerSession(newLayer)
-  }
-
-  const handleApplyAiImage = (imageDataUrl: string) => {
-    const newLayer: Layer = {
-      height: 0.72,
-      id: `layer-${Date.now()}`,
-      type: "image",
-      name: "AI Generated Label",
-      preview: imageDataUrl,
-      surface: "main",
-      width: 0.72,
-      x: 0.14,
-      y: 0.14,
-    }
-
-    updateSession((prev) => ({
+    setSession((prev) => ({
       ...prev,
-      activeTab: "edit",
-      labelImage: imageDataUrl,
       layers: [...prev.layers, newLayer],
     }))
-  }
+  }, [])
 
-  const handleApplyAiBackgroundImage = (imageDataUrl: string) => {
-    updateSession((prev) => ({
+  const handleApplyAiImage = useCallback((imageDataUrl: string) => {
+    setSession((prev) => {
+      const newLayer: Layer = {
+        height: 0.72,
+        id: `layer-${Date.now()}`,
+        type: "image",
+        name: "AI Generated Label",
+        preview: imageDataUrl,
+        surface: "main",
+        width: 0.72,
+        x: 0.14,
+        y: 0.14,
+      }
+      return {
+        ...prev,
+        activeTab: "edit",
+        labelImage: imageDataUrl,
+        layers: [...prev.layers, newLayer],
+      }
+    })
+  }, [])
+
+  const handleApplyAiBackgroundImage = useCallback((imageDataUrl: string) => {
+    setSession((prev) => ({
       ...prev,
       activeTab: "background",
       backgroundImage: imageDataUrl,
       backgroundImageFit: "cover",
     }))
-  }
+  }, [])
 
-  const handleClearAll = () => {
-    updateSession((prev) => ({
+  const handleClearAll = useCallback(() => {
+    setSession((prev) => ({
       ...prev,
       layers: [],
       labelImage: null,
     }))
+  }, [])
+
+  const handleSelectModel = useCallback((path: string) => {
+    setSession((prev) => ({
+      ...prev,
+      productColor: getColorForModel(prev, path),
+      selectedModelPath: path,
+      rotation: 0,
+      zoom: 1,
+    }))
+  }, [])
+
+  const handleColorChange = useCallback((color: string | null) => {
+    setSession((prev) => {
+      const nextProductColorsByModel = { ...prev.productColorsByModel }
+      if (color) {
+        nextProductColorsByModel[prev.selectedModelPath] = color
+      } else {
+        delete nextProductColorsByModel[prev.selectedModelPath]
+      }
+      return {
+        ...prev,
+        productColor: color,
+        productColorsByModel: nextProductColorsByModel,
+      }
+    })
+  }, [])
+
+  const handleBackgroundChange = useCallback((background: string) => {
+    setSession((prev) => ({
+      ...prev,
+      selectedBackground: background,
+      backgroundImage: null,
+    }))
+  }, [])
+
+  const handleCustomBackgroundColorChange = useCallback((color: string) => {
+    setSession((prev) => ({
+      ...prev,
+      customBackgroundColor: color,
+      selectedBackground: "custom",
+      backgroundImage: null,
+    }))
+  }, [])
+
+  const handleCustomGradientChange = useCallback((start: string, end: string) => {
+    setSession((prev) => ({
+      ...prev,
+      customGradientStart: start,
+      customGradientEnd: end,
+      selectedBackground: "custom-gradient",
+      backgroundImage: null,
+    }))
+  }, [])
+
+  const handleCustomGradientAngleChange = useCallback((angle: number) => {
+    setSession((prev) => ({
+      ...prev,
+      customGradientAngle: angle,
+      selectedBackground: "custom-gradient",
+      backgroundImage: null,
+    }))
+  }, [])
+
+  const handleCustomGradientTypeChange = useCallback((gradientType: "linear" | "radial") => {
+    setSession((prev) => ({
+      ...prev,
+      customGradientType: gradientType,
+      selectedBackground: "custom-gradient",
+      backgroundImage: null,
+    }))
+  }, [])
+
+  const handleBackgroundImageChange = useCallback((image: string | null) => {
+    setSession((prev) => ({
+      ...prev,
+      backgroundImage: image,
+    }))
+  }, [])
+
+  const handleBackgroundImageFitChange = useCallback((fit: "cover" | "contain") => {
+    setSession((prev) => ({
+      ...prev,
+      backgroundImageFit: fit,
+    }))
+  }, [])
+
+  const handleLabelFinishesChange = useCallback((finishes: string[]) => {
+    setSession((prev) => ({
+      ...prev,
+      labelFinishes: finishes,
+    }))
+  }, [])
+
+  const handleExtraFinishesChange = useCallback((finishes: string[]) => {
+    setSession((prev) => ({
+      ...prev,
+      extraFinishes: finishes,
+    }))
+  }, [])
+
+  const handleStickerMaterialsChange = useCallback((materials: string[]) => {
+    setSession((prev) => ({
+      ...prev,
+      stickerMaterials: materials,
+    }))
+  }, [])
+
+  if (!isSessionReady) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background">
+        <div className="flex items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 text-sm text-muted-foreground shadow-sm backdrop-blur">
+          <Spinner className="size-4" />
+          Restoring your workspace
+        </div>
+      </div>
+    )
   }
 
   const renderPanel = () => {
@@ -502,7 +607,7 @@ export function MockupEditor() {
           <EditPanel
             layers={layers}
             onUpload={handleUpload}
-            onOpenUploadDesign={() => setIsUploadDesignOpen(true)}
+            onOpenUploadDesign={handleOpenUploadDesign}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
             printSurfaceDimensions={printSurfaceDimensions}
@@ -512,38 +617,14 @@ export function MockupEditor() {
         return (
           <ModelsPanel
             selectedModelPath={selectedModelPath}
-            onSelectModel={(path) =>
-              updateSession((prev) => ({
-                ...prev,
-                productColor: getColorForModel(prev, path),
-                selectedModelPath: path,
-                rotation: 0,
-                zoom: 1,
-              }))
-            }
+            onSelectModel={handleSelectModel}
           />
         )
       case "color":
         return (
           <ColorPanel
             selectedColor={productColor}
-            onColorChange={(color) =>
-              updateSession((prev) => {
-                const nextProductColorsByModel = { ...prev.productColorsByModel }
-
-                if (color) {
-                  nextProductColorsByModel[prev.selectedModelPath] = color
-                } else {
-                  delete nextProductColorsByModel[prev.selectedModelPath]
-                }
-
-                return {
-                  ...prev,
-                  productColor: color,
-                  productColorsByModel: nextProductColorsByModel,
-                }
-              })
-            }
+            onColorChange={handleColorChange}
           />
         )
       case "background":
@@ -557,58 +638,13 @@ export function MockupEditor() {
             customGradientType={customGradientType}
             backgroundImage={backgroundImage}
             backgroundImageFit={backgroundImageFit}
-            onBackgroundChange={(background) =>
-              updateSession((prev) => ({
-                ...prev,
-                selectedBackground: background,
-                backgroundImage: null,
-              }))
-            }
-            onCustomBackgroundColorChange={(color) =>
-              updateSession((prev) => ({
-                ...prev,
-                customBackgroundColor: color,
-                selectedBackground: "custom",
-                backgroundImage: null,
-              }))
-            }
-            onCustomGradientChange={(start, end) =>
-              updateSession((prev) => ({
-                ...prev,
-                customGradientStart: start,
-                customGradientEnd: end,
-                selectedBackground: "custom-gradient",
-                backgroundImage: null,
-              }))
-            }
-            onCustomGradientAngleChange={(angle) =>
-              updateSession((prev) => ({
-                ...prev,
-                customGradientAngle: angle,
-                selectedBackground: "custom-gradient",
-                backgroundImage: null,
-              }))
-            }
-            onCustomGradientTypeChange={(gradientType) =>
-              updateSession((prev) => ({
-                ...prev,
-                customGradientType: gradientType,
-                selectedBackground: "custom-gradient",
-                backgroundImage: null,
-              }))
-            }
-            onBackgroundImageChange={(image) =>
-              updateSession((prev) => ({
-                ...prev,
-                backgroundImage: image,
-              }))
-            }
-            onBackgroundImageFitChange={(fit) =>
-              updateSession((prev) => ({
-                ...prev,
-                backgroundImageFit: fit,
-              }))
-            }
+            onBackgroundChange={handleBackgroundChange}
+            onCustomBackgroundColorChange={handleCustomBackgroundColorChange}
+            onCustomGradientChange={handleCustomGradientChange}
+            onCustomGradientAngleChange={handleCustomGradientAngleChange}
+            onCustomGradientTypeChange={handleCustomGradientTypeChange}
+            onBackgroundImageChange={handleBackgroundImageChange}
+            onBackgroundImageFitChange={handleBackgroundImageFitChange}
           />
         )
       case "export":
@@ -639,24 +675,9 @@ export function MockupEditor() {
             stickerMaterials={stickerMaterials}
             summaryOpen={isFinishSummaryOpen}
             onSummaryOpenChange={setIsFinishSummaryOpen}
-            onLabelFinishesChange={(finishes) =>
-              updateSession((prev) => ({
-                ...prev,
-                labelFinishes: finishes,
-              }))
-            }
-            onExtraFinishesChange={(finishes) =>
-              updateSession((prev) => ({
-                ...prev,
-                extraFinishes: finishes,
-              }))
-            }
-            onStickerMaterialsChange={(materials) =>
-              updateSession((prev) => ({
-                ...prev,
-                stickerMaterials: materials,
-              }))
-            }
+            onLabelFinishesChange={handleLabelFinishesChange}
+            onExtraFinishesChange={handleExtraFinishesChange}
+            onStickerMaterialsChange={handleStickerMaterialsChange}
           />
         )
       case "ai":
@@ -671,7 +692,7 @@ export function MockupEditor() {
           <EditPanel
             layers={layers}
             onUpload={handleUpload}
-            onOpenUploadDesign={() => setIsUploadDesignOpen(true)}
+            onOpenUploadDesign={handleOpenUploadDesign}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
             printSurfaceDimensions={printSurfaceDimensions}
