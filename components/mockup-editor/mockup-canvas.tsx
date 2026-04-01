@@ -1000,6 +1000,7 @@ export function MockupCanvas({
   const [modelInstance, setModelInstance] = useState<THREE.Object3D | null>(null)
   const [activeModelPath, setActiveModelPath] = useState(modelPath)
   const modelInstanceRef = useRef<THREE.Object3D | null>(null)
+  const lastViewportSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 })
 
   const backgroundPreset = useMemo(
     () =>
@@ -1179,23 +1180,68 @@ export function MockupCanvas({
 
     const updateSize = () => {
       const rect = element.getBoundingClientRect()
-      setViewportSize({
+      const newSize = {
         height: Math.max(1, Math.round(rect.height)),
         width: Math.max(1, Math.round(rect.width)),
-      })
+      }
+
+      // Only update if size actually changed
+      if (
+        newSize.width === lastViewportSizeRef.current.width &&
+        newSize.height === lastViewportSizeRef.current.height
+      ) {
+        return
+      }
+
+      lastViewportSizeRef.current = newSize
+      setViewportSize(newSize)
+
+      // Update renderer and camera when size changes
+      if (glRef.current && cameraRef.current && sceneRef.current) {
+        try {
+          glRef.current.setSize(newSize.width, newSize.height, false)
+          cameraRef.current.aspect = newSize.width / Math.max(newSize.height, 1)
+          cameraRef.current.updateProjectionMatrix()
+          // Force a render after size update
+          glRef.current.render(sceneRef.current, cameraRef.current)
+        } catch (error) {
+          console.warn("Error updating canvas size:", error)
+        }
+      }
     }
 
     updateSize()
 
+    // Use ResizeObserver for container changes
     const observer = new ResizeObserver(updateSize)
     observer.observe(element)
 
-    return () => observer.disconnect()
+    // Add window resize listener for dev tools and viewport changes
+    let resizeTimeout: NodeJS.Timeout | null = null
+    const handleWindowResize = () => {
+      if (resizeTimeout) clearTimeout(resizeTimeout)
+      resizeTimeout = setTimeout(() => {
+        updateSize()
+      }, 100)
+    }
+    window.addEventListener("resize", handleWindowResize)
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", handleWindowResize)
+      if (resizeTimeout) clearTimeout(resizeTimeout)
+    }
   }, [])
 
   useEffect(() => {
     applyClearSpec(overriddenClearSpecRef.current ?? clearSpec)
   }, [applyClearSpec, clearSpec])
+
+  // Trigger camera update when layout changes due to viewport resize
+  useEffect(() => {
+    if (!cameraRef.current || !layout) return
+    cameraRef.current.updateProjectionMatrix()
+  }, [layout])
 
   useEffect(() => {
     return () => {
@@ -1584,6 +1630,22 @@ export function MockupCanvas({
           gl.outputColorSpace = THREE.SRGBColorSpace
           gl.shadowMap.enabled = true
           gl.shadowMap.type = THREE.PCFSoftShadowMap
+          
+          // Handle context loss gracefully
+          const canvas = gl.domElement
+          if (canvas && canvas instanceof HTMLCanvasElement) {
+            canvas.addEventListener("webglcontextlost", (event) => {
+              event.preventDefault()
+              console.warn("WebGL context lost, attempting recovery...")
+              setLoadState("loading")
+            }, false)
+            canvas.addEventListener("webglcontextrestored", () => {
+              console.log("WebGL context restored")
+              setSceneReady(false)
+              setTimeout(() => setSceneReady(true), 100)
+            }, false)
+          }
+
           environmentRef.current?.dispose()
           environmentRef.current = createStudioEnvironment(gl)
           scene.environment = environmentRef.current.texture

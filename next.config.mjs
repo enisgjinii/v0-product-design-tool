@@ -4,6 +4,14 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  outputFileTracingExcludes: {
+    '/api/design-uploads': [
+      'public/models/**/*',
+      'public/design-uploads/**/*',
+      'public/**/*.glb',
+      'public/**/*.gltf',
+    ],
+  },
   images: {
     unoptimized: true,
   },

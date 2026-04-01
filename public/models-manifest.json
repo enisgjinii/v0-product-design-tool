@@ -7,6 +7,12 @@
       "path": "/models/13-dram/13 DRAM AQUA BLUE.glb"
     },
     {
+      "id": "13-dram-13-dram-aqua-blue-1",
+      "name": "13 Dram Aqua Blue (1)",
+      "category": "13 Dram",
+      "path": "/models/13-dram/13 Dram Aqua Blue (1).glb"
+    },
+    {
       "id": "13-dram-13-dram-black",
       "name": "13 DRAM BLACK",
       "category": "13 Dram",
@@ -65,6 +71,12 @@
       "name": "13 DRAM WHITE",
       "category": "13 Dram",
       "path": "/models/13-dram/13 DRAM WHITE.glb"
+    },
+    {
+      "id": "13-dram-dram-aqua-blue",
+      "name": "Dram Aqua Blue",
+      "category": "13 Dram",
+      "path": "/models/13-dram/Dram Aqua Blue.glb"
     },
     {
       "id": "19-dram-19-dram-aqua-blue",

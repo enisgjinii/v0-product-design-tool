@@ -1,0 +1,38 @@
+{
+  "assets": {
+    "capPrintUrl": null,
+    "mainPrintUrl": "/design-uploads/2026-04-01/13-dram-push-turn-reverse-cap-bottles-amber-4c85875d-073a-4d17-9551-412ad8febd90/main-print.png"
+  },
+  "createdAt": "2026-04-01T12:34:45.529Z",
+  "designId": "4c85875d-073a-4d17-9551-412ad8febd90",
+  "storage": "local",
+  "capDieline": null,
+  "extraFinishes": [],
+  "labelFinishes": [],
+  "layers": [
+    {
+      "color": null,
+      "flipX": false,
+      "flipY": false,
+      "fontSize": null,
+      "height": 0.72,
+      "id": "layer-1775045116032",
+      "name": "Untitled Design 746x709.png",
+      "opacity": 1,
+      "rotation": 0,
+      "surface": "main",
+      "text": null,
+      "type": "image",
+      "width": 0.72,
+      "x": 0.14,
+      "y": 0.14
+    }
+  ],
+  "mainDieline": "204 × 205 mm",
+  "model": "13 DRAM PUSH & TURN REVERSE CAP BOTTLES - AMBER",
+  "productColor": null,
+  "selectedMaterial": "standard",
+  "stickerMaterials": [
+    "Clear"
+  ]
+}
