@@ -14,6 +14,34 @@ const MODEL_COLOR_TOKENS = [
   "golden", "amber", "smoke", "matte",
 ] as const
 
+// Product type keywords that map directly to a 3D model category.
+// Generic words like "jar", "bottle", "tube", "plastic" are intentionally excluded
+// because they appear in thousands of products without 3D models and create false positives.
+const GATE_KEYWORDS = [
+  "dram",
+  "pop top", "poptop",
+  "aviator",
+  "mylar",
+  "grinder",
+  "unicorn",
+  "spiral", "sprial",
+  "pouch",
+  "preroll", "pre roll",
+  "blunt",
+  "acrylic",
+  "dome",
+  "cartridge",
+]
+
+function passesGateCheck(searchText: string): boolean {
+  for (const kw of GATE_KEYWORDS) {
+    if (searchText.includes(kw)) return true
+  }
+  // "jar" only qualifies when paired with "pet" (PET Jars, Pre Roll Pet Jars).
+  if (searchText.includes("jar") && searchText.includes("pet")) return true
+  return false
+}
+
 function normalizeText(value: string | null | undefined): string {
   if (!value) return ""
   return value
@@ -99,6 +127,13 @@ export async function GET(request: NextRequest) {
   if (!searchText) {
     return NextResponse.json({ matched: false, score: 0, category: null }, {
       headers: { "Cache-Control": "public, max-age=60" },
+    })
+  }
+
+  // Gate check: product type must be explicitly identifiable before scoring.
+  if (!passesGateCheck(searchText)) {
+    return NextResponse.json({ matched: false, score: 0, category: null }, {
+      headers: { "Cache-Control": "public, max-age=300" },
     })
   }
 
