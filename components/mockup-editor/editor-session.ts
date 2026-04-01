@@ -39,6 +39,7 @@ export interface EditorSession {
   activeTab: EditorTab
   layers: Layer[]
   selectedModelPath: string
+  productColorsByModel: Record<string, string>
   productColor: string | null
   selectedMaterial: string
   labelFinishes: string[]
@@ -115,6 +116,7 @@ export function getDefaultEditorSession(): EditorSession {
     activeTab: "edit",
     layers: [],
     selectedModelPath: MODEL_OPTIONS[0]?.path ?? "",
+    productColorsByModel: {},
     productColor: null,
     selectedMaterial: "standard",
     labelFinishes: [],
@@ -142,6 +144,33 @@ function normalizeMaterial(value: unknown, fallback: string) {
 function normalizeModelPath(value: unknown, fallback: string) {
   if (typeof value !== "string" || value.length === 0) return fallback
   return MODEL_PATH_ALIASES[value] ?? value
+}
+
+function normalizeProductColor(value: unknown, fallback: string | null) {
+  if (typeof value === "string") return value
+  if (value === null) return null
+  return fallback
+}
+
+function normalizeProductColorsByModel(
+  value: unknown,
+  selectedModelPath: string,
+  legacyProductColor: string | null
+) {
+  const normalized: Record<string, string> = {}
+
+  if (value && typeof value === "object") {
+    Object.entries(value as Record<string, unknown>).forEach(([path, color]) => {
+      if (typeof color !== "string" || color.length === 0) return
+      normalized[normalizeModelPath(path, path)] = color
+    })
+  }
+
+  if (legacyProductColor && selectedModelPath && !normalized[selectedModelPath]) {
+    normalized[selectedModelPath] = legacyProductColor
+  }
+
+  return normalized
 }
 
 function normalizeZoom(value: unknown, fallback: number) {
@@ -188,17 +217,24 @@ export function normalizeEditorSession(
     return defaults
   }
 
+  const selectedModelPath =
+    typeof input.selectedModelPath === "string" && input.selectedModelPath.length > 0
+      ? normalizeModelPath(input.selectedModelPath, defaults.selectedModelPath)
+      : defaults.selectedModelPath
+
+  const legacyProductColor = normalizeProductColor(input.productColor, defaults.productColor)
+  const productColorsByModel = normalizeProductColorsByModel(
+    (input as Partial<EditorSession> & { productColorsByModel?: unknown }).productColorsByModel,
+    selectedModelPath,
+    legacyProductColor
+  )
+
   return {
     activeTab: isEditorTab(input.activeTab) ? input.activeTab : defaults.activeTab,
     layers: Array.isArray(input.layers) ? input.layers.filter(isLayer) : defaults.layers,
-    selectedModelPath:
-      typeof input.selectedModelPath === "string" && input.selectedModelPath.length > 0
-        ? normalizeModelPath(input.selectedModelPath, defaults.selectedModelPath)
-        : defaults.selectedModelPath,
-    productColor:
-      typeof input.productColor === "string" || input.productColor === null
-        ? input.productColor
-        : defaults.productColor,
+    selectedModelPath,
+    productColorsByModel,
+    productColor: productColorsByModel[selectedModelPath] ?? legacyProductColor,
     selectedMaterial: normalizeMaterial(input.selectedMaterial, defaults.selectedMaterial),
     labelFinishes: normalizeStringArray(input.labelFinishes, defaults.labelFinishes, 1),
     extraFinishes: normalizeStringArray(input.extraFinishes, defaults.extraFinishes, 1),

@@ -66,7 +66,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "dram-60-white",
     name: "60 DRAM White",
     category: "DRAM Bottles",
-    path: "/models/60-dram/60 DRAM WHITE.glb",
+    path: "/models/60-dram/60 DRAM  WHITE.glb",
   },
   // DRAM Bottles - Large sizes
   {
@@ -86,7 +86,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "pet-jar-16oz-clear",
     name: "16 OZ PET Jar (Clear)",
     category: "PET Jars",
-    path: "/models/pet-jars/16 OZ PET JAR CLEAR.glb",
+    path: "/models/pet-jars/16OZ GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID.glb",
   },
   {
     id: "pet-jar-32oz-clear-white",
@@ -98,7 +98,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "pet-jar-64oz-clear",
     name: "64 OZ PET Jar (Clear)",
     category: "PET Jars",
-    path: "/models/pet-jars/64 OZ PET JAR CLEAR.glb",
+    path: "/models/pet-jars/1 GALLON CLEAR PET ROUND WIDE- MOUTH PLASTIC JAR - CLEAR WITH WHITE LID.glb",
   },
   // Mylar Bags - Different weights
   {
@@ -136,7 +136,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "poptop-98-black",
     name: "Pre-roll Pop-top Tube 98mm (Black)",
     category: "Pop-top Tubes", 
-    path: "/models/pop-top tubes/PRE-ROLL POP-TOP TUBE 98MM - BLACK.glb",
+    path: "/models/pop-top tubes/TOP TUBE 98MM-WHITE.glb",
   },
   // Blunt Tubes
   {
@@ -156,7 +156,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "aviator-30-clear-black",
     name: "Aviator Bottle 30ML (Clear / Black)",
     category: "Aviator Bottles",
-    path: "/models/aviator bottle/30ML AVIATOR CR BOTTLE CLEAR WITH BLACK.glb",
+    path: "/models/aviator bottle/30ML AVIATOR CR BOTTLE CLEAR WITH BLACK .glb",
   },
   {
     id: "aviator-60-clear-black",
@@ -168,7 +168,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "spiral-30-clear-black",
     name: "Spiral Bottle 30ML (Clear / Black)",
     category: "Spiral Bottles",
-    path: "/models/sprial bottles/30ML SPIRAL CR BOTTLE clear with black.glb",
+    path: "/models/sprial bottles/30MLS SPIRAL CR BOTTLE clear with black.glb",
   },
   {
     id: "spiral-60-clear-black",
@@ -181,13 +181,13 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "grinder-small-black",
     name: "Small Grinder (Black)",
     category: "Grinders",
-    path: "/models/grinders/SMALL GRINDER BLACK.glb",
+    path: "/models/grinders/GRINDER WITH 4OZ STORAGE JAR - MATTE BLACK.glb",
   },
   {
     id: "grinder-large-silver",
     name: "Large Grinder (Silver)",
     category: "Grinders", 
-    path: "/models/grinders/LARGE GRINDER SILVER.glb",
+    path: "/models/grinders/GRINDER WITH 4OZ STORAGE JAR - MATTALIC SILVER .glb",
   },
 ]
 

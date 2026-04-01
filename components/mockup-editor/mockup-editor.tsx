@@ -36,6 +36,10 @@ type ManifestModel = {
   path: string
 }
 
+function getColorForModel(session: EditorSession, modelPath: string) {
+  return session.productColorsByModel[modelPath] ?? null
+}
+
 const MODEL_COLOR_TOKENS = [
   "black",
   "white",
@@ -236,6 +240,7 @@ export function MockupEditor() {
           matchedModelPath
             ? {
                 ...storedSession,
+                productColor: getColorForModel(storedSession, matchedModelPath),
                 selectedModelPath: matchedModelPath,
                 rotation: 0,
                 zoom: 1,
@@ -512,6 +517,7 @@ export function MockupEditor() {
             onSelectModel={(path) =>
               updateSession((prev) => ({
                 ...prev,
+                productColor: getColorForModel(prev, path),
                 selectedModelPath: path,
                 rotation: 0,
                 zoom: 1,
@@ -524,10 +530,21 @@ export function MockupEditor() {
           <ColorPanel
             selectedColor={productColor}
             onColorChange={(color) =>
-              updateSession((prev) => ({
-                ...prev,
-                productColor: color,
-              }))
+              updateSession((prev) => {
+                const nextProductColorsByModel = { ...prev.productColorsByModel }
+
+                if (color) {
+                  nextProductColorsByModel[prev.selectedModelPath] = color
+                } else {
+                  delete nextProductColorsByModel[prev.selectedModelPath]
+                }
+
+                return {
+                  ...prev,
+                  productColor: color,
+                  productColorsByModel: nextProductColorsByModel,
+                }
+              })
             }
           />
         )

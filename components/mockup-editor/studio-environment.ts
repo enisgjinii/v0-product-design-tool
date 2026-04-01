@@ -8,7 +8,7 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer) {
   pmremGenerator.compileEquirectangularShader()
 
   const environmentScene = new RoomEnvironment()
-  const renderTarget = pmremGenerator.fromScene(environmentScene, 0.05)
+  const renderTarget = pmremGenerator.fromScene(environmentScene, 0.04)
 
   environmentScene.traverse((child) => {
     const mesh = child as THREE.Mesh
