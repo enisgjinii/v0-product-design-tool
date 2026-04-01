@@ -559,6 +559,8 @@ export function applyMaterialOverrides(
 
     const isPrintArea = printAreaTargets.has(child)
     const isCapPrintArea = capPrintAreaTargets.has(child)
+    const hasActivePrintTexture =
+      (isPrintArea && hasPrintTexture) || (isCapPrintArea && hasCapPrintTexture)
     const effectiveProfile = isPrintArea || isCapPrintArea ? finishProfile : baseProfile
     const materials = Array.isArray(child.material) ? child.material : [child.material]
 
@@ -572,7 +574,9 @@ export function applyMaterialOverrides(
       const activeColor = productColor ?? original.color ?? null
 
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-        if (shouldApplyProductColor && activeColor && material.color instanceof THREE.Color) {
+        if (hasActivePrintTexture && material.color instanceof THREE.Color) {
+          material.color.set("#FFFFFF")
+        } else if (shouldApplyProductColor && activeColor && material.color instanceof THREE.Color) {
           material.color.set(activeColor)
         } else if (original.color) {
           material.color.set(original.color)
@@ -612,7 +616,11 @@ export function applyMaterialOverrides(
             effectiveProfile.specularIntensity ?? original.specularIntensity ?? 0.5
         }
       } else if (original.color && "color" in material && material.color instanceof THREE.Color) {
-        material.color.set(shouldApplyProductColor && activeColor ? activeColor : original.color)
+        if (hasActivePrintTexture) {
+          material.color.set("#FFFFFF")
+        } else {
+          material.color.set(shouldApplyProductColor && activeColor ? activeColor : original.color)
+        }
       }
 
       material.needsUpdate = true
