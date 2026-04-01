@@ -607,16 +607,13 @@ function collectSceneBounds(root: THREE.Object3D, includePrintSurfaces: boolean)
 }
 
 function getFramingBounds(root: THREE.Object3D) {
-  const primaryBounds = collectSceneBounds(root, false)
-  if (primaryBounds && !primaryBounds.isEmpty()) {
-    return primaryBounds
+  // Always include all visible meshes (including print surfaces) for framing —
+  // many models have the cylinder body as the print surface mesh, so excluding
+  // it produces a tiny box that badly under-estimates the model size.
+  const bounds = collectSceneBounds(root, true)
+  if (bounds && !bounds.isEmpty()) {
+    return bounds
   }
-
-  const fallbackBounds = collectSceneBounds(root, true)
-  if (fallbackBounds && !fallbackBounds.isEmpty()) {
-    return fallbackBounds
-  }
-
   return new THREE.Box3().setFromObject(root)
 }
 
@@ -666,7 +663,7 @@ function computeSceneLayout(object: THREE.Object3D, aspectRatio: number, isMobil
   const fitDistance = Math.max(heightFitDist, widthFitDist)
 
   // Generous padding so model always has clear breathing room
-  const distance = fitDistance * (isMobile ? 1.5 : 1.35)
+  const distance = fitDistance * (isMobile ? 2.6 : 2.4)
 
   // Slight elevation above model center for a natural 3D perspective angle,
   // but not so much that the model drifts off-center in the viewport.

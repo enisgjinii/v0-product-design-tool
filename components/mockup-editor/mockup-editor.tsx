@@ -178,6 +178,7 @@ async function resolveModelPathFromUrlParams() {
     .filter(Boolean)
 
   const searchText = normalizeModelSearchText(queryParts.join(" "))
+  // No URL params to match against — skip the network fetch entirely.
   if (!searchText) return null
 
   const models = await getManifestModels()
@@ -229,11 +230,8 @@ export function MockupEditor() {
   useEffect(() => {
     let isCancelled = false
 
-    void loadEditorSession()
-      .then(async (storedSession) => {
-        if (isCancelled) return
-
-        const matchedModelPath = await resolveModelPathFromUrlParams()
+    void Promise.all([loadEditorSession(), resolveModelPathFromUrlParams()])
+      .then(async ([storedSession, matchedModelPath]) => {
         if (isCancelled) return
 
         setSession(
