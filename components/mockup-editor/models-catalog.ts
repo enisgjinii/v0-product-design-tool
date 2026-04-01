@@ -105,7 +105,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "mylar-8g-black",
     name: "8g Black Mylar Bag",
     category: "Mylar Bags",
-    path: "/models/mylar-bags/8 Grams Black Mylar Bags Fresh-Lock Pouch.glb",
+    path: "/models/mylar-bags/7 Grams Black Mylar Bags Fresh-Lock Pouch - 14 oz - Smell Proof Bag.glb",
   },
   {
     id: "mylar-16g-black",
@@ -117,7 +117,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
     id: "mylar-28g-black",
     name: "28g Black Mylar Bag",
     category: "Mylar Bags",
-    path: "/models/mylar-bags/28 Grams Black Mylar Bags Fresh-Lock Pouch.glb",
+    path: "/models/mylar-bags/28 Grams Black Mylar Bags Fresh-Lock Pouch – 1 oz – Smell Proof Bag.glb",
   },
   // Pre-roll Tubes
   {

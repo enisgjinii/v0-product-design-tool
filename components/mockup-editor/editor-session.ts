@@ -66,6 +66,13 @@ const MATERIAL_ALIASES: Record<string, string> = {
   wood: "soft-touch",
 }
 
+const MODEL_PATH_ALIASES: Record<string, string> = {
+  "/models/mylar-bags/8 Grams Black Mylar Bags Fresh-Lock Pouch.glb":
+    "/models/mylar-bags/7 Grams Black Mylar Bags Fresh-Lock Pouch - 14 oz - Smell Proof Bag.glb",
+  "/models/mylar-bags/28 Grams Black Mylar Bags Fresh-Lock Pouch.glb":
+    "/models/mylar-bags/28 Grams Black Mylar Bags Fresh-Lock Pouch – 1 oz – Smell Proof Bag.glb",
+}
+
 const LEGACY_STORAGE_KEY = "mockup-editor-session:v1"
 const DB_NAME = "mockup-editor-db"
 const STORE_NAME = "editor-sessions"
@@ -132,6 +139,11 @@ function normalizeMaterial(value: unknown, fallback: string) {
   return MATERIAL_ALIASES[value] ?? value
 }
 
+function normalizeModelPath(value: unknown, fallback: string) {
+  if (typeof value !== "string" || value.length === 0) return fallback
+  return MODEL_PATH_ALIASES[value] ?? value
+}
+
 function normalizeZoom(value: unknown, fallback: number) {
   if (typeof value !== "number" || Number.isNaN(value)) return fallback
   return Math.min(2, Math.max(0.5, value))
@@ -181,7 +193,7 @@ export function normalizeEditorSession(
     layers: Array.isArray(input.layers) ? input.layers.filter(isLayer) : defaults.layers,
     selectedModelPath:
       typeof input.selectedModelPath === "string" && input.selectedModelPath.length > 0
-        ? input.selectedModelPath
+        ? normalizeModelPath(input.selectedModelPath, defaults.selectedModelPath)
         : defaults.selectedModelPath,
     productColor:
       typeof input.productColor === "string" || input.productColor === null

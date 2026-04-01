@@ -20,6 +20,17 @@ interface ModelsPanelProps {
 
 let cachedModelOptions: ModelOption[] | null = null
 let manifestRequest: Promise<ModelOption[] | null> | null = null
+const prefetchedModelAssets = new Set<string>()
+
+function prefetchModelAsset(path: string) {
+  const normalizedPath = encodeURI(path)
+  if (prefetchedModelAssets.has(normalizedPath)) return
+  prefetchedModelAssets.add(normalizedPath)
+
+  void fetch(normalizedPath, { cache: "force-cache" }).catch(() => {
+    prefetchedModelAssets.delete(normalizedPath)
+  })
+}
 
 const MODEL_COLOR_MAP: Record<string, string> = {
   black: "#1a1a1a",
@@ -134,6 +145,11 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
     setCategory((prev) => prev === selectedModelItem.category ? prev : selectedModelItem.category)
   }, [selectedModelItem])
 
+  useEffect(() => {
+    if (!selectedModelItem?.path) return
+    prefetchModelAsset(selectedModelItem.path)
+  }, [selectedModelItem?.path])
+
   const categoryValue = categories.includes(category) ? category : (categories[0] ?? "")
   const deferredQuery = useDeferredValue(query)
   const normalizedQuery = deferredQuery.trim().toLowerCase()
@@ -146,6 +162,13 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
       return m.name.toLowerCase().includes(normalizedQuery) || m.category.toLowerCase().includes(normalizedQuery)
     })
   }, [categoryModels, modelOptions, normalizedQuery, showAll])
+
+  useEffect(() => {
+    const warmupCandidates = filteredModels.slice(0, 12)
+    for (const candidate of warmupCandidates) {
+      prefetchModelAsset(candidate.path)
+    }
+  }, [filteredModels])
 
   const categoryResultCount = categoryModels.length
 
@@ -220,6 +243,8 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
                     key={model.id}
                     type="button"
                     onClick={() => onSelectModel(model.path)}
+                    onPointerEnter={() => prefetchModelAsset(model.path)}
+                    onFocus={() => prefetchModelAsset(model.path)}
                     className={cn(
                       "relative flex min-h-[68px] flex-col items-center justify-start rounded-xl border px-1.5 py-2 text-center transition",
                       isSelected

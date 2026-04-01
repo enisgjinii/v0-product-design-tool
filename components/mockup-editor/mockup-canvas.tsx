@@ -33,6 +33,7 @@ import {
 } from "./print-surface"
 import { applyMaterialOverrides } from "./material-effects"
 import { createStudioEnvironment } from "./studio-environment"
+import { MODEL_OPTIONS } from "./models-catalog"
 
 export interface MockupExportHandle {
   captureScene(width: number, height: number, mimeType: string): Promise<string>
@@ -146,6 +147,220 @@ const CAMERA_FOV = 42
 const CAMERA_HISTORY_LIMIT = 50
 const MODEL_FLOOR_OFFSET = 0.001
 const SHADOW_Y = 0
+
+const sharedModelLoader = new GLTFLoader()
+const modelSourcePromiseCache = new Map<string, Promise<THREE.Object3D>>()
+const resolvedModelSourceCache = new Map<string, THREE.Object3D>()
+let manifestModelPathsPromise: Promise<string[]> | null = null
+let hasScheduledGlobalModelPreload = false
+
+function normalizeModelAssetPath(path: string) {
+  return encodeURI(path)
+}
+
+function getNormalizedFilenameTokens(path: string) {
+  const decodedPath = (() => {
+    try {
+      return decodeURIComponent(path)
+    } catch {
+      return path
+    }
+  })()
+
+  const fileName = decodedPath.split("/").at(-1) ?? decodedPath
+  const withoutExtension = fileName.replace(/\.glb$/i, "")
+
+  return withoutExtension
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((token) => token.length > 1)
+}
+
+function getPathSimilarityScore(sourcePath: string, candidatePath: string) {
+  const sourceTokens = getNormalizedFilenameTokens(sourcePath)
+  const candidateTokens = getNormalizedFilenameTokens(candidatePath)
+
+  if (!sourceTokens.length || !candidateTokens.length) return 0
+
+  const candidateSet = new Set(candidateTokens)
+  let score = 0
+
+  for (const token of sourceTokens) {
+    if (candidateSet.has(token)) {
+      score += token.length >= 5 ? 2 : 1
+    }
+  }
+
+  const sourceJoined = sourceTokens.join(" ")
+  const candidateJoined = candidateTokens.join(" ")
+  if (sourceJoined === candidateJoined) {
+    score += 50
+  } else if (candidateJoined.includes(sourceJoined) || sourceJoined.includes(candidateJoined)) {
+    score += 8
+  }
+
+  return score
+}
+
+function isNotFoundError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.includes("404") || message.toLowerCase().includes("not found")
+}
+
+async function getManifestModelPaths() {
+  if (manifestModelPathsPromise) {
+    return manifestModelPathsPromise
+  }
+
+  manifestModelPathsPromise = fetch("/models-manifest.json", { cache: "force-cache" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((payload: { models?: Array<{ path?: string }> } | null) => {
+      if (!payload?.models?.length) return []
+      return payload.models
+        .map((model) => (typeof model.path === "string" ? model.path : null))
+        .filter((path): path is string => Boolean(path))
+    })
+    .catch(() => [])
+
+  return manifestModelPathsPromise
+}
+
+async function resolveFallbackModelPath(modelPath: string) {
+  const manifestPaths = await getManifestModelPaths()
+  if (!manifestPaths.length) return null
+
+  const sourceNormalized = normalizeModelAssetPath(modelPath)
+  let bestPath: string | null = null
+  let bestScore = 0
+
+  for (const candidatePath of manifestPaths) {
+    if (normalizeModelAssetPath(candidatePath) === sourceNormalized) {
+      return candidatePath
+    }
+
+    const score = getPathSimilarityScore(modelPath, candidatePath)
+    if (score > bestScore) {
+      bestScore = score
+      bestPath = candidatePath
+    }
+  }
+
+  const minimumScore = Math.max(4, Math.ceil(getNormalizedFilenameTokens(modelPath).length * 0.5))
+  return bestScore >= minimumScore ? bestPath : null
+}
+
+async function getOrLoadModelSourceWithFallback(modelPath: string) {
+  try {
+    const source = await getOrLoadModelSource(modelPath)
+    return {
+      resolvedPath: modelPath,
+      source,
+      usedFallback: false,
+    }
+  } catch (error) {
+    if (!isNotFoundError(error)) {
+      throw error
+    }
+
+    const fallbackPath = await resolveFallbackModelPath(modelPath)
+    if (!fallbackPath || normalizeModelAssetPath(fallbackPath) === normalizeModelAssetPath(modelPath)) {
+      throw error
+    }
+
+    const source = await getOrLoadModelSource(fallbackPath)
+    return {
+      resolvedPath: fallbackPath,
+      source,
+      usedFallback: true,
+    }
+  }
+}
+
+function getOrLoadModelSource(modelPath: string) {
+  const normalizedPath = normalizeModelAssetPath(modelPath)
+  const resolvedSource = resolvedModelSourceCache.get(normalizedPath)
+  if (resolvedSource) {
+    return Promise.resolve(resolvedSource)
+  }
+
+  const inFlight = modelSourcePromiseCache.get(normalizedPath)
+  if (inFlight) {
+    return inFlight
+  }
+
+  const request = sharedModelLoader
+    .loadAsync(normalizedPath)
+    .then((gltf: { scene: THREE.Group; scenes: THREE.Group[] }) => {
+      const source = gltf.scene || gltf.scenes[0]
+      resolvedModelSourceCache.set(normalizedPath, source)
+      return source
+    })
+    .catch((error: unknown) => {
+      modelSourcePromiseCache.delete(normalizedPath)
+      throw error
+    })
+
+  modelSourcePromiseCache.set(normalizedPath, request)
+  return request
+}
+
+function preloadModelSource(modelPath: string) {
+  void getOrLoadModelSource(modelPath).catch(() => undefined)
+}
+
+function scheduleGlobalModelPreload() {
+  if (hasScheduledGlobalModelPreload || typeof window === "undefined") return
+  hasScheduledGlobalModelPreload = true
+
+  const startPreload = () => {
+    for (const option of MODEL_OPTIONS) {
+      preloadModelSource(option.path)
+    }
+
+    void fetch("/models-manifest.json", { cache: "force-cache" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { models?: Array<{ path?: string }> } | null) => {
+        if (!payload?.models?.length) return
+        for (const model of payload.models) {
+          if (typeof model.path === "string" && model.path.length > 0) {
+            preloadModelSource(model.path)
+          }
+        }
+      })
+      .catch(() => undefined)
+  }
+
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (
+      callback: () => void,
+      options?: {
+        timeout: number
+      }
+    ) => number
+  }
+
+  if (typeof idleWindow.requestIdleCallback === "function") {
+    idleWindow.requestIdleCallback(startPreload, { timeout: 2500 })
+    return
+  }
+
+  window.setTimeout(startPreload, 300)
+}
+
+function disposeModelResources(root: THREE.Object3D) {
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+
+    child.geometry?.dispose()
+
+    if (Array.isArray(child.material)) {
+      child.material.forEach((material: THREE.Material) => material.dispose())
+    } else {
+      child.material?.dispose()
+    }
+  })
+}
 
 function toColor4(hex: string) {
   const color = new THREE.Color(hex)
@@ -783,6 +998,8 @@ export function MockupCanvas({
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading")
   const [sceneReady, setSceneReady] = useState(false)
   const [modelInstance, setModelInstance] = useState<THREE.Object3D | null>(null)
+  const [activeModelPath, setActiveModelPath] = useState(modelPath)
+  const modelInstanceRef = useRef<THREE.Object3D | null>(null)
 
   const backgroundPreset = useMemo(
     () =>
@@ -952,24 +1169,9 @@ export function MockupCanvas({
     exportRenderStateRef.current = null
   }, [])
 
-  const disposeCurrentModel = useCallback(() => {
-    setModelInstance((current: THREE.Object3D | null) => {
-      if (!current) return null
-
-      current.traverse((child: THREE.Object3D) => {
-        if (!(child instanceof THREE.Mesh)) return
-        child.geometry?.dispose()
-
-        if (Array.isArray(child.material)) {
-          child.material.forEach((material: THREE.Material) => material.dispose())
-        } else {
-          child.material?.dispose()
-        }
-      })
-
-      return null
-    })
-  }, [])
+  useEffect(() => {
+    modelInstanceRef.current = modelInstance
+  }, [modelInstance])
 
   useEffect(() => {
     const element = containerRef.current
@@ -1003,25 +1205,37 @@ export function MockupCanvas({
   }, [])
 
   useEffect(() => {
+    preloadModelSource(modelPath)
+    scheduleGlobalModelPreload()
+  }, [modelPath])
+
+  useEffect(() => {
     setLoadState("loading")
 
     let cancelled = false
-    const loader = new GLTFLoader()
+    const normalizedPath = normalizeModelAssetPath(modelPath)
+    const hasWarmCache = resolvedModelSourceCache.has(normalizedPath)
 
-    void loader
-      .loadAsync(encodeURI(modelPath))
-      .then((gltf: { scene: THREE.Group; scenes: THREE.Group[] }) => {
+    if (hasWarmCache) {
+      setLoadState((current) => (current === "error" ? "loading" : current))
+    }
+
+    void getOrLoadModelSourceWithFallback(modelPath)
+      .then(({ source, resolvedPath, usedFallback }) => {
         if (cancelled) return
 
-        const source = gltf.scene || gltf.scenes[0]
+        if (usedFallback) {
+          console.warn(`Resolved missing model path \"${modelPath}\" to \"${resolvedPath}\".`)
+        }
+
         const instance = cloneSkeleton(source)
         cloneMeshMaterials(instance)
-        onPrintSurfaceInfoChange?.(getPrintSurfaceInfo(instance, modelPath))
+        onPrintSurfaceInfoChange?.(getPrintSurfaceInfo(instance, resolvedPath))
         autoPrintRotationAnimatedRef.current = 0
-        autoPrintRotationRef.current = getPrintAreaFacingRotationDegrees(instance, modelPath)
+        autoPrintRotationRef.current = getPrintAreaFacingRotationDegrees(instance, resolvedPath)
         applyMaterialOverrides(
           instance,
-          modelPath,
+          resolvedPath,
           productColor,
           selectedMaterial,
           labelFinishes,
@@ -1030,11 +1244,11 @@ export function MockupCanvas({
           Boolean(printTextureCanvas),
           Boolean(capPrintTextureCanvas)
         )
-        applyPrintTexture(instance, printTextureCanvas, modelPath)
+        applyPrintTexture(instance, printTextureCanvas, resolvedPath)
         applyCapPrintTexture(instance, capPrintTextureCanvas ?? null)
         applyMaterialOverrides(
           instance,
-          modelPath,
+          resolvedPath,
           productColor,
           selectedMaterial,
           labelFinishes,
@@ -1043,7 +1257,13 @@ export function MockupCanvas({
           Boolean(printTextureCanvas),
           Boolean(capPrintTextureCanvas)
         )
-        setModelInstance(instance)
+        setModelInstance((previous) => {
+          if (previous) {
+            disposeModelResources(previous)
+          }
+          return instance
+        })
+        setActiveModelPath(resolvedPath)
         setLoadState("ready")
       })
       .catch((error: unknown) => {
@@ -1056,10 +1276,8 @@ export function MockupCanvas({
 
     return () => {
       cancelled = true
-      disposeCurrentModel()
     }
   }, [
-    disposeCurrentModel,
     modelPath,
     onPrintSurfaceInfoChange,
   ])
@@ -1068,7 +1286,7 @@ export function MockupCanvas({
     if (!modelInstance) return
     applyMaterialOverrides(
       modelInstance,
-      modelPath,
+      activeModelPath,
       productColor,
       selectedMaterial,
       labelFinishes,
@@ -1081,8 +1299,8 @@ export function MockupCanvas({
     capPrintTextureCanvas,
     extraFinishes,
     labelFinishes,
+    activeModelPath,
     modelInstance,
-    modelPath,
     printTextureCanvas,
     productColor,
     selectedMaterial,
@@ -1091,11 +1309,11 @@ export function MockupCanvas({
 
   useEffect(() => {
     if (!modelInstance) return
-    applyPrintTexture(modelInstance, printTextureCanvas, modelPath)
+    applyPrintTexture(modelInstance, printTextureCanvas, activeModelPath)
     applyCapPrintTexture(modelInstance, capPrintTextureCanvas ?? null)
     applyMaterialOverrides(
       modelInstance,
-      modelPath,
+      activeModelPath,
       productColor,
       selectedMaterial,
       labelFinishes,
@@ -1109,8 +1327,8 @@ export function MockupCanvas({
     capPrintTextureVersion,
     extraFinishes,
     labelFinishes,
+    activeModelPath,
     modelInstance,
-    modelPath,
     printTextureCanvas,
     printTextureVersion,
     productColor,
@@ -1221,7 +1439,16 @@ export function MockupCanvas({
     }
   }, [applyClearSpec, clearSpec, exportRef, restoreExportSize, setExportSize])
 
-  useEffect(() => () => disposeCurrentModel(), [disposeCurrentModel])
+  useEffect(
+    () => () => {
+      const current = modelInstanceRef.current
+      if (current) {
+        disposeModelResources(current)
+        modelInstanceRef.current = null
+      }
+    },
+    []
+  )
 
   const handleResetCamera = useCallback(() => {
     const defaults = defaultCameraStateRef.current
