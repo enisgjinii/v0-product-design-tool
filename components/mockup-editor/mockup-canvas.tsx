@@ -647,22 +647,41 @@ function computeSceneLayout(object: THREE.Object3D, aspectRatio: number, isMobil
   const lightFrustumSize = Math.max(6, Math.max(size.x, size.y, size.z) * modelScale * 4.8)
 
   const modelHeight = Math.max(0.4, size.y * modelScale)
-  const modelRadius = Math.max(0.4, size.length() * 0.5 * modelScale)
-  const targetY = Math.max(0.2, modelHeight * 0.5)
-  const fitHeightDistance = (modelRadius * 1.8) / Math.tan((CAMERA_FOV * Math.PI) / 360)
-  const fitWidthDistance = fitHeightDistance / Math.max(aspectRatio, 0.1)
-  const fitDistance = Math.max(fitHeightDistance, fitWidthDistance)
-  const distance = fitDistance * (isMobile ? 1.22 : 1)
+  const maxHorizontal = Math.max(size.x, size.z) * modelScale
+
+  // Camera target: true vertical center of the model so it is always centered on screen
+  const targetY = modelHeight * 0.5
+
+  // Half-extents from the model center used to drive the fit distance
+  const halfHeight = modelHeight * 0.5
+  const halfHorizontal = Math.max(0.2, maxHorizontal * 0.5)
+
+  // Proper perspective-FOV fitting: how far back must the camera be to see the full model?
+  //   visible half-height at distance d  = d * tan(fov/2)
+  //   visible half-width  at distance d  = d * tan(fov/2) * aspectRatio
+  // Solving for d: d = halfExtent / tan(fov/2)
+  const tangentHalfFov = Math.tan((CAMERA_FOV * Math.PI) / 360)
+  const heightFitDist = halfHeight / tangentHalfFov
+  const widthFitDist = halfHorizontal / (tangentHalfFov * Math.max(aspectRatio, 0.1))
+  const fitDistance = Math.max(heightFitDist, widthFitDist)
+
+  // Generous padding so model always has clear breathing room
+  const distance = fitDistance * (isMobile ? 1.5 : 1.35)
+
+  // Slight elevation above model center for a natural 3D perspective angle,
+  // but not so much that the model drifts off-center in the viewport.
   const azimuth = (28 * Math.PI) / 180
   const cameraPosition = new THREE.Vector3(
-    Math.sin(azimuth) * distance * 0.98,
-    Math.max(modelHeight * 0.62, distance * 0.34),
-    Math.cos(azimuth) * distance * 0.98
+    Math.sin(azimuth) * distance,
+    targetY + distance * 0.12,
+    Math.cos(azimuth) * distance
   )
 
+  const framingRadius = Math.max(halfHeight, halfHorizontal)
+
   return {
-    cameraMaxDistance: modelRadius * 5.5,
-    cameraMinDistance: modelRadius * 0.9,
+    cameraMaxDistance: framingRadius * 8,
+    cameraMinDistance: Math.max(0.3, framingRadius * 0.8),
     cameraPosition,
     cameraTarget: new THREE.Vector3(0, targetY, 0),
     lightFrustumSize,
@@ -1045,6 +1064,8 @@ export function MockupCanvas({
   isMobile = false,
   isMobilePanelOpen = false,
 }: MockupCanvasProps) {
+  void isMobilePanelOpen
+
   const containerRef = useRef<HTMLDivElement>(null)
   const glRef = useRef<THREE.WebGLRenderer | null>(null)
   const sceneRef = useRef<THREE.Scene | null>(null)
@@ -1738,13 +1759,6 @@ export function MockupCanvas({
     <div
       className="relative h-full w-full overflow-hidden bg-background transition-transform duration-300 ease-out"
       ref={containerRef}
-      style={
-        isMobile
-          ? {
-              transform: isMobilePanelOpen ? "translateY(-7dvh)" : "translateY(0)",
-            }
-          : undefined
-      }
     >
       {backgroundImage ? (
         <div
