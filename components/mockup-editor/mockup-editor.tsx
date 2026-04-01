@@ -277,38 +277,38 @@ export function MockupEditor() {
       })
   }, [isSessionReady, session])
 
-  const updateSession = (updater: (prev: EditorSession) => EditorSession) => {
+  const updateSession = useCallback((updater: (prev: EditorSession) => EditorSession) => {
     setSession((prev) => updater(prev))
-  }
+  }, [])
 
-  const updateLayerSession = (nextLayer: Layer) => {
-    updateSession((prev) => ({
+  const updateLayerSession = useCallback((nextLayer: Layer) => {
+    setSession((prev) => ({
       ...prev,
       layers: [...prev.layers, nextLayer],
     }))
-  }
+  }, [])
 
-  const handleRotationChange = (rotation: number) => {
-    updateSession((prev) => ({
+  const handleRotationChange = useCallback((rotation: number) => {
+    setSession((prev) => ({
       ...prev,
       rotation,
     }))
-  }
+  }, [])
 
-  const handleZoomChange = (zoom: number) => {
-    updateSession((prev) => ({
+  const handleZoomChange = useCallback((zoom: number) => {
+    setSession((prev) => ({
       ...prev,
       zoom,
     }))
-  }
+  }, [])
 
-  const handleResetView = () => {
-    updateSession((prev) => ({
+  const handleResetView = useCallback(() => {
+    setSession((prev) => ({
       ...prev,
       rotation: 0,
       zoom: 1,
     }))
-  }
+  }, [])
 
   const {
     activeTab,

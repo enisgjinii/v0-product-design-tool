@@ -734,6 +734,8 @@ function SceneContents({
   const rotationGroupRef = useRef<THREE.Group | null>(null)
   const zoomGroupRef = useRef<THREE.Group | null>(null)
   const lightTargetRef = useRef(new THREE.Object3D())
+  const cachedAnimTypeRef = useRef<string | null>(null)
+  const cachedAnimPresetRef = useRef<ReturnType<typeof parseAnimationPreset> | null>(null)
   const { camera, gl } = useThree()
 
   useFrame(() => {
@@ -756,7 +758,11 @@ function SceneContents({
 
     if (anim) {
       const t = (performance.now() - anim.startTime) / 1000
-      const preset = parseAnimationPreset(anim.type)
+      if (anim.type !== cachedAnimTypeRef.current) {
+        cachedAnimPresetRef.current = parseAnimationPreset(anim.type)
+        cachedAnimTypeRef.current = anim.type
+      }
+      const preset = cachedAnimPresetRef.current!
 
       switch (preset.family) {
         case "spin":
@@ -1464,31 +1470,6 @@ export function MockupCanvas({
   }, [
     modelPath,
     onPrintSurfaceInfoChange,
-  ])
-
-  useEffect(() => {
-    if (!modelInstance) return
-    applyMaterialOverrides(
-      modelInstance,
-      activeModelPath,
-      productColor,
-      selectedMaterial,
-      labelFinishes,
-      extraFinishes,
-      stickerMaterials,
-      Boolean(printTextureCanvas),
-      Boolean(capPrintTextureCanvas)
-    )
-  }, [
-    capPrintTextureCanvas,
-    extraFinishes,
-    labelFinishes,
-    activeModelPath,
-    modelInstance,
-    printTextureCanvas,
-    productColor,
-    selectedMaterial,
-    stickerMaterials,
   ])
 
   useEffect(() => {
