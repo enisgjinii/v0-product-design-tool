@@ -331,8 +331,8 @@ function drawPlaceholderPattern(
     if (!tileContext) return
 
     // Reduce opacity for overlay watermarks to ensure they don't interfere with content
-    const baseOpacity = isLightBase ? 0.8 : 0.8
-    tileContext.globalAlpha = isOverlay ? 0.8 : baseOpacity
+    const baseOpacity = isLightBase ? 0.5 : 0.5
+    tileContext.globalAlpha = isOverlay ? 0.5 : baseOpacity
     tileContext.imageSmoothingEnabled = true
     tileContext.imageSmoothingQuality = "high"
     tileContext.drawImage(logo, 26, 36, logoWidth, logoHeight)
