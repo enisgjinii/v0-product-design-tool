@@ -7,7 +7,6 @@ import { EditorSidebar } from "./editor-sidebar"
 import { EditPanel } from "./edit-panel"
 import { ModelsPanel } from "./models-panel"
 import { ColorPanel } from "./color-panel"
-import { MaterialPanel } from "./material-panel"
 import { BackgroundPanel } from "./background-panel"
 import { ExportPanel } from "./export-panel"
 import { MorePanel } from "./more-panel"
@@ -219,7 +218,6 @@ export function MockupEditor() {
     color: "Color",
     edit: "Design",
     export: "Export",
-    material: "Material",
     models: "Models",
     more: "Finish",
   }
@@ -529,18 +527,6 @@ export function MockupEditor() {
               updateSession((prev) => ({
                 ...prev,
                 productColor: color,
-              }))
-            }
-          />
-        )
-      case "material":
-        return (
-          <MaterialPanel
-            selectedMaterial={selectedMaterial}
-            onMaterialChange={(material) =>
-              updateSession((prev) => ({
-                ...prev,
-                selectedMaterial: material,
               }))
             }
           />

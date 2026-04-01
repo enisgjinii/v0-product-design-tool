@@ -6,7 +6,6 @@ export const EDITOR_TABS = [
   "edit",
   "models",
   "color",
-  "material",
   "background",
   "export",
   "more",
