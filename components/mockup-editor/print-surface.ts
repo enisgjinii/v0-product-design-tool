@@ -393,6 +393,7 @@ async function drawPlaceholderState(
   } catch {}
 
   context.save()
+  context.globalAlpha = 1.0
   context.fillStyle = palette.panelFill
   context.strokeStyle = palette.panelStroke
   context.lineWidth = Math.max(2, canvasWidth * 0.0018)
@@ -1110,6 +1111,7 @@ export async function drawPrintDesignToCanvas(
   await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor)
 
   if (!hasRenderableDesign(layers)) {
+    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
     await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
     return
   }

@@ -584,9 +584,11 @@ export function applyMaterialOverrides(
 
         material.roughness = effectiveProfile.roughness
         material.metalness = effectiveProfile.metalness
-        material.transparent = effectiveProfile.opacity < 1 || effectiveProfile.transmission > 0
-        material.opacity = effectiveProfile.opacity
-        material.depthWrite = !material.transparent
+        material.transparent = hasActivePrintTexture
+          ? false
+          : effectiveProfile.opacity < 1 || effectiveProfile.transmission > 0
+        material.opacity = hasActivePrintTexture ? 1.0 : effectiveProfile.opacity
+        material.depthWrite = hasActivePrintTexture ? true : !material.transparent
         material.emissive.set(effectiveProfile.emissive ?? original.emissive ?? "#000000")
         material.emissiveIntensity = effectiveProfile.emissiveIntensity ?? original.emissiveIntensity ?? 0
         material.envMapIntensity = effectiveProfile.envMapIntensity ?? original.envMapIntensity ?? 1
@@ -599,7 +601,7 @@ export function applyMaterialOverrides(
         material.bumpScale = shouldRaisePrint ? effectiveProfile.bumpScale : original.bumpScale ?? 0
 
         if (material instanceof THREE.MeshPhysicalMaterial) {
-          material.transmission = effectiveProfile.transmission
+          material.transmission = hasActivePrintTexture ? 0 : effectiveProfile.transmission
           material.clearcoat = effectiveProfile.clearcoat
           material.clearcoatRoughness = effectiveProfile.clearcoatRoughness
           material.iridescence = effectiveProfile.iridescence ?? original.iridescence ?? 0
