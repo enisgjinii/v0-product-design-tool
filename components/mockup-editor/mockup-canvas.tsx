@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js"
 import { OrbitControls as ThreeOrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import {
@@ -150,7 +151,12 @@ const CAMERA_HISTORY_LIMIT = 50
 const MODEL_FLOOR_OFFSET = 0.001
 const SHADOW_Y = 0
 
+const dracoLoader = new DRACOLoader()
+dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/")
+dracoLoader.preload()
+
 const sharedModelLoader = new GLTFLoader()
+sharedModelLoader.setDRACOLoader(dracoLoader)
 const modelSourcePromiseCache = new Map<string, Promise<THREE.Object3D>>()
 const resolvedModelSourceCache = new Map<string, THREE.Object3D>()
 let manifestModelPathsPromise: Promise<string[]> | null = null
@@ -253,6 +259,10 @@ async function resolveFallbackModelPath(modelPath: string) {
 }
 
 async function getOrLoadModelSourceWithFallback(modelPath: string) {
+  // Pre-warm manifest in parallel with primary model fetch so fallback resolution
+  // doesn't have to wait for a cold manifest request if the primary 404s.
+  const manifestWarm = getManifestModelPaths()
+
   try {
     const source = await getOrLoadModelSource(modelPath)
     return {
@@ -265,6 +275,7 @@ async function getOrLoadModelSourceWithFallback(modelPath: string) {
       throw error
     }
 
+    await manifestWarm.catch(() => undefined)
     const fallbackPath = await resolveFallbackModelPath(modelPath)
     if (!fallbackPath || normalizeModelAssetPath(fallbackPath) === normalizeModelAssetPath(modelPath)) {
       throw error
@@ -1819,10 +1830,63 @@ export function MockupCanvas({
       </Canvas>
 
       {(loadState !== "ready" || !hasMeasuredViewport || !layout) && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/45 backdrop-blur-sm">
-          <div className="rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground shadow-lg">
-            {loadState === "error" ? "Unable to load the 3D preview." : "Loading 3D preview..."}
-          </div>
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-sm">
+          {loadState === "error" ? (
+            <div className="rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground shadow-lg">
+              Unable to load the 3D preview.
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-4">
+              {/* Silhouette skeleton */}
+              <svg
+                aria-hidden="true"
+                className="text-muted-foreground/20"
+                fill="currentColor"
+                height="140"
+                viewBox="0 0 60 140"
+                width="60"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <defs>
+                  <linearGradient id="shimmer" x1="0%" x2="100%" y1="0%" y2="0%">
+                    <stop offset="0%" stopColor="currentColor" stopOpacity="1">
+                      <animate
+                        attributeName="offset"
+                        dur="1.4s"
+                        repeatCount="indefinite"
+                        values="-1; 2"
+                      />
+                    </stop>
+                    <stop offset="50%" stopColor="currentColor" stopOpacity="0.4">
+                      <animate
+                        attributeName="offset"
+                        dur="1.4s"
+                        repeatCount="indefinite"
+                        values="-0.5; 2.5"
+                      />
+                    </stop>
+                    <stop offset="100%" stopColor="currentColor" stopOpacity="1">
+                      <animate
+                        attributeName="offset"
+                        dur="1.4s"
+                        repeatCount="indefinite"
+                        values="0; 3"
+                      />
+                    </stop>
+                  </linearGradient>
+                </defs>
+                {/* Cap */}
+                <rect fill="url(#shimmer)" height="12" rx="4" width="28" x="16" y="0" />
+                {/* Neck */}
+                <rect fill="url(#shimmer)" height="16" rx="3" width="18" x="21" y="14" />
+                {/* Body */}
+                <rect fill="url(#shimmer)" height="90" rx="8" width="46" x="7" y="32" />
+                {/* Base */}
+                <rect fill="url(#shimmer)" height="8" rx="4" width="50" x="5" y="124" />
+              </svg>
+              <p className="text-xs text-muted-foreground/60 tracking-wide">Loading 3D preview…</p>
+            </div>
+          )}
         </div>
       )}
 

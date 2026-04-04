@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Next.js Dev",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "PATH=/usr/local/bin:$PATH /usr/local/bin/node node_modules/next/dist/bin/next dev -p 3019"],
+      "port": 3019
+    },
+    {
+      "name": "Next.js Production",
+      "runtimeExecutable": "/usr/local/bin/node",
+      "runtimeArgs": ["node_modules/next/dist/bin/next", "start", "-p", "3019"],
+      "port": 3019
+    }
+  ]
+}

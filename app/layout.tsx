@@ -24,6 +24,17 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        {/* Pre-warm the models manifest so the panel and fallback resolver skip a cold fetch */}
+        <link rel="preload" href="/models-manifest.json" as="fetch" crossOrigin="anonymous" />
+        {/* Pre-warm the first (default) product model */}
+        <link
+          rel="preload"
+          href="/models/6-dram/6%20DRAM%20BLACK.glb"
+          as="fetch"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="font-sans antialiased">
         {children}
         <Analytics />
