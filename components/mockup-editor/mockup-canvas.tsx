@@ -936,11 +936,49 @@ function SceneContents({
     controls.dampingFactor = 0.08
     controls.minPolarAngle = 0.35
     controls.maxPolarAngle = 1.45
+    // Disable automatic wheel zoom to prevent scroll hijacking on page
+    // Wheel zoom will only work with Ctrl/Cmd held down (see custom wheel handler below)
+    controls.enableZoom = false
     controls.addEventListener("start", onControlsInteractionStart)
     controls.addEventListener("end", onControlsInteractionEnd)
     controlsRef.current = controls
 
+    // Custom wheel handler to allow page scrolling while keeping Ctrl+Wheel for zoom
+    const handleWheel = (event: WheelEvent) => {
+      // Only capture wheel for zoom if Ctrl (or Cmd on Mac) is held AND over canvas
+      const isModifierPressed = event.ctrlKey || event.metaKey
+      if (!isModifierPressed) {
+        // Allow normal page scroll behavior
+        return
+      }
+
+      // Ctrl+Wheel over canvas = zoom the model
+      event.preventDefault()
+      
+      // Manually apply zoom similar to OrbitControls default behavior
+      const direction = event.deltaY > 0 ? 1 : -1
+      const zoomSpeed = 0.1
+      const currentDistance = controls.getDistance?.() ?? 1
+      const newDistance = currentDistance * (1 + direction * zoomSpeed)
+      
+      // Apply zoom constraints
+      const constrainedDistance = Math.max(
+        controls.minDistance,
+        Math.min(controls.maxDistance, newDistance)
+      )
+      
+      const positionDelta = new THREE.Vector3().subVectors(
+        controls.object.position,
+        controls.target
+      )
+      positionDelta.normalize().multiplyScalar(constrainedDistance)
+      controls.object.position.copy(positionDelta.add(controls.target))
+    }
+
+    gl.domElement.addEventListener("wheel", handleWheel, { passive: false })
+
     return () => {
+      gl.domElement.removeEventListener("wheel", handleWheel)
       controls.removeEventListener("start", onControlsInteractionStart)
       controls.removeEventListener("end", onControlsInteractionEnd)
       controls.dispose()
