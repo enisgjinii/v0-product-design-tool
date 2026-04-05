@@ -68,6 +68,58 @@ function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
+// Mirror the manifest generation sort so the panel order is deterministic even
+// when loading the static MODEL_OPTIONS fallback or an older cached manifest.
+const COLOR_SORT_KEYWORDS = [
+  "clear",
+  "white",
+  "black",
+  "golden",
+  "gold",
+  "gray",
+  "grey",
+  "silver",
+  "blue",
+  "aqua",
+  "green",
+  "amber",
+  "red",
+  "pink",
+  "purple",
+  "smoke",
+  "holographic",
+  "vinyl",
+  "paper",
+  "matte",
+]
+
+function getColorSortKey(name: string): number {
+  const lower = name.toLowerCase()
+  for (let i = 0; i < COLOR_SORT_KEYWORDS.length; i++) {
+    if (lower.includes(COLOR_SORT_KEYWORDS[i]!)) return i
+  }
+  return COLOR_SORT_KEYWORDS.length
+}
+
+function getSizePrefix(name: string): number {
+  const match = name.match(/^(\d+(?:\.\d+)?)/)
+  return match ? parseFloat(match[1]!) : Infinity
+}
+
+function sortModels(models: ModelOption[]): ModelOption[] {
+  return [...models].sort((a, b) => {
+    const colorA = getColorSortKey(a.name)
+    const colorB = getColorSortKey(b.name)
+    if (colorA !== colorB) return colorA - colorB
+
+    const sizeA = getSizePrefix(a.name)
+    const sizeB = getSizePrefix(b.name)
+    if (sizeA !== sizeB) return sizeA - sizeB
+
+    return a.name.localeCompare(b.name)
+  })
+}
+
 function getModelDisplayName(name: string, category: string) {
   const normalizedName = name.replace(/\s+/g, " ").trim()
   const normalizedCategory = category.replace(/\s+/g, " ").trim()
@@ -127,6 +179,10 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
       } else {
         grouped.set(option.category, [option])
       }
+    }
+    // Sort models within each category by colour priority
+    for (const [key, models] of grouped) {
+      grouped.set(key, sortModels(models))
     }
     return grouped
   }, [modelOptions])

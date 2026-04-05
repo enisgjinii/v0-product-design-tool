@@ -36,6 +36,46 @@ async function collectGlbFiles(dir) {
   return nestedResults.flat()
 }
 
+// Logical color variant order — Clear/White first, then common solids, then specialty finishes.
+// Models whose names contain none of these keywords sort last alphabetically.
+const COLOR_PRIORITY_KEYWORDS = [
+  "clear",
+  "white",
+  "black",
+  "golden",
+  "gold",
+  "gray",
+  "grey",
+  "silver",
+  "blue",
+  "aqua",
+  "green",
+  "amber",
+  "red",
+  "pink",
+  "purple",
+  "smoke",
+  "holographic",
+  "vinyl",
+  "paper",
+  "matte",
+]
+
+function getColorSortKey(name) {
+  const lower = name.toLowerCase()
+  for (let i = 0; i < COLOR_PRIORITY_KEYWORDS.length; i++) {
+    if (lower.includes(COLOR_PRIORITY_KEYWORDS[i])) return i
+  }
+  return COLOR_PRIORITY_KEYWORDS.length
+}
+
+// Extract a leading integer from a string (e.g. "30ML" → 30, "78MM" → 78) so
+// that sizes sort numerically rather than lexicographically within a category.
+function getSizePrefix(name) {
+  const match = name.match(/^(\d+(?:\.\d+)?)/)
+  return match ? parseFloat(match[1]) : Infinity
+}
+
 async function main() {
   const filePaths = await collectGlbFiles(modelsRoot)
 
@@ -55,10 +95,22 @@ async function main() {
       }
     })
     .sort((a, b) => {
+      // 1. Group by category
       if (a.category !== b.category) {
         return a.category.localeCompare(b.category)
       }
 
+      // 2. Within the same category, sort by colour/variant priority
+      const colorA = getColorSortKey(a.name)
+      const colorB = getColorSortKey(b.name)
+      if (colorA !== colorB) return colorA - colorB
+
+      // 3. If colours are the same priority, sort numerically by any leading size token
+      const sizeA = getSizePrefix(a.name)
+      const sizeB = getSizePrefix(b.name)
+      if (sizeA !== sizeB) return sizeA - sizeB
+
+      // 4. Finally, alphabetical tie-break
       return a.name.localeCompare(b.name)
     })
 

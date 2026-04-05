@@ -1451,14 +1451,16 @@ export function MockupCanvas({
   }, [modelPath])
 
   useEffect(() => {
-    setLoadState("loading")
-
     let cancelled = false
     const normalizedPath = normalizeModelAssetPath(modelPath)
     const hasWarmCache = resolvedModelSourceCache.has(normalizedPath)
 
-    if (hasWarmCache) {
-      setLoadState((current) => (current === "error" ? "loading" : current))
+    // Only show the full loading spinner for cold-cache fetches.
+    // When the GLB source is already in memory switching is near-instant, so
+    // keeping the current model visible until the swap is ready avoids the
+    // jarring "Loading 3D preview..." flash on every variant switch.
+    if (!hasWarmCache) {
+      setLoadState("loading")
     }
 
     void getOrLoadModelSourceWithFallback(modelPath)
