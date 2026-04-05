@@ -160,7 +160,7 @@ sharedModelLoader.setDRACOLoader(dracoLoader)
 const modelSourcePromiseCache = new Map<string, Promise<THREE.Object3D>>()
 const resolvedModelSourceCache = new Map<string, THREE.Object3D>()
 let manifestModelPathsPromise: Promise<string[]> | null = null
-let hasScheduledGlobalModelPreload = false
+const scheduledRelatedPreloads = new Set<string>()
 
 function normalizeModelAssetPath(path: string) {
   return encodeURI(path)
@@ -322,26 +322,28 @@ function preloadModelSource(modelPath: string) {
   void getOrLoadModelSource(modelPath).catch(() => undefined)
 }
 
-function scheduleGlobalModelPreload() {
-  if (hasScheduledGlobalModelPreload || typeof window === "undefined") return
-  hasScheduledGlobalModelPreload = true
+function getRelatedModelPaths(modelPath: string) {
+  const activeOption = MODEL_OPTIONS.find((option) => option.path === modelPath)
+  const relatedOptions = activeOption
+    ? MODEL_OPTIONS.filter(
+        (option) => option.path !== modelPath && option.category === activeOption.category
+      )
+    : MODEL_OPTIONS.filter((option) => option.path !== modelPath)
+
+  return relatedOptions.slice(0, 3).map((option) => option.path)
+}
+
+function scheduleRelatedModelPreload(modelPath: string) {
+  if (typeof window === "undefined" || scheduledRelatedPreloads.has(modelPath)) return
+  scheduledRelatedPreloads.add(modelPath)
+
+  const relatedPaths = getRelatedModelPaths(modelPath)
+  if (!relatedPaths.length) return
 
   const startPreload = () => {
-    for (const option of MODEL_OPTIONS) {
-      preloadModelSource(option.path)
+    for (const relatedPath of relatedPaths) {
+      preloadModelSource(relatedPath)
     }
-
-    void fetch("/models-manifest.json", { cache: "force-cache" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload: { models?: Array<{ path?: string }> } | null) => {
-        if (!payload?.models?.length) return
-        for (const model of payload.models) {
-          if (typeof model.path === "string" && model.path.length > 0) {
-            preloadModelSource(model.path)
-          }
-        }
-      })
-      .catch(() => undefined)
   }
 
   const idleWindow = window as Window & {
@@ -358,7 +360,7 @@ function scheduleGlobalModelPreload() {
     return
   }
 
-  window.setTimeout(startPreload, 300)
+  window.setTimeout(startPreload, 1200)
 }
 
 function disposeModelResources(root: THREE.Object3D) {
@@ -1407,7 +1409,7 @@ export function MockupCanvas({
 
   useEffect(() => {
     preloadModelSource(modelPath)
-    scheduleGlobalModelPreload()
+    scheduleRelatedModelPreload(modelPath)
   }, [modelPath])
 
   useEffect(() => {

@@ -34,6 +34,7 @@ export default function RootLayout({
           as="fetch"
           crossOrigin="anonymous"
         />
+        <link rel="preconnect" href="https://www.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className="font-sans antialiased">
         {children}

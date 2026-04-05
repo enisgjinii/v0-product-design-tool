@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, useCallback, useMemo } from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useIsMobile } from "@/components/ui/use-mobile"
 import { EditorSidebar } from "./editor-sidebar"
@@ -27,7 +27,7 @@ import {
   type PrintSurfaceInfo,
   type PrintSurfaceDimensions,
 } from "./print-surface"
-import { Spinner } from "@/components/ui/spinner"
+import { MODEL_OPTIONS } from "./models-catalog"
 
 type ManifestModel = {
   category?: string
@@ -35,6 +35,8 @@ type ManifestModel = {
   name?: string
   path: string
 }
+
+let manifestModelsPromise: Promise<ManifestModel[]> | null = null
 
 function getColorForModel(session: EditorSession, modelPath: string) {
   return session.productColorsByModel[modelPath] ?? null
@@ -148,20 +150,28 @@ function scoreModelMatch(searchText: string, model: ManifestModel) {
 }
 
 async function getManifestModels() {
-  try {
-    const response = await fetch("/models-manifest.json", { cache: "no-store" })
-    if (!response.ok) return []
+  if (manifestModelsPromise) {
+    return manifestModelsPromise
+  }
 
-    const payload = (await response.json()) as { models?: ManifestModel[] }
-    return Array.isArray(payload.models) ? payload.models.filter((model) => typeof model.path === "string") : []
+  try {
+    manifestModelsPromise = fetch("/models-manifest.json", { cache: "force-cache" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { models?: ManifestModel[] } | null) =>
+        Array.isArray(payload?.models)
+          ? payload.models.filter((model): model is ManifestModel => typeof model.path === "string")
+          : []
+      )
+      .catch(() => [])
+
+    return await manifestModelsPromise
   } catch {
     return []
   }
 }
 
-async function resolveModelPathFromUrlParams() {
-  if (typeof window === "undefined") return null
-
+function getModelSearchTextFromUrlParams() {
+  if (typeof window === "undefined") return ""
   const params = new URLSearchParams(window.location.search)
   const preferredKeys = ["product", "title", "sku", "name", "handle", "variant", "model", "type", "category"]
   const preferredValues = preferredKeys.map((key) => params.get(key)).filter(Boolean)
@@ -177,12 +187,11 @@ async function resolveModelPathFromUrlParams() {
     })
     .filter(Boolean)
 
-  const searchText = normalizeModelSearchText(queryParts.join(" "))
-  // No URL params to match against — skip the network fetch entirely.
-  if (!searchText) return null
+  return normalizeModelSearchText(queryParts.join(" "))
+}
 
-  const models = await getManifestModels()
-  if (!models.length) return null
+function resolveModelPathFromModels(searchText: string, models: ManifestModel[]) {
+  if (!searchText || !models.length) return null
 
   let bestPath: string | null = null
   let bestScore = Number.NEGATIVE_INFINITY
@@ -198,10 +207,42 @@ async function resolveModelPathFromUrlParams() {
   return bestScore > 0 ? bestPath : null
 }
 
+function resolveModelPathFromCatalog() {
+  const searchText = getModelSearchTextFromUrlParams()
+  if (!searchText) return null
+
+  return resolveModelPathFromModels(searchText, MODEL_OPTIONS)
+}
+
+async function resolveModelPathFromUrlParams() {
+  const searchText = getModelSearchTextFromUrlParams()
+  if (!searchText) return null
+
+  const catalogMatch = resolveModelPathFromModels(searchText, MODEL_OPTIONS)
+  if (catalogMatch) return catalogMatch
+
+  const models = await getManifestModels()
+  return resolveModelPathFromModels(searchText, models)
+}
+
 export function MockupEditor() {
   const isMobile = useIsMobile()
-  const [session, setSession] = useState<EditorSession>(getDefaultEditorSession)
-  const [isSessionReady, setIsSessionReady] = useState(false)
+  const initialUrlModelPathRef = useRef<string | null>(resolveModelPathFromCatalog())
+  const [session, setSession] = useState<EditorSession>(() => {
+    const defaults = getDefaultEditorSession()
+    const initialUrlModelPath = initialUrlModelPathRef.current
+
+    if (!initialUrlModelPath) {
+      return defaults
+    }
+
+    return {
+      ...defaults,
+      productColor: getColorForModel(defaults, initialUrlModelPath),
+      selectedModelPath: initialUrlModelPath,
+    }
+  })
+  const [hasRestoredSession, setHasRestoredSession] = useState(false)
   const [isFinishSummaryOpen, setIsFinishSummaryOpen] = useState(false)
   const hasLoggedStorageErrorRef = useRef(false)
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
@@ -229,8 +270,11 @@ export function MockupEditor() {
 
   useEffect(() => {
     let isCancelled = false
+    const matchedModelPathPromise = initialUrlModelPathRef.current
+      ? Promise.resolve(initialUrlModelPathRef.current)
+      : resolveModelPathFromUrlParams()
 
-    void Promise.all([loadEditorSession(), resolveModelPathFromUrlParams()])
+    void Promise.all([loadEditorSession(), matchedModelPathPromise])
       .then(async ([storedSession, matchedModelPath]) => {
         if (isCancelled) return
 
@@ -245,7 +289,7 @@ export function MockupEditor() {
               }
             : storedSession
         )
-        setIsSessionReady(true)
+        setHasRestoredSession(true)
       })
       .catch((error) => {
         if (isCancelled) return
@@ -255,7 +299,7 @@ export function MockupEditor() {
           console.warn("Unable to restore mockup editor session.", error)
         }
 
-        setIsSessionReady(true)
+        setHasRestoredSession(true)
       })
 
     return () => {
@@ -264,7 +308,7 @@ export function MockupEditor() {
   }, [])
 
   useEffect(() => {
-    if (!isSessionReady) return
+    if (!hasRestoredSession) return
 
     void persistEditorSession(session)
       .then(() => {
@@ -275,7 +319,7 @@ export function MockupEditor() {
         hasLoggedStorageErrorRef.current = true
         console.warn("Unable to persist mockup editor session.", error)
       })
-  }, [isSessionReady, session])
+  }, [hasRestoredSession, session])
 
   const updateSession = useCallback((updater: (prev: EditorSession) => EditorSession) => {
     setSession((prev) => updater(prev))
@@ -588,17 +632,6 @@ export function MockupEditor() {
       stickerMaterials: materials,
     }))
   }, [])
-
-  if (!isSessionReady) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background">
-        <div className="flex items-center gap-3 rounded-full border border-border bg-card/95 px-4 py-2 text-sm text-muted-foreground shadow-sm backdrop-blur">
-          <Spinner className="size-4" />
-          Restoring your workspace
-        </div>
-      </div>
-    )
-  }
 
   const renderPanel = () => {
     switch (activeTab) {
