@@ -948,7 +948,19 @@ function SceneContents({
       // Only capture wheel for zoom if Ctrl (or Cmd on Mac) is held AND over canvas
       const isModifierPressed = event.ctrlKey || event.metaKey
       if (!isModifierPressed) {
-        // Allow normal page scroll behavior
+        // Allow normal scroll behavior. When embedded in a cross-origin iframe,
+        // wheel events do not always propagate to the parent page, so forward
+        // a scroll intent message to the host theme wrapper.
+        if (typeof window !== "undefined" && window.parent && window.parent !== window) {
+          window.parent.postMessage(
+            {
+              type: "packthc:wheelScroll",
+              deltaX: event.deltaX,
+              deltaY: event.deltaY,
+            },
+            "*"
+          )
+        }
         return
       }
 
@@ -1810,7 +1822,7 @@ export function MockupCanvas({
         camera={{ fov: CAMERA_FOV, near: 0.01, far: 500, position: [0, 1.25, 4.5] }}
         className={cn(
           "relative z-10 h-full w-full bg-transparent",
-          "touch-none"
+          isMobile ? "touch-pan-y" : "touch-none"
         )}
         dpr={[1, 1.25]}
         gl={{
