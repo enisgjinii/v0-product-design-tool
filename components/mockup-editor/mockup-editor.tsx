@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useCallback } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, X } from "lucide-react"
 import { useIsMobile } from "@/components/ui/use-mobile"
 import { EditorSidebar } from "./editor-sidebar"
 import { EditPanel } from "./edit-panel"
@@ -776,6 +776,19 @@ export function MockupEditor() {
         isMobile={isMobile}
         isMobilePanelOpen={isMobile ? isPanelOpen : false}
       />
+
+      {/* Floating Clear Design button — visible when layers exist (Bug B2-07) */}
+      {layers.length > 0 && !isMobile ? (
+        <button
+          type="button"
+          onClick={handleClearAll}
+          className="pointer-events-auto absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-sm font-medium text-rose-600 shadow-[0_8px_24px_rgba(15,23,42,0.1)] backdrop-blur transition hover:bg-rose-50 hover:text-rose-700"
+          aria-label="Clear all design layers"
+        >
+          <X className="size-3.5" />
+          Clear Design
+        </button>
+      ) : null}
 
       <UploadDesignSheet
         open={isUploadDesignOpen}

@@ -315,13 +315,14 @@ function drawPlaceholderPattern(
 ) {
   if (typeof document === "undefined") return
 
-  const cacheKey = `${logo.src}:${isLightBase ? "light" : "dark"}:${isOverlay ? "overlay" : "base"}`
+  const cacheKey = `${logo.src}:${isLightBase ? "light" : "dark"}:${isOverlay ? "overlay" : "base"}:v2`
   let tileCanvas = placeholderPatternTileCache.get(cacheKey)
 
   if (!tileCanvas) {
-    const tileSize = 360
+    const tileSize = 420
     const logoAspect = logo.width / Math.max(logo.height, 1)
-    const logoWidth = tileSize * 0.56
+    // Smaller logo — Pandora-style: elegant, not overwhelming
+    const logoWidth = tileSize * 0.38
     const logoHeight = logoWidth / Math.max(logoAspect, 0.01)
     tileCanvas = document.createElement("canvas")
     tileCanvas.width = tileSize
@@ -330,13 +331,14 @@ function drawPlaceholderPattern(
     const tileContext = tileCanvas.getContext("2d")
     if (!tileContext) return
 
-    // Reduce opacity for overlay watermarks to ensure they don't interfere with content
-    const baseOpacity = isLightBase ? 0.5 : 0.5
-    tileContext.globalAlpha = isOverlay ? 0.5 : baseOpacity
+    // Lower opacity for subtle Pandora-style watermark (white only, ~20%)
+    const baseOpacity = 0.20
+    tileContext.globalAlpha = isOverlay ? 0.15 : baseOpacity
     tileContext.imageSmoothingEnabled = true
     tileContext.imageSmoothingQuality = "high"
-    tileContext.drawImage(logo, 26, 36, logoWidth, logoHeight)
-    tileContext.drawImage(logo, 172, 192, logoWidth, logoHeight)
+    // Use object-fit:contain style — drawImage preserves aspect, no stretching
+    tileContext.drawImage(logo, 30, 50, logoWidth, logoHeight)
+    tileContext.drawImage(logo, 220, 250, logoWidth, logoHeight)
     placeholderPatternTileCache.set(cacheKey, tileCanvas)
   }
 
@@ -1189,8 +1191,70 @@ export async function drawPrintDesignToCanvas(
   await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
 }
 
+/**
+ * Per-model UV correction table.
+ * Fixes UV mapping issues that exist in the GLB exports without requiring
+ * re-export from Blender. Applied after the print texture is set on the mesh.
+ *
+ * flipY: flips vertical UV axis (fixes upside-down labels — Dome Jars)
+ * mirrorX: mirrors horizontal UV axis (fixes reversed/mirrored labels — 98mm Tube)
+ */
+type UvCorrection = { flipY?: boolean; mirrorX?: boolean; rotation?: number }
+
+const MODEL_UV_CORRECTIONS: Array<{ pattern: RegExp; correction: UvCorrection }> = [
+  // B3-09/10/11: All Dome Jar labels appear upside down
+  { pattern: /dome\s*jar/i, correction: { flipY: true } },
+  // B3-19: 98mm Tube UV map reversed (image mirrored)
+  { pattern: /98\s*mm.*tube/i, correction: { mirrorX: true } },
+  { pattern: /tube.*98\s*mm/i, correction: { mirrorX: true } },
+]
+
+function getUvCorrectionForModel(modelPath: string): UvCorrection | null {
+  const decoded = (() => {
+    try { return decodeURIComponent(modelPath) } catch { return modelPath }
+  })()
+  for (const entry of MODEL_UV_CORRECTIONS) {
+    if (entry.pattern.test(decoded)) return entry.correction
+  }
+  return null
+}
+
+function applyUvCorrections(meshes: THREE.Mesh[], modelPath: string) {
+  const correction = getUvCorrectionForModel(modelPath)
+  if (!correction) return
+
+  meshes.forEach((mesh) => {
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    materials.forEach((material: THREE.Material) => {
+      if (!("map" in material)) return
+      const typedMaterial = material as THREE.MeshStandardMaterial
+      const texture = typedMaterial.map
+      if (!texture) return
+
+      if (correction.flipY) {
+        texture.repeat.y = -1
+        texture.offset.y = 1
+      }
+      if (correction.mirrorX) {
+        texture.repeat.x = -1
+        texture.offset.x = 1
+      }
+      if (correction.rotation) {
+        texture.rotation = correction.rotation
+        texture.center.set(0.5, 0.5)
+      }
+      texture.needsUpdate = true
+      typedMaterial.needsUpdate = true
+    })
+  })
+}
+
 export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null, modelPath?: string) {
-  applyCanvasTextureToMeshes(findPrimaryPrintAreaMeshes(root, modelPath), canvas)
+  const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
+  applyCanvasTextureToMeshes(meshes, canvas)
+  if (modelPath && canvas) {
+    applyUvCorrections(meshes, modelPath)
+  }
 }
 
 export function applyCapPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null) {

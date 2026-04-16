@@ -533,6 +533,23 @@ function getOriginalMaterialState(material: THREE.Material): OriginalMaterialSta
   return original
 }
 
+/**
+ * Detect whether a material was originally transparent/glass-like based on its
+ * original properties (from the GLB) or its name containing glass/clear/transparent.
+ */
+function isOriginallyTransparentMaterial(original: OriginalMaterialState, materialName: string): boolean {
+  const nameLower = materialName.toLowerCase()
+  const nameHint =
+    nameLower.includes("glass") ||
+    nameLower.includes("clear") ||
+    nameLower.includes("transparent") ||
+    nameLower.includes("acrylic") ||
+    nameLower.includes("pet") ||
+    nameLower.includes("translucent")
+  const opacityHint = original.opacity < 1 || (original.transmission ?? 0) > 0 || original.transparent
+  return nameHint || opacityHint
+}
+
 export function applyMaterialOverrides(
   root: THREE.Object3D,
   modelPath: string,
@@ -573,6 +590,11 @@ export function applyMaterialOverrides(
           (isCapPrintArea && !hasCapPrintTexture))
       const activeColor = productColor ?? original.color ?? null
 
+      // Detect if this material was originally glass/clear/transparent from the GLB
+      const isGlassMaterial =
+        !isPrintArea && !isCapPrintArea &&
+        isOriginallyTransparentMaterial(original, material.name ?? "")
+
       if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
         if (hasActivePrintTexture && material.color instanceof THREE.Color) {
           material.color.set("#FFFFFF")
@@ -582,16 +604,39 @@ export function applyMaterialOverrides(
           material.color.set(original.color)
         }
 
-        material.roughness = effectiveProfile.roughness
-        material.metalness = effectiveProfile.metalness
-        material.transparent = hasActivePrintTexture
-          ? false
-          : effectiveProfile.opacity < 1 || effectiveProfile.transmission > 0
-        material.opacity = hasActivePrintTexture ? 1.0 : effectiveProfile.opacity
-        material.depthWrite = hasActivePrintTexture ? true : !material.transparent
+        // For glass/transparent materials, preserve transparency from GLB instead of overriding to opaque
+        if (isGlassMaterial) {
+          const glassOpacity = original.opacity < 1 ? original.opacity : 0.15
+          material.roughness = Math.min(effectiveProfile.roughness, 0.05)
+          material.metalness = Math.max(effectiveProfile.metalness, 0.1)
+          material.transparent = true
+          material.opacity = glassOpacity
+          material.depthWrite = false
+          material.side = THREE.DoubleSide
+          if (material instanceof THREE.MeshPhysicalMaterial) {
+            material.transmission = Math.max(original.transmission ?? 0, 0.42)
+          }
+        } else {
+          material.roughness = effectiveProfile.roughness
+          material.metalness = effectiveProfile.metalness
+          material.transparent = hasActivePrintTexture
+            ? false
+            : effectiveProfile.opacity < 1 || effectiveProfile.transmission > 0
+          material.opacity = hasActivePrintTexture ? 1.0 : effectiveProfile.opacity
+          material.depthWrite = hasActivePrintTexture ? true : !material.transparent
+        }
         material.emissive.set(effectiveProfile.emissive ?? original.emissive ?? "#000000")
         material.emissiveIntensity = effectiveProfile.emissiveIntensity ?? original.emissiveIntensity ?? 0
         material.envMapIntensity = effectiveProfile.envMapIntensity ?? original.envMapIntensity ?? 1
+
+        // B2-08: Ensure cap print surfaces render at full opacity/brightness —
+        // cap areas can appear faded due to ambient light overexposure
+        if (isCapPrintArea && hasCapPrintTexture) {
+          material.transparent = false
+          material.opacity = 1.0
+          material.depthWrite = true
+          material.envMapIntensity = Math.min(material.envMapIntensity, 0.8)
+        }
 
         const printTexture = material.userData.mockupPrintTexture as THREE.CanvasTexture | undefined
         const shouldRaisePrint =
