@@ -12,8 +12,10 @@ import { ExportPanel } from "./export-panel"
 import { MorePanel } from "./more-panel"
 import { AiPanel } from "./ai-panel"
 import { MockupCanvas, type MockupExportHandle } from "./mockup-canvas"
+import { CanvasErrorBoundary } from "./canvas-error-boundary"
 import { UploadDesignSheet } from "./upload-design-sheet"
 import { PricingFab } from "./pricing-fab"
+import { compressImageFile } from "@/lib/compress-image"
 import {
   type EditorSession,
   type Layer,
@@ -321,6 +323,17 @@ export function MockupEditor() {
       })
   }, [hasRestoredSession, session])
 
+  // Safety-net auto-save every 20 seconds (B4-03: crash recovery)
+  const sessionRef = useRef(session)
+  sessionRef.current = session
+  useEffect(() => {
+    if (!hasRestoredSession) return
+    const id = setInterval(() => {
+      void persistEditorSession(sessionRef.current).catch(() => {})
+    }, 20_000)
+    return () => clearInterval(id)
+  }, [hasRestoredSession])
+
   const updateSession = useCallback((updater: (prev: EditorSession) => EditorSession) => {
     setSession((prev) => updater(prev))
   }, [])
@@ -445,9 +458,7 @@ export function MockupEditor() {
   const handleOpenUploadDesign = useCallback(() => setIsUploadDesignOpen(true), [])
 
   const handleUpload = useCallback((file: File) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const result = e.target?.result as string
+    compressImageFile(file).then((result) => {
       const newLayer: Layer = {
         height: 0.72,
         id: `layer-${Date.now()}`,
@@ -464,8 +475,7 @@ export function MockupEditor() {
         labelImage: result,
         layers: [...prev.layers, newLayer],
       }))
-    }
-    reader.readAsDataURL(file)
+    })
   }, [])
 
   const handleAddText = useCallback(() => {
@@ -746,6 +756,7 @@ export function MockupEditor() {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-background">
+      <CanvasErrorBoundary>
       <MockupCanvas
         labelImage={labelImage}
         modelPath={selectedModelPath}
@@ -776,6 +787,7 @@ export function MockupEditor() {
         isMobile={isMobile}
         isMobilePanelOpen={isMobile ? isPanelOpen : false}
       />
+      </CanvasErrorBoundary>
 
       {/* Floating Clear Design button — visible when layers exist (Bug B2-07) */}
       {layers.length > 0 && !isMobile ? (

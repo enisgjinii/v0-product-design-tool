@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { compressImageFile } from "@/lib/compress-image"
 import {
   ChevronDown,
   ChevronUp,
@@ -660,9 +661,7 @@ export function UploadDesignSheet({
   }
 
   const appendSurfaceImage = (file: File, surface: LayerSurface) => {
-    const reader = new FileReader()
-    reader.onload = (loadEvent) => {
-      const result = loadEvent.target?.result as string
+    compressImageFile(file).then((result) => {
       const nextLayer: Layer = {
         height: surface === "cap" ? 0.54 : 0.72,
         id: `layer-${Date.now()}`,
@@ -681,8 +680,7 @@ export function UploadDesignSheet({
       }))
       setActiveSurface(surface)
       setActiveTab("uploads")
-    }
-    reader.readAsDataURL(file)
+    })
   }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
