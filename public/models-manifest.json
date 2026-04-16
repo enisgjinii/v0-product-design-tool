@@ -1237,6 +1237,30 @@
       "path": "/models/dome-jars/8oz Dome Jars - black With black Cap.glb"
     },
     {
+      "id": "glbs-smooth-bottle",
+      "name": "smooth bottle",
+      "category": "Glbs",
+      "path": "/models/glbs/smooth bottle.glb"
+    },
+    {
+      "id": "glbs-tape",
+      "name": "tape",
+      "category": "Glbs",
+      "path": "/models/glbs/tape.glb"
+    },
+    {
+      "id": "glbs-tape1",
+      "name": "tape1",
+      "category": "Glbs",
+      "path": "/models/glbs/tape1.glb"
+    },
+    {
+      "id": "glbs-tape2",
+      "name": "tape2",
+      "category": "Glbs",
+      "path": "/models/glbs/tape2.glb"
+    },
+    {
       "id": "grinders-grinder-with-4oz-storage-jar-matte-white",
       "name": "GRINDER WITH 4OZ STORAGE JAR - MATTE WHITE",
       "category": "Grinders",
