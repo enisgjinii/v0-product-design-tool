@@ -537,6 +537,13 @@ export function MockupEditor() {
     }))
   }, [])
 
+  const handleDeleteLayer = useCallback((layerId: string) => {
+    setSession((prev) => ({
+      ...prev,
+      layers: prev.layers.filter((l) => l.id !== layerId),
+    }))
+  }, [])
+
   const handleSelectModel = useCallback((path: string) => {
     setSession((prev) => ({
       ...prev,
@@ -653,6 +660,7 @@ export function MockupEditor() {
             onOpenUploadDesign={handleOpenUploadDesign}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
+            onDeleteLayer={handleDeleteLayer}
             printSurfaceDimensions={printSurfaceDimensions}
           />
         )
@@ -738,6 +746,7 @@ export function MockupEditor() {
             onOpenUploadDesign={handleOpenUploadDesign}
             onAddText={handleAddText}
             onClearAll={handleClearAll}
+            onDeleteLayer={handleDeleteLayer}
             printSurfaceDimensions={printSurfaceDimensions}
           />
         )

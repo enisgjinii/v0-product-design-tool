@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { ImageIcon, Trash2, Type } from "lucide-react"
+import { ImageIcon, Trash2, Type, X } from "lucide-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
 import { type Layer } from "./editor-session"
@@ -14,6 +14,7 @@ interface EditPanelProps {
   onOpenUploadDesign: () => void
   onAddText: () => void
   onClearAll: () => void
+  onDeleteLayer: (layerId: string) => void
   printSurfaceDimensions: PrintSurfaceDimensions
 }
 
@@ -28,6 +29,7 @@ export function EditPanel({
   onOpenUploadDesign,
   onAddText,
   onClearAll,
+  onDeleteLayer,
   printSurfaceDimensions,
 }: EditPanelProps) {
   const [isDragging, setIsDragging] = useState(false)
@@ -141,6 +143,15 @@ export function EditPanel({
                         {layer.type} layer
                       </p>
                     </div>
+                    {/* B2-07: Per-layer delete button — visible without opening the design panel */}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${layer.name}`}
+                      onClick={() => onDeleteLayer(layer.id)}
+                      className="ml-auto flex size-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <X className="size-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>
