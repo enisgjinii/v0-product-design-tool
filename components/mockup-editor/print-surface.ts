@@ -107,6 +107,63 @@ function isPetJarModelPath(modelPath?: string) {
   return modelPath?.toLowerCase().includes("/models/pet-jars/") ?? false
 }
 
+function isPreRollPetJarModelPath(modelPath?: string) {
+  if (!modelPath) return false
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(modelPath).toLowerCase()
+    } catch {
+      return modelPath.toLowerCase()
+    }
+  })()
+
+  return lower.includes("/models/pre-roll pet jar/") || lower.includes("/public/models/pre-roll pet jar/")
+}
+
+function getPreRollPetJarAssignedPrintMeshName(modelPath?: string) {
+  if (!isPreRollPetJarModelPath(modelPath)) return null
+
+  const safeModelPath = modelPath ?? ""
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(safeModelPath).toLowerCase()
+    } catch {
+      return safeModelPath.toLowerCase()
+    }
+  })()
+
+  // 75 MM models -> Cylinder004
+  if (
+    lower.includes("pre-roll pet jar-75 mm black with black lid.glb") ||
+    lower.includes("pre-roll pet jar-75 mm clear with black lid.glb") ||
+    lower.includes("pre-roll pet jar-75 mm clear with white lid.glb")
+  ) {
+    return "cylinder004"
+  }
+
+  // 90 MM models -> Cylinder003
+  if (
+    lower.includes("pre-roll pet jar-90 mm black with black lid.glb") ||
+    lower.includes("pre-roll pet jar-90 mm clear with black lid.glb") ||
+    lower.includes("pre-roll pet jar-90 mm clear with white lid.glb")
+  ) {
+    return "cylinder003"
+  }
+
+  // 120 MM models -> Cylinder003
+  if (
+    lower.includes("pre-roll pet jar-120 mm black with black lid.glb") ||
+    lower.includes("pre-roll pet jar-120 mm clear with black lid.glb") ||
+    lower.includes("pre-roll pet jar-120 mm clear with whitelid.glb")
+  ) {
+    return "cylinder003"
+  }
+
+  return null
+}
+
 function isDomeJarModelPath(modelPath?: string) {
   return modelPath?.toLowerCase().includes("/models/dome-jars/") ?? false
 }
@@ -609,6 +666,12 @@ function findPreferredCorkedGlassTubePrintMesh(meshes: THREE.Mesh[], modelPath?:
 }
 
 function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  const preRollAssignedMeshName = getPreRollPetJarAssignedPrintMeshName(modelPath)
+  if (preRollAssignedMeshName) {
+    const assignedMesh = meshes.find((mesh) => normalizeMeshName(mesh.name) === preRollAssignedMeshName)
+    return assignedMesh ? [assignedMesh] : null
+  }
+
   if (!modelPath?.toLowerCase().includes("/models/pet-jars/")) return null
 
   const cylinder003 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
@@ -618,15 +681,59 @@ function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) 
 function findPreferredTopTube98mmPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
   if (!isTopTube98mmModelPath(modelPath)) return null
 
+  const cylinder001 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder001")
+  const cylinder = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder")
   const cylinder003 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
   const cylinder002 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder002")
 
-  // Prefer Cylinder002 for clean full-wrap visuals on this model export.
+  // Prefer meshes that are typically the full visible body on this export.
+  if (cylinder001) return [cylinder001]
+  if (cylinder) return [cylinder]
+  if (cylinder003) return [cylinder003]
   if (cylinder002) return [cylinder002]
-  return cylinder003 ? [cylinder003] : null
+  return null
+}
+
+function findTopTube98mmContinuousBodyMesh(root: THREE.Object3D, modelPath?: string) {
+  if (!isTopTube98mmModelPath(modelPath)) return null
+
+  const candidates: Array<{ mesh: THREE.Mesh; score: number }> = []
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+
+    const normalizedName = normalizeMeshName(child.name)
+    if (!(normalizedName.includes("cylinder") || normalizedName.includes("body"))) return
+    if (normalizedName.includes("cap") || normalizedName.includes("lid") || normalizedName.includes("circle")) return
+
+    const position = child.geometry.getAttribute("position") as THREE.BufferAttribute | undefined
+    if (!position || position.count < 12) return
+
+    const box = new THREE.Box3().setFromBufferAttribute(position)
+    const size = box.getSize(new THREE.Vector3())
+    const height = size.y
+    const radius = Math.max((size.x + size.z) * 0.25, 1e-4)
+    const slenderness = height / radius
+
+    // Skip short rings/discs and tiny geometry fragments.
+    if (height < 0.2 || slenderness < 2.2) return
+
+    const lateralAreaEstimate = 2 * Math.PI * radius * height
+    const score = lateralAreaEstimate * Math.max(1, slenderness)
+    candidates.push({ mesh: child, score })
+  })
+
+  if (candidates.length === 0) return null
+  candidates.sort((a, b) => b.score - a.score)
+  return candidates[0]?.mesh ?? null
 }
 
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
+  if (isTopTube98mmModelPath(modelPath)) {
+    const autoDetectedBody = findTopTube98mmContinuousBodyMesh(root, modelPath)
+    if (autoDetectedBody) return [autoDetectedBody]
+  }
+
   const meshes = findMainPrintAreaMeshes(root, modelPath)
   if (isMylarBagModelPath(modelPath)) {
     return ["plane001", "plane002"]
@@ -828,6 +935,7 @@ function applyCanvasTextureToMeshes(
     isApprovedMesh?: (mesh: THREE.Mesh) => boolean
     ensureUsableUv?: boolean
     applyDomeWrapShift?: boolean
+    disableMipmaps?: boolean
   }
 ) {
   meshes.forEach((mesh) => {
@@ -886,10 +994,10 @@ function applyCanvasTextureToMeshes(
       texture.flipY = false
       texture.wrapS = options?.applyDomeWrapShift ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
       texture.wrapT = THREE.ClampToEdgeWrapping
-      texture.generateMipmaps = true
-      texture.minFilter = THREE.LinearMipmapLinearFilter
+      texture.generateMipmaps = !options?.disableMipmaps
+      texture.minFilter = options?.disableMipmaps ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter
       texture.magFilter = THREE.LinearFilter
-      texture.anisotropy = 16
+      texture.anisotropy = options?.disableMipmaps ? 1 : 16
       texture.repeat.x = 1
       texture.repeat.y = 1
       texture.offset.x = options?.applyDomeWrapShift ? 0.5 : 0
@@ -1030,7 +1138,45 @@ function clearTopTube98mmNonPrimaryPrintMeshes(
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh) || selectedMeshes.has(child)) return
     const normalizedName = normalizeMeshName(child.name)
-    if (normalizedName !== "cylinder002" && normalizedName !== "cylinder003") return
+    if (!["cylinder", "cylinder001", "cylinder002", "cylinder003"].includes(normalizedName)) return
+
+    const materials = Array.isArray(child.material) ? child.material : [child.material]
+    materials.forEach((material: THREE.Material) => {
+      if (!("map" in material)) return
+
+      const typedMaterial = material as THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial
+      const currentTexture = typedMaterial.userData.mockupPrintTexture as THREE.CanvasTexture | undefined
+      if (currentTexture) {
+        currentTexture.dispose()
+        delete typedMaterial.userData.mockupPrintTexture
+      }
+
+      typedMaterial.map = typedMaterial.userData.mockupOriginalMap ?? null
+      if (
+        "color" in typedMaterial &&
+        typedMaterial.color instanceof THREE.Color &&
+        typeof typedMaterial.userData.mockupOriginalColor === "string"
+      ) {
+        typedMaterial.color.set(typedMaterial.userData.mockupOriginalColor)
+      }
+
+      typedMaterial.needsUpdate = true
+    })
+  })
+}
+
+function clearPreRollPetJarNonPrimaryPrintMeshes(
+  root: THREE.Object3D,
+  selectedMeshes: Set<THREE.Mesh>,
+  modelPath?: string
+) {
+  if (!isPreRollPetJarModelPath(modelPath)) return
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh) || selectedMeshes.has(child)) return
+
+    const normalizedName = normalizeMeshName(child.name)
+    if (!["cylinder", "cylinder001", "cylinder002", "cylinder003", "cylinder004"].includes(normalizedName)) return
 
     const materials = Array.isArray(child.material) ? child.material : [child.material]
     materials.forEach((material: THREE.Material) => {
@@ -1714,16 +1860,19 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
   const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
   const isDomeJar = isDomeJarModelPath(modelPath)
   const isTopTube98mm = isTopTube98mmModelPath(modelPath)
+  const isPreRollPetJar = isPreRollPetJarModelPath(modelPath)
   const selectedMeshSet = new Set(meshes)
   applyCanvasTextureToMeshes(meshes, canvas, {
     forceNewTexture: isDomeJar,
-    isApprovedMesh: isDomeJar || isTopTube98mm
+    isApprovedMesh: isDomeJar || isTopTube98mm || isPreRollPetJar
       ? (mesh) => selectedMeshSet.has(mesh)
       : (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
     ensureUsableUv: isTopTube98mm,
     applyDomeWrapShift: false,
+    disableMipmaps: isTopTube98mm,
   })
   clearTopTube98mmNonPrimaryPrintMeshes(root, selectedMeshSet, modelPath)
+  clearPreRollPetJarNonPrimaryPrintMeshes(root, selectedMeshSet, modelPath)
   applyDomeJarPrintVisibility(meshes, modelPath)
   applyTopTube98mmPrintVisibility(meshes, modelPath)
   if (modelPath && canvas) {
