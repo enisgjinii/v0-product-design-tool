@@ -645,18 +645,20 @@ export function UploadDesignSheet({
   }
 
   const handleAddSurfaceText = () => {
+    const width = activeSurface === "cap" ? 0.56 : 0.62
+    const height = activeSurface === "cap" ? 0.28 : 0.14
     const nextLayer: Layer = {
       color: "#0F172A",
       fontSize: activeSurface === "cap" ? 0.16 : 0.085,
-      height: activeSurface === "cap" ? 0.28 : 0.14,
+      height,
       id: `layer-${Date.now()}`,
       name: activeSurface === "cap" ? "Cap Text" : "Text Layer",
       surface: activeSurface,
       text: "Your text",
       type: "text",
-      width: activeSurface === "cap" ? 0.56 : 0.62,
-      x: activeSurface === "cap" ? 0.22 : 0.19,
-      y: activeSurface === "cap" ? 0.36 : 0.43,
+      width,
+      x: (1 - width) / 2,
+      y: (1 - height) / 2,
     }
     onLayersChange([...layers, nextLayer])
     setSelectedLayerIds((current) => ({
@@ -668,16 +670,18 @@ export function UploadDesignSheet({
 
   const appendSurfaceImage = (file: File, surface: LayerSurface) => {
     compressImageFile(file).then((result) => {
+      const width = surface === "cap" ? 0.54 : 0.72
+      const height = surface === "cap" ? 0.54 : 0.72
       const nextLayer: Layer = {
-        height: surface === "cap" ? 0.54 : 0.72,
+        height,
         id: `layer-${Date.now()}`,
         name: file.name,
         preview: result,
         surface,
         type: "image",
-        width: surface === "cap" ? 0.54 : 0.72,
-        x: surface === "cap" ? 0.23 : 0.14,
-        y: surface === "cap" ? 0.23 : 0.14,
+        width,
+        x: (1 - width) / 2,
+        y: (1 - height) / 2,
       }
       onLayersChange([...layers, nextLayer])
       setSelectedLayerIds((current) => ({

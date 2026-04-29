@@ -462,6 +462,7 @@ export function MockupEditor() {
       {
         baseColor: productColor ?? "#FFFFFF",
         debugCenterDot: false,
+        mirrorDesignX: isDomeJarModel,
         repeatAcrossWrap: isDomeJarModel,
         strongWatermark: isTopTube98mmModel,
       }
@@ -519,16 +520,18 @@ export function MockupEditor() {
 
   const handleUpload = useCallback((file: File) => {
     compressImageFile(file).then((result) => {
+      const width = 0.72
+      const height = 0.72
       const newLayer: Layer = {
-        height: 0.72,
+        height,
         id: `layer-${Date.now()}`,
         type: "image",
         name: file.name,
         preview: result,
         surface: "main",
-        width: 0.72,
-        x: 0.14,
-        y: 0.14,
+        width,
+        x: (1 - width) / 2,
+        y: (1 - height) / 2,
       }
       setSession((prev) => ({
         ...prev,
@@ -539,6 +542,8 @@ export function MockupEditor() {
   }, [])
 
   const handleAddText = useCallback(() => {
+    const width = 0.62
+    const height = 0.14
     const newLayer: Layer = {
       color: "#0F172A",
       fontSize: 0.085,
@@ -547,10 +552,10 @@ export function MockupEditor() {
       name: "Text Layer",
       surface: "main",
       text: "Your text",
-      height: 0.14,
-      width: 0.62,
-      x: 0.19,
-      y: 0.43,
+      height,
+      width,
+      x: (1 - width) / 2,
+      y: (1 - height) / 2,
     }
     setSession((prev) => ({
       ...prev,
@@ -560,16 +565,18 @@ export function MockupEditor() {
 
   const handleApplyAiImage = useCallback((imageDataUrl: string) => {
     setSession((prev) => {
+      const width = 0.72
+      const height = 0.72
       const newLayer: Layer = {
-        height: 0.72,
+        height,
         id: `layer-${Date.now()}`,
         type: "image",
         name: "AI Generated Label",
         preview: imageDataUrl,
         surface: "main",
-        width: 0.72,
-        x: 0.14,
-        y: 0.14,
+        width,
+        x: (1 - width) / 2,
+        y: (1 - height) / 2,
       }
       return {
         ...prev,

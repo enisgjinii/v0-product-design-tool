@@ -435,7 +435,8 @@ function drawPlaceholderPattern(
   logo: HTMLImageElement,
   isLightBase: boolean,
   isOverlay: boolean = false,
-  strongWatermark: boolean = false
+  strongWatermark: boolean = false,
+  mirrorX: boolean = false
 ) {
   if (typeof document === "undefined") return
 
@@ -470,6 +471,10 @@ function drawPlaceholderPattern(
   if (!pattern) return
 
   context.save()
+  if (mirrorX) {
+    context.translate(canvasWidth, 0)
+    context.scale(-1, 1)
+  }
   context.translate(canvasWidth / 2, canvasHeight / 2)
   context.rotate((-18 * Math.PI) / 180)
   context.translate(-canvasWidth / 2, -canvasHeight / 2)
@@ -484,13 +489,14 @@ async function drawPersistentWatermark(
   canvasHeight: number,
   baseColor?: string | null,
   isOverlay: boolean = false,
-  strongWatermark: boolean = false
+  strongWatermark: boolean = false,
+  mirrorX: boolean = false
 ) {
   const isLightBase = isLightPlaceholderBase(baseColor)
 
   try {
     const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
-    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase, isOverlay, strongWatermark)
+    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase, isOverlay, strongWatermark, mirrorX)
   } catch {
     // Keep rendering even if logo asset is temporarily unavailable.
   }
@@ -502,7 +508,8 @@ async function drawPlaceholderState(
   canvasHeight: number,
   dimensions: PrintSurfaceDimensions,
   baseColor?: string | null,
-  strongWatermark: boolean = false
+  strongWatermark: boolean = false,
+  mirrorX: boolean = false
 ) {
   const panelWidth = canvasWidth * 0.52
   const panelHeight = canvasHeight * 0.36
@@ -524,11 +531,16 @@ async function drawPlaceholderState(
       logo,
       isLightPlaceholderBase(baseColor),
       false,
-      strongWatermark
+      strongWatermark,
+      mirrorX
     )
   } catch {}
 
   context.save()
+  if (mirrorX) {
+    context.translate(canvasWidth, 0)
+    context.scale(-1, 1)
+  }
   context.globalAlpha = 1.0
   context.fillStyle = palette.panelFill
   context.strokeStyle = palette.panelStroke
@@ -1050,12 +1062,12 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
       labelMaterial.map = printTexture
       printTexture.needsUpdate = true
       labelMaterial.color.set("#FFFFFF")
-      labelMaterial.side = THREE.DoubleSide
-      labelMaterial.transparent = false
+      labelMaterial.side = THREE.FrontSide
+      labelMaterial.transparent = true
       labelMaterial.opacity = 1
-      labelMaterial.alphaTest = 0
-      labelMaterial.depthTest = false
-      labelMaterial.depthWrite = false
+      labelMaterial.alphaTest = 0.05
+      labelMaterial.depthTest = true
+      labelMaterial.depthWrite = true
       labelMaterial.polygonOffset = true
       labelMaterial.polygonOffsetFactor = -2
       labelMaterial.polygonOffsetUnits = -2
@@ -1070,9 +1082,11 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
     materials.forEach((material: THREE.Material) => {
       if (!("map" in material)) return
 
-      material.side = THREE.DoubleSide
-      material.depthTest = false
-      material.depthWrite = false
+      material.side = THREE.FrontSide
+      material.transparent = true
+      material.alphaTest = 0.05
+      material.depthTest = true
+      material.depthWrite = true
       material.polygonOffset = true
       material.polygonOffsetFactor = -2
       material.polygonOffsetUnits = -2
@@ -1111,11 +1125,12 @@ function applyTopTube98mmPrintVisibility(meshes: THREE.Mesh[], modelPath?: strin
     labelMaterial.map = printTexture
     printTexture.needsUpdate = true
     labelMaterial.color.set("#FFFFFF")
-    labelMaterial.side = THREE.DoubleSide
-    labelMaterial.transparent = false
+    labelMaterial.side = THREE.FrontSide
+    labelMaterial.transparent = true
+    labelMaterial.alphaTest = 0.05
     labelMaterial.opacity = 1
-    labelMaterial.depthTest = false
-    labelMaterial.depthWrite = false
+    labelMaterial.depthTest = true
+    labelMaterial.depthWrite = true
     labelMaterial.polygonOffset = true
     labelMaterial.polygonOffsetFactor = -2
     labelMaterial.polygonOffsetUnits = -2
@@ -1670,7 +1685,9 @@ export async function drawPrintDesignToCanvas(
     transparentBackground?: boolean
     debugCenterDot?: boolean
     repeatAcrossWrap?: boolean
+    mirrorDesignX?: boolean
     strongWatermark?: boolean
+    mirrorPlaceholderX?: boolean
   }
 ) {
   canvas.width = dimensions.textureWidth
@@ -1683,18 +1700,44 @@ export async function drawPrintDesignToCanvas(
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = "high"
   const transparentBackground = options?.transparentBackground === true
+  const mirrorDesignX = options?.mirrorDesignX === true
   const strongWatermark = options?.strongWatermark === true
+  const mirrorPlaceholderX = options?.mirrorPlaceholderX === true
 
   if (!transparentBackground) {
     context.fillStyle = options?.baseColor ?? "#ffffff"
     context.fillRect(0, 0, canvas.width, canvas.height)
-    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, false, strongWatermark)
+    await drawPersistentWatermark(
+      context,
+      canvas.width,
+      canvas.height,
+      options?.baseColor,
+      false,
+      strongWatermark,
+      mirrorPlaceholderX
+    )
   }
 
   if (!hasRenderableDesign(layers)) {
     if (!transparentBackground) {
-      await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true, strongWatermark)
-      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor, strongWatermark)
+      await drawPersistentWatermark(
+        context,
+        canvas.width,
+        canvas.height,
+        options?.baseColor,
+        true,
+        strongWatermark,
+        mirrorPlaceholderX
+      )
+      await drawPlaceholderState(
+        context,
+        canvas.width,
+        canvas.height,
+        dimensions,
+        options?.baseColor,
+        strongWatermark,
+        mirrorPlaceholderX
+      )
     }
     if (options?.debugCenterDot) {
       drawDebugCenterDot(context, canvas.width, canvas.height)
@@ -1725,7 +1768,15 @@ export async function drawPrintDesignToCanvas(
 
   if (loadedImages.length === 0 && texts.length === 0) {
     if (!transparentBackground) {
-      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor, strongWatermark)
+      await drawPlaceholderState(
+        context,
+        canvas.width,
+        canvas.height,
+        dimensions,
+        options?.baseColor,
+        strongWatermark,
+        mirrorPlaceholderX
+      )
     }
     return
   }
@@ -1743,7 +1794,7 @@ export async function drawPrintDesignToCanvas(
 
       context.translate(centerX, centerY)
       context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
-      context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
+      context.scale((layer.flipX ? -1 : 1) * (mirrorDesignX ? -1 : 1), layer.flipY ? -1 : 1)
       context.drawImage(image, -frame.width / 2, -frame.height / 2, frame.width, frame.height)
       context.restore()
     })
@@ -1771,7 +1822,7 @@ export async function drawPrintDesignToCanvas(
 
       context.translate(centerX, centerY)
       context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
-      context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
+      context.scale((layer.flipX ? -1 : 1) * (mirrorDesignX ? -1 : 1), layer.flipY ? -1 : 1)
       context.fillText(text, 0, 0, frame.width * 0.9)
       context.restore()
     })
@@ -1793,8 +1844,8 @@ export async function drawPrintDesignToCanvas(
  * Fixes UV mapping issues that exist in the GLB exports without requiring
  * re-export from Blender. Applied after the print texture is set on the mesh.
  *
- * flipY: flips vertical UV axis (fixes upside-down labels — Dome Jars)
- * mirrorX: mirrors horizontal UV axis (fixes reversed/mirrored labels — 98mm Tube)
+ * flipY: flips vertical UV axis (fixes upside-down labels)
+ * mirrorX: mirrors horizontal UV axis (fixes reversed/mirrored labels)
  */
 type UvCorrection = { flipY?: boolean; mirrorX?: boolean; rotation?: number }
 
@@ -1814,6 +1865,8 @@ const MODEL_UV_CORRECTIONS: Array<{ pattern: RegExp; correction: UvCorrection }>
   // The unicorn bottle body has the UV unwrapped with a flipped vertical axis
   { pattern: /unicorn.*bottle/i, correction: { flipY: true } },
   { pattern: /bottle.*unicorn/i, correction: { flipY: true } },
+  // Dome Jars: Label renders inverted (rotated 180 degrees)
+  { pattern: /dome\s*jars?/i, correction: { rotation: Math.PI } },
 ]
 
 function getUvCorrectionForModel(modelPath: string): UvCorrection | null {
@@ -1868,7 +1921,7 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
       ? (mesh) => selectedMeshSet.has(mesh)
       : (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
     ensureUsableUv: isTopTube98mm,
-    applyDomeWrapShift: false,
+    applyDomeWrapShift: isDomeJar,
     disableMipmaps: isTopTube98mm,
   })
   clearTopTube98mmNonPrimaryPrintMeshes(root, selectedMeshSet, modelPath)
