@@ -576,8 +576,7 @@ export function applyMaterialOverrides(
 
     const isPrintArea = printAreaTargets.has(child)
     const isCapPrintArea = capPrintAreaTargets.has(child)
-    const isDomeJarPrintArea =
-      Boolean(modelPath?.toLowerCase().includes("/models/dome-jars/")) && isDomeJarPrintAreaMesh(child)
+    const isDomeJarModel = Boolean(modelPath?.toLowerCase().includes("/models/dome-jars/"))
     const hasActivePrintTexture =
       (isPrintArea && hasPrintTexture) || (isCapPrintArea && hasCapPrintTexture)
     const effectiveProfile = isPrintArea || isCapPrintArea ? finishProfile : baseProfile
@@ -592,8 +591,10 @@ export function applyMaterialOverrides(
           (isCapPrintArea && !hasCapPrintTexture))
       const activeColor = productColor ?? original.color ?? null
 
-      // Detect if this material was originally glass/clear/transparent from the GLB
+      // Detect if this material was originally glass/clear/transparent from the GLB.
+      // Dome jar bodies should not be forced into the glass path when the print area is on Plane.
       const isGlassMaterial =
+        !modelPath?.toLowerCase().includes("/models/dome-jars/") &&
         !isPrintArea && !isCapPrintArea &&
         isOriginallyTransparentMaterial(original, material.name ?? "")
 
@@ -672,7 +673,7 @@ export function applyMaterialOverrides(
         }
       }
 
-      if (isDomeJarPrintArea) {
+      if (isDomeJarModel && isPrintArea) {
         material.side = THREE.DoubleSide
       }
 

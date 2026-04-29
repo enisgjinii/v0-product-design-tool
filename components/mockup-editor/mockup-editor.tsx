@@ -398,14 +398,22 @@ export function MockupEditor() {
 
     let cancelled = false
     const isDomeJarModel = selectedModelPath.toLowerCase().includes("/models/dome-jars/")
-
+    const isTopTube98mmModel = (() => {
+      try {
+        return decodeURIComponent(selectedModelPath).toLowerCase().includes("/models/pop-top tubes/top tube 98mm-")
+      } catch {
+        return selectedModelPath.toLowerCase().includes("/models/pop-top tubes/top tube 98mm-")
+      }
+    })()
     void drawPrintDesignToCanvas(
       mainPrintDesignCanvas,
       layers.filter((layer) => layer.surface !== "cap"),
       printSurfaceDimensions,
       {
         baseColor: productColor ?? "#FFFFFF",
-        transparentBackground: isDomeJarModel,
+        debugCenterDot: false,
+        repeatAcrossWrap: isDomeJarModel,
+        strongWatermark: isTopTube98mmModel,
       }
     )
       .then(() => {

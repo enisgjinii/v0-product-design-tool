@@ -10,6 +10,7 @@ export const MAIN_PRINT_AREA_NAMES = [
   "plane002",
   "plane",
   "plane001",
+  "cylinder002",
   "cylinder003",
   "cylinder",
   "cube002",
@@ -26,6 +27,14 @@ export const DOME_JAR_PRINT_AREA_NAMES = [
   "plane",
   "plane001",
   "plane002",
+] as const
+
+const DOME_JAR_FALLBACK_CANDIDATE_NAMES = [
+  "plane",
+  "plane001",
+  "plane002",
+  "cylinder",
+  "cylinder001",
 ] as const
 
 const DOME_JAR_EXCLUDED_PRINT_AREA_NAMES = [
@@ -72,6 +81,9 @@ export type PrintSurfaceInfo = {
 const MAIN_PRINT_AREA_NAME_SET = new Set(MAIN_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const MYLAR_BAG_PRINT_AREA_NAME_SET = new Set(MYLAR_BAG_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const DOME_JAR_PRINT_AREA_NAME_SET = new Set(DOME_JAR_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
+const DOME_JAR_FALLBACK_CANDIDATE_NAME_SET = new Set(
+  DOME_JAR_FALLBACK_CANDIDATE_NAMES.map((name) => normalizeMeshName(name))
+)
 const DOME_JAR_EXCLUDED_PRINT_AREA_NAME_SET = new Set(
   DOME_JAR_EXCLUDED_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name))
 )
@@ -79,8 +91,8 @@ const CAP_PRINT_SURFACE_NAME_SET = new Set(CAP_PRINT_SURFACE_NAMES.map((name) =>
 const DEFAULT_PRINT_WIDTH_MM = 204
 const DEFAULT_PRINT_HEIGHT_MM = 84
 const DEFAULT_TEXTURE_WIDTH = 4096
-const PLACEHOLDER_LOGO_DARK_SRC = "/PackTHC Logo - DARK.png"
-const PLACEHOLDER_LOGO_LIGHT_SRC = "/PackTHC Logo - WHITE.png"
+const PLACEHOLDER_LOGO_DARK_SRC = "/PackTHC%20Logo%20-%20DARK.png"
+const PLACEHOLDER_LOGO_LIGHT_SRC = "/PackTHC%20Logo%20-%20WHITE.png"
 const imageElementCache = new Map<string, Promise<HTMLImageElement>>()
 const placeholderPatternTileCache = new Map<string, HTMLCanvasElement>()
 
@@ -111,6 +123,25 @@ function isMylarBagModelPath(modelPath?: string) {
   })()
 
   return lower.includes("mylar")
+}
+
+function isTopTube98mmModelPath(modelPath?: string) {
+  if (!modelPath) return false
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(modelPath).toLowerCase()
+    } catch {
+      return modelPath.toLowerCase()
+    }
+  })()
+
+  return (
+    lower.includes("/models/pop-top tubes/top tube 98mm-clear.glb") ||
+    lower.includes("/models/pop-top tubes/top tube 98mm-white.glb") ||
+    lower.includes("/public/models/pop-top tubes/top tube 98mm-clear.glb") ||
+    lower.includes("/public/models/pop-top tubes/top tube 98mm-white.glb")
+  )
 }
 
 function dedupeKey(x1: number, y1: number, x2: number, y2: number) {
@@ -346,18 +377,18 @@ function drawPlaceholderPattern(
   canvasHeight: number,
   logo: HTMLImageElement,
   isLightBase: boolean,
-  isOverlay: boolean = false
+  isOverlay: boolean = false,
+  strongWatermark: boolean = false
 ) {
   if (typeof document === "undefined") return
 
-  const cacheKey = `${logo.src}:${isLightBase ? "light" : "dark"}:${isOverlay ? "overlay" : "base"}:v2`
+  const cacheKey = `${logo.src}:${isLightBase ? "light" : "dark"}:${isOverlay ? "overlay" : "base"}:${strongWatermark ? "strong" : "normal"}:v3`
   let tileCanvas = placeholderPatternTileCache.get(cacheKey)
 
   if (!tileCanvas) {
-    const tileSize = 420
+    const tileSize = strongWatermark ? 320 : 420
     const logoAspect = logo.width / Math.max(logo.height, 1)
-    // Smaller logo — Pandora-style: elegant, not overwhelming
-    const logoWidth = tileSize * 0.38
+    const logoWidth = tileSize * (strongWatermark ? 0.52 : 0.38)
     const logoHeight = logoWidth / Math.max(logoAspect, 0.01)
     tileCanvas = document.createElement("canvas")
     tileCanvas.width = tileSize
@@ -366,14 +397,15 @@ function drawPlaceholderPattern(
     const tileContext = tileCanvas.getContext("2d")
     if (!tileContext) return
 
-    // Lower opacity for subtle Pandora-style watermark (white only, ~20%)
-    const baseOpacity = 0.20
-    tileContext.globalAlpha = isOverlay ? 0.15 : baseOpacity
+    const baseOpacity = strongWatermark ? 0.38 : 0.20
+    tileContext.globalAlpha = isOverlay ? (strongWatermark ? 0.30 : 0.15) : baseOpacity
     tileContext.imageSmoothingEnabled = true
     tileContext.imageSmoothingQuality = "high"
-    // Use object-fit:contain style — drawImage preserves aspect, no stretching
-    tileContext.drawImage(logo, 30, 50, logoWidth, logoHeight)
-    tileContext.drawImage(logo, 220, 250, logoWidth, logoHeight)
+    tileContext.drawImage(logo, strongWatermark ? 16 : 30, strongWatermark ? 20 : 50, logoWidth, logoHeight)
+    tileContext.drawImage(logo, strongWatermark ? 150 : 220, strongWatermark ? 158 : 250, logoWidth, logoHeight)
+    if (strongWatermark) {
+      tileContext.drawImage(logo, 10, 236, logoWidth, logoHeight)
+    }
     placeholderPatternTileCache.set(cacheKey, tileCanvas)
   }
 
@@ -394,13 +426,14 @@ async function drawPersistentWatermark(
   canvasWidth: number,
   canvasHeight: number,
   baseColor?: string | null,
-  isOverlay: boolean = false
+  isOverlay: boolean = false,
+  strongWatermark: boolean = false
 ) {
   const isLightBase = isLightPlaceholderBase(baseColor)
 
   try {
     const logo = await loadImageElement(isLightBase ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
-    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase, isOverlay)
+    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightBase, isOverlay, strongWatermark)
   } catch {
     // Keep rendering even if logo asset is temporarily unavailable.
   }
@@ -411,7 +444,8 @@ async function drawPlaceholderState(
   canvasWidth: number,
   canvasHeight: number,
   dimensions: PrintSurfaceDimensions,
-  baseColor?: string | null
+  baseColor?: string | null,
+  strongWatermark: boolean = false
 ) {
   const panelWidth = canvasWidth * 0.52
   const panelHeight = canvasHeight * 0.36
@@ -426,7 +460,15 @@ async function drawPlaceholderState(
 
   try {
     const logo = await loadImageElement(isLightPlaceholderBase(baseColor) ? PLACEHOLDER_LOGO_DARK_SRC : PLACEHOLDER_LOGO_LIGHT_SRC)
-    drawPlaceholderPattern(context, canvasWidth, canvasHeight, logo, isLightPlaceholderBase(baseColor), false)
+    drawPlaceholderPattern(
+      context,
+      canvasWidth,
+      canvasHeight,
+      logo,
+      isLightPlaceholderBase(baseColor),
+      false,
+      strongWatermark
+    )
   } catch {}
 
   context.save()
@@ -458,7 +500,8 @@ async function drawPlaceholderState(
 export function hasRenderableDesign(layers: Layer[]) {
   return layers.some((layer) => {
     if (layer.type === "image") return Boolean(layer.preview)
-    return Boolean(layer.text ?? layer.name)
+    if (layer.type === "text") return typeof layer.text === "string" && layer.text.trim().length > 0
+    return false
   })
 }
 
@@ -474,6 +517,10 @@ export function isDomeJarPrintAreaMesh(mesh: THREE.Object3D) {
   const normalized = normalizeMeshName(mesh.name)
   if (DOME_JAR_EXCLUDED_PRINT_AREA_NAME_SET.has(normalized)) return false
   return DOME_JAR_PRINT_AREA_NAME_SET.has(normalized)
+}
+
+function isDomeJarFallbackCandidateMesh(mesh: THREE.Object3D) {
+  return DOME_JAR_FALLBACK_CANDIDATE_NAME_SET.has(normalizeMeshName(mesh.name))
 }
 
 export function isApprovedMainPrintAreaMesh(mesh: THREE.Object3D, modelPath?: string) {
@@ -568,6 +615,17 @@ function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) 
   return cylinder003 ? [cylinder003] : null
 }
 
+function findPreferredTopTube98mmPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!isTopTube98mmModelPath(modelPath)) return null
+
+  const cylinder003 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
+  const cylinder002 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder002")
+
+  // Prefer Cylinder002 for clean full-wrap visuals on this model export.
+  if (cylinder002) return [cylinder002]
+  return cylinder003 ? [cylinder003] : null
+}
+
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
   const meshes = findMainPrintAreaMeshes(root, modelPath)
   if (isMylarBagModelPath(modelPath)) {
@@ -577,14 +635,53 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
   }
 
   if (isDomeJarModelPath(modelPath)) {
+    const normalizedModelPath = modelPath?.toLowerCase() ?? ""
+    const allDomeCandidates: THREE.Mesh[] = []
+    root.traverse((child: THREE.Object3D) => {
+      if (!(child instanceof THREE.Mesh)) return
+      if (!isDomeJarFallbackCandidateMesh(child)) return
+      allDomeCandidates.push(child)
+    })
+
+    if (normalizedModelPath.includes("4oz dome jars - white with white cap")) {
+      const hardcodedBodyMesh = allDomeCandidates.find(
+        (mesh) => normalizeMeshName(mesh.name) === "cylinder001"
+      )
+      if (hardcodedBodyMesh) return [hardcodedBodyMesh]
+    }
+
     const preferredOrder = ["plane", "plane001", "plane002"] as const
     const ordered = preferredOrder
-      .map((meshName) => meshes.find((mesh) => normalizeMeshName(mesh.name) === meshName))
+      .map((meshName) => allDomeCandidates.find((mesh) => normalizeMeshName(mesh.name) === meshName))
       .filter((mesh): mesh is THREE.Mesh => Boolean(mesh))
 
-    if (ordered.length > 0) return ordered
+    if (ordered.length > 0) {
+      const bestPlaneArea = Math.max(...ordered.map((mesh) => getPrimaryUvAreaForMesh(mesh)))
+      const bestAnyArea = Math.max(...allDomeCandidates.map((mesh) => getPrimaryUvAreaForMesh(mesh)))
+      const planeCoverageRatio = bestAnyArea > 0 ? bestPlaneArea / bestAnyArea : 1
 
-    return meshes.filter((mesh) => !DOME_JAR_EXCLUDED_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name)))
+      if (planeCoverageRatio >= 0.45) {
+        return ordered
+      }
+    }
+
+    const fallback = allDomeCandidates.filter(
+      (mesh) => !DOME_JAR_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name))
+    )
+
+    if (fallback.length > 0) {
+      let bestFallback: THREE.Mesh | null = null
+      let bestArea = Number.NEGATIVE_INFINITY
+      fallback.forEach((mesh) => {
+        const area = getPrimaryUvAreaForMesh(mesh)
+        if (area <= bestArea) return
+        bestArea = area
+        bestFallback = mesh
+      })
+      if (bestFallback) return [bestFallback]
+    }
+
+    return ordered.length > 0 ? ordered : meshes
   }
 
   if (meshes.length <= 1) return meshes
@@ -594,6 +691,9 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
 
   const preferredPetJarMeshes = findPreferredPetJarPrintMesh(meshes, modelPath)
   if (preferredPetJarMeshes) return preferredPetJarMeshes
+
+  const preferredTopTube98mmMeshes = findPreferredTopTube98mmPrintMesh(meshes, modelPath)
+  if (preferredTopTube98mmMeshes) return preferredTopTube98mmMeshes
 
   const preferredMeshes = findPreferred13DramPrintMesh(meshes, modelPath)
   if (preferredMeshes) return preferredMeshes
@@ -637,16 +737,104 @@ export function findPrimaryCapPrintSurfaceMeshes(root: THREE.Object3D) {
   return bestMesh ? [bestMesh] : meshes.slice(0, 1)
 }
 
+function ensureMeshHasUsableUv(mesh: THREE.Mesh, forceRemap = false) {
+  const geometry = mesh.geometry
+  const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined
+  if (!position || position.count === 0) return
+
+  const existingUv = geometry.getAttribute("uv") as THREE.BufferAttribute | undefined
+  let minU = Number.POSITIVE_INFINITY
+  let maxU = Number.NEGATIVE_INFINITY
+  let minV = Number.POSITIVE_INFINITY
+  let maxV = Number.NEGATIVE_INFINITY
+
+  if (!forceRemap && existingUv && existingUv.count === position.count) {
+    for (let index = 0; index < existingUv.count; index += 1) {
+      const u = existingUv.getX(index)
+      const v = existingUv.getY(index)
+      minU = Math.min(minU, u)
+      maxU = Math.max(maxU, u)
+      minV = Math.min(minV, v)
+      maxV = Math.max(maxV, v)
+    }
+
+    const uvWidth = maxU - minU
+    const uvHeight = maxV - minV
+    if (uvWidth > 0.02 && uvHeight > 0.02) return
+  }
+
+  const box = new THREE.Box3().setFromBufferAttribute(position)
+  const size = box.getSize(new THREE.Vector3())
+
+  const generatedUv = new Float32Array(position.count * 2)
+
+  const radialSpread = Math.max(size.x, size.z)
+  const verticalSpread = size.y
+  const canUseCylindricalProjection = forceRemap && radialSpread > 0.005 && verticalSpread > 0.01
+
+  if (canUseCylindricalProjection) {
+    const minY = box.min.y
+    const spanY = Math.max(box.max.y - box.min.y, 1e-5)
+
+    for (let index = 0; index < position.count; index += 1) {
+      const x = position.getX(index)
+      const y = position.getY(index)
+      const z = position.getZ(index)
+      const angle = Math.atan2(z, x)
+      const normalizedAngle = (angle + Math.PI) / (Math.PI * 2)
+      const u = (normalizedAngle + 0.75) % 1
+      const v = (y - minY) / spanY
+
+      generatedUv[index * 2] = u
+      generatedUv[index * 2 + 1] = v
+    }
+  } else {
+    const axisSizes = [
+      { axis: "x" as const, size: size.x },
+      { axis: "y" as const, size: size.y },
+      { axis: "z" as const, size: size.z },
+    ].sort((a, b) => b.size - a.size)
+
+    const axisA = axisSizes[0]?.axis ?? "x"
+    const axisB = axisSizes[1]?.axis ?? "y"
+    const minA = axisA === "x" ? box.min.x : axisA === "y" ? box.min.y : box.min.z
+    const maxA = axisA === "x" ? box.max.x : axisA === "y" ? box.max.y : box.max.z
+    const minB = axisB === "x" ? box.min.x : axisB === "y" ? box.min.y : box.min.z
+    const maxB = axisB === "x" ? box.max.x : axisB === "y" ? box.max.y : box.max.z
+    const spanA = Math.max(maxA - minA, 1e-5)
+    const spanB = Math.max(maxB - minB, 1e-5)
+
+    for (let index = 0; index < position.count; index += 1) {
+      const x = position.getX(index)
+      const y = position.getY(index)
+      const z = position.getZ(index)
+      const valueA = axisA === "x" ? x : axisA === "y" ? y : z
+      const valueB = axisB === "x" ? x : axisB === "y" ? y : z
+
+      generatedUv[index * 2] = (valueA - minA) / spanA
+      generatedUv[index * 2 + 1] = (valueB - minB) / spanB
+    }
+  }
+
+  geometry.setAttribute("uv", new THREE.BufferAttribute(generatedUv, 2))
+  geometry.attributes.uv.needsUpdate = true
+}
+
 function applyCanvasTextureToMeshes(
   meshes: THREE.Mesh[],
   canvas: HTMLCanvasElement | null,
   options?: {
     forceNewTexture?: boolean
     isApprovedMesh?: (mesh: THREE.Mesh) => boolean
+    ensureUsableUv?: boolean
+    applyDomeWrapShift?: boolean
   }
 ) {
   meshes.forEach((mesh) => {
     if (options?.isApprovedMesh && !options.isApprovedMesh(mesh)) return
+    if (options?.ensureUsableUv) {
+      ensureMeshHasUsableUv(mesh, true)
+    }
 
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
 
@@ -696,7 +884,7 @@ function applyCanvasTextureToMeshes(
 
       texture.colorSpace = THREE.SRGBColorSpace
       texture.flipY = false
-      texture.wrapS = THREE.ClampToEdgeWrapping
+      texture.wrapS = options?.applyDomeWrapShift ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
       texture.wrapT = THREE.ClampToEdgeWrapping
       texture.generateMipmaps = true
       texture.minFilter = THREE.LinearMipmapLinearFilter
@@ -704,7 +892,7 @@ function applyCanvasTextureToMeshes(
       texture.anisotropy = 16
       texture.repeat.x = 1
       texture.repeat.y = 1
-      texture.offset.x = 0
+      texture.offset.x = options?.applyDomeWrapShift ? 0.5 : 0
       texture.offset.y = 0
       texture.center.set(0.5, 0.5)
       texture.rotation = 0
@@ -729,8 +917,6 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
   if (!isDomeJarModelPath(modelPath)) return
 
   meshes.forEach((mesh) => {
-    if (!isDomeJarPrintAreaMesh(mesh)) return
-
     mesh.renderOrder = Math.max(mesh.renderOrder, 20)
 
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
@@ -750,16 +936,16 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
           color: "#FFFFFF",
           map: printTexture,
           side: THREE.DoubleSide,
-          transparent: true,
+          transparent: false,
         })
 
       labelMaterial.map = printTexture
       printTexture.needsUpdate = true
       labelMaterial.color.set("#FFFFFF")
       labelMaterial.side = THREE.DoubleSide
-      labelMaterial.transparent = true
+      labelMaterial.transparent = false
       labelMaterial.opacity = 1
-      labelMaterial.alphaTest = 0.001
+      labelMaterial.alphaTest = 0
       labelMaterial.depthTest = false
       labelMaterial.depthWrite = false
       labelMaterial.polygonOffset = true
@@ -783,6 +969,90 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
       material.polygonOffsetFactor = -2
       material.polygonOffsetUnits = -2
       material.needsUpdate = true
+    })
+  })
+}
+
+function applyTopTube98mmPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!isTopTube98mmModelPath(modelPath)) return
+
+  meshes.forEach((mesh) => {
+    mesh.renderOrder = Math.max(mesh.renderOrder, 30)
+
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    const printTexture = materials
+      .map((material) => ("map" in material ? (material as THREE.MeshStandardMaterial).map : null))
+      .find((texture): texture is THREE.Texture => Boolean(texture))
+
+    if (!printTexture) return
+
+    const existingTextureMaterial = materials.find(
+      (material): material is THREE.MeshBasicMaterial =>
+        material instanceof THREE.MeshBasicMaterial && material.userData.mockupTopTubePrintMaterial === true
+    )
+
+    const labelMaterial =
+      existingTextureMaterial ??
+      new THREE.MeshBasicMaterial({
+        color: "#FFFFFF",
+        map: printTexture,
+        side: THREE.DoubleSide,
+        transparent: false,
+      })
+
+    labelMaterial.map = printTexture
+    printTexture.needsUpdate = true
+    labelMaterial.color.set("#FFFFFF")
+    labelMaterial.side = THREE.DoubleSide
+    labelMaterial.transparent = false
+    labelMaterial.opacity = 1
+    labelMaterial.depthTest = false
+    labelMaterial.depthWrite = false
+    labelMaterial.polygonOffset = true
+    labelMaterial.polygonOffsetFactor = -2
+    labelMaterial.polygonOffsetUnits = -2
+    labelMaterial.toneMapped = false
+    labelMaterial.userData.mockupTopTubePrintMaterial = true
+    labelMaterial.userData.mockupPrintTexture = printTexture
+    labelMaterial.needsUpdate = true
+
+    mesh.material = labelMaterial
+  })
+}
+
+function clearTopTube98mmNonPrimaryPrintMeshes(
+  root: THREE.Object3D,
+  selectedMeshes: Set<THREE.Mesh>,
+  modelPath?: string
+) {
+  if (!isTopTube98mmModelPath(modelPath)) return
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh) || selectedMeshes.has(child)) return
+    const normalizedName = normalizeMeshName(child.name)
+    if (normalizedName !== "cylinder002" && normalizedName !== "cylinder003") return
+
+    const materials = Array.isArray(child.material) ? child.material : [child.material]
+    materials.forEach((material: THREE.Material) => {
+      if (!("map" in material)) return
+
+      const typedMaterial = material as THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial
+      const currentTexture = typedMaterial.userData.mockupPrintTexture as THREE.CanvasTexture | undefined
+      if (currentTexture) {
+        currentTexture.dispose()
+        delete typedMaterial.userData.mockupPrintTexture
+      }
+
+      typedMaterial.map = typedMaterial.userData.mockupOriginalMap ?? null
+      if (
+        "color" in typedMaterial &&
+        typedMaterial.color instanceof THREE.Color &&
+        typeof typedMaterial.userData.mockupOriginalColor === "string"
+      ) {
+        typedMaterial.color.set(typedMaterial.userData.mockupOriginalColor)
+      }
+
+      typedMaterial.needsUpdate = true
     })
   })
 }
@@ -903,11 +1173,19 @@ export function getPrintAreaFacingRotationDegrees(root: THREE.Object3D, modelPat
     const meshCenter = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).sub(modelCenter)
     meshCenter.y = 0
     if (meshCenter.lengthSq() < 0.0000001) return 0
-    return THREE.MathUtils.radToDeg(-Math.atan2(meshCenter.x, meshCenter.z))
+    let fallbackRotation = THREE.MathUtils.radToDeg(-Math.atan2(meshCenter.x, meshCenter.z))
+    if (modelPath?.toLowerCase().includes("4oz dome jars - white with white cap")) {
+      fallbackRotation += 180
+    }
+    return fallbackRotation
   }
 
   direction.normalize()
-  return THREE.MathUtils.radToDeg(-Math.atan2(direction.x, direction.z))
+  let rotation = THREE.MathUtils.radToDeg(-Math.atan2(direction.x, direction.z))
+  if (modelPath?.toLowerCase().includes("4oz dome jars - white with white cap")) {
+    rotation += 180
+  }
+  return rotation
 }
 
 function drawFinishOverlays(
@@ -1218,6 +1496,22 @@ function drawFinishOverlays(
   context.restore()
 }
 
+function drawDebugCenterDot(context: CanvasRenderingContext2D, width: number, height: number) {
+  const radius = Math.max(12, Math.round(Math.min(width, height) * 0.012))
+  const centerX = width / 2
+  const centerY = height / 2
+
+  context.save()
+  context.beginPath()
+  context.arc(centerX, centerY, radius, 0, Math.PI * 2)
+  context.fillStyle = "#FF2D2D"
+  context.fill()
+  context.lineWidth = Math.max(2, Math.round(radius * 0.18))
+  context.strokeStyle = "rgba(255,255,255,0.9)"
+  context.stroke()
+  context.restore()
+}
+
 export async function drawPrintDesignToCanvas(
   canvas: HTMLCanvasElement,
   layers: Layer[],
@@ -1228,6 +1522,9 @@ export async function drawPrintDesignToCanvas(
     labelFinishes?: string[]
     stickerMaterials?: string[]
     transparentBackground?: boolean
+    debugCenterDot?: boolean
+    repeatAcrossWrap?: boolean
+    strongWatermark?: boolean
   }
 ) {
   canvas.width = dimensions.textureWidth
@@ -1240,23 +1537,27 @@ export async function drawPrintDesignToCanvas(
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = "high"
   const transparentBackground = options?.transparentBackground === true
+  const strongWatermark = options?.strongWatermark === true
 
   if (!transparentBackground) {
     context.fillStyle = options?.baseColor ?? "#ffffff"
     context.fillRect(0, 0, canvas.width, canvas.height)
-    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor)
+    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, false, strongWatermark)
   }
 
   if (!hasRenderableDesign(layers)) {
     if (!transparentBackground) {
-      await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
-      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
+      await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true, strongWatermark)
+      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor, strongWatermark)
+    }
+    if (options?.debugCenterDot) {
+      drawDebugCenterDot(context, canvas.width, canvas.height)
     }
     return
   }
 
   const images = layers.filter((layer) => layer.type === "image" && layer.preview)
-  const texts = layers.filter((layer) => layer.type === "text")
+  const texts = layers.filter((layer) => layer.type === "text" && typeof layer.text === "string" && layer.text.trim().length > 0)
 
   const loadedImageResults = await Promise.allSettled(
     images.map(async (layer) => ({
@@ -1278,46 +1579,56 @@ export async function drawPrintDesignToCanvas(
 
   if (loadedImages.length === 0 && texts.length === 0) {
     if (!transparentBackground) {
-      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
+      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor, strongWatermark)
     }
     return
   }
 
+  const wrapOffsets = options?.repeatAcrossWrap ? [-1, 0, 1] : [0]
+
   loadedImages.forEach(({ image, layer }, index) => {
     const frame = getLayerFrame(layer, canvas.width, canvas.height, index)
-    context.save()
-    context.globalAlpha = layer.opacity ?? 1
+    wrapOffsets.forEach((wrapOffset) => {
+      context.save()
+      context.globalAlpha = layer.opacity ?? 1
 
-    const centerX = frame.x + frame.width / 2
-    const centerY = frame.y + frame.height / 2
+      const centerX = frame.x + frame.width / 2 + wrapOffset * canvas.width
+      const centerY = frame.y + frame.height / 2
 
-    context.translate(centerX, centerY)
-    context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
-    context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
-    context.drawImage(image, -frame.width / 2, -frame.height / 2, frame.width, frame.height)
-    context.restore()
+      context.translate(centerX, centerY)
+      context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
+      context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
+      context.drawImage(image, -frame.width / 2, -frame.height / 2, frame.width, frame.height)
+      context.restore()
+    })
   })
 
   texts.forEach((layer, index) => {
     const frame = getLayerFrame(layer, canvas.width, canvas.height, index)
     const fontSize = Math.max(34, Math.round((layer.fontSize ?? 0.075) * canvas.height))
 
-    context.save()
-    context.globalAlpha = layer.opacity ?? 1
-    context.font = `600 ${fontSize}px Inter, Arial, sans-serif`
-    context.fillStyle = layer.color ?? "#0F172A"
-    context.textAlign = "center"
-    context.textBaseline = "middle"
+    wrapOffsets.forEach((wrapOffset) => {
+      context.save()
+      context.globalAlpha = layer.opacity ?? 1
+      context.font = `600 ${fontSize}px Inter, Arial, sans-serif`
+      context.fillStyle = layer.color ?? "#0F172A"
+      context.textAlign = "center"
+      context.textBaseline = "middle"
 
-    const text = layer.text ?? layer.name
-    const centerX = frame.x + frame.width / 2
-    const centerY = frame.y + frame.height / 2
+      const text = layer.text?.trim() ?? ""
+      if (!text) {
+        context.restore()
+        return
+      }
+      const centerX = frame.x + frame.width / 2 + wrapOffset * canvas.width
+      const centerY = frame.y + frame.height / 2
 
-    context.translate(centerX, centerY)
-    context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
-    context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
-    context.fillText(text, 0, 0, frame.width * 0.9)
-    context.restore()
+      context.translate(centerX, centerY)
+      context.rotate(((layer.rotation ?? 0) * Math.PI) / 180)
+      context.scale(layer.flipX ? -1 : 1, layer.flipY ? -1 : 1)
+      context.fillText(text, 0, 0, frame.width * 0.9)
+      context.restore()
+    })
   })
 
   drawFinishOverlays(context, canvas.width, canvas.height, {
@@ -1326,9 +1637,8 @@ export async function drawPrintDesignToCanvas(
     stickerMaterials: options?.stickerMaterials,
   })
 
-  // Ensure watermark is also visible on top of designs but subtle
-  if (!transparentBackground) {
-    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
+  if (options?.debugCenterDot) {
+    drawDebugCenterDot(context, canvas.width, canvas.height)
   }
 }
 
@@ -1343,8 +1653,9 @@ export async function drawPrintDesignToCanvas(
 type UvCorrection = { flipY?: boolean; mirrorX?: boolean; rotation?: number }
 
 const MODEL_UV_CORRECTIONS: Array<{ pattern: RegExp; correction: UvCorrection }> = [
-  // B3-09/10/11: All Dome Jar labels appear upside down
-  { pattern: /dome\s*jar/i, correction: { flipY: true } },
+  // Top Tube 98mm (clear/white): force mirrored-axis correction explicitly
+  { pattern: /top\s*tube\s*98\s*mm\s*-\s*clear\.glb/i, correction: { mirrorX: true } },
+  { pattern: /top\s*tube\s*98\s*mm\s*-\s*white\.glb/i, correction: { mirrorX: true } },
   // B3-19: 98mm Tube UV map reversed (image mirrored)
   { pattern: /98\s*mm.*tube/i, correction: { mirrorX: true } },
   { pattern: /tube.*98\s*mm/i, correction: { mirrorX: true } },
@@ -1401,11 +1712,20 @@ function applyUvCorrections(meshes: THREE.Mesh[], modelPath: string) {
 
 export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null, modelPath?: string) {
   const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
+  const isDomeJar = isDomeJarModelPath(modelPath)
+  const isTopTube98mm = isTopTube98mmModelPath(modelPath)
+  const selectedMeshSet = new Set(meshes)
   applyCanvasTextureToMeshes(meshes, canvas, {
-    forceNewTexture: isDomeJarModelPath(modelPath),
-    isApprovedMesh: (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
+    forceNewTexture: isDomeJar,
+    isApprovedMesh: isDomeJar || isTopTube98mm
+      ? (mesh) => selectedMeshSet.has(mesh)
+      : (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
+    ensureUsableUv: isTopTube98mm,
+    applyDomeWrapShift: false,
   })
+  clearTopTube98mmNonPrimaryPrintMeshes(root, selectedMeshSet, modelPath)
   applyDomeJarPrintVisibility(meshes, modelPath)
+  applyTopTube98mmPrintVisibility(meshes, modelPath)
   if (modelPath && canvas) {
     applyUvCorrections(meshes, modelPath)
   }
