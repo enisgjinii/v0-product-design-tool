@@ -24,6 +24,13 @@ export const MYLAR_BAG_PRINT_AREA_NAMES = [
 
 export const DOME_JAR_PRINT_AREA_NAMES = [
   "plane",
+  "plane001",
+  "plane002",
+] as const
+
+const DOME_JAR_EXCLUDED_PRINT_AREA_NAMES = [
+  "cylinder",
+  "cylinder001",
 ] as const
 
 export const CAP_PRINT_SURFACE_NAMES = [
@@ -65,6 +72,9 @@ export type PrintSurfaceInfo = {
 const MAIN_PRINT_AREA_NAME_SET = new Set(MAIN_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const MYLAR_BAG_PRINT_AREA_NAME_SET = new Set(MYLAR_BAG_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const DOME_JAR_PRINT_AREA_NAME_SET = new Set(DOME_JAR_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
+const DOME_JAR_EXCLUDED_PRINT_AREA_NAME_SET = new Set(
+  DOME_JAR_EXCLUDED_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name))
+)
 const CAP_PRINT_SURFACE_NAME_SET = new Set(CAP_PRINT_SURFACE_NAMES.map((name) => normalizeMeshName(name)))
 const DEFAULT_PRINT_WIDTH_MM = 204
 const DEFAULT_PRINT_HEIGHT_MM = 84
@@ -461,7 +471,9 @@ export function isMylarBagPrintAreaMesh(mesh: THREE.Object3D) {
 }
 
 export function isDomeJarPrintAreaMesh(mesh: THREE.Object3D) {
-  return DOME_JAR_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name))
+  const normalized = normalizeMeshName(mesh.name)
+  if (DOME_JAR_EXCLUDED_PRINT_AREA_NAME_SET.has(normalized)) return false
+  return DOME_JAR_PRINT_AREA_NAME_SET.has(normalized)
 }
 
 export function isApprovedMainPrintAreaMesh(mesh: THREE.Object3D, modelPath?: string) {
@@ -565,10 +577,14 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
   }
 
   if (isDomeJarModelPath(modelPath)) {
-    return meshes.filter((mesh) => {
-      const normalized = normalizeMeshName(mesh.name)
-      return normalized !== "cylinder" && normalized !== "cylinder001"
-    })
+    const preferredOrder = ["plane", "plane001", "plane002"] as const
+    const ordered = preferredOrder
+      .map((meshName) => meshes.find((mesh) => normalizeMeshName(mesh.name) === meshName))
+      .filter((mesh): mesh is THREE.Mesh => Boolean(mesh))
+
+    if (ordered.length > 0) return ordered
+
+    return meshes.filter((mesh) => !DOME_JAR_EXCLUDED_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name)))
   }
 
   if (meshes.length <= 1) return meshes
@@ -734,15 +750,16 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
           color: "#FFFFFF",
           map: printTexture,
           side: THREE.DoubleSide,
-          transparent: false,
+          transparent: true,
         })
 
       labelMaterial.map = printTexture
       printTexture.needsUpdate = true
       labelMaterial.color.set("#FFFFFF")
       labelMaterial.side = THREE.DoubleSide
-      labelMaterial.transparent = false
+      labelMaterial.transparent = true
       labelMaterial.opacity = 1
+      labelMaterial.alphaTest = 0.001
       labelMaterial.depthTest = false
       labelMaterial.depthWrite = false
       labelMaterial.polygonOffset = true
@@ -1260,7 +1277,9 @@ export async function drawPrintDesignToCanvas(
     .map((result) => result.value)
 
   if (loadedImages.length === 0 && texts.length === 0) {
-    await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
+    if (!transparentBackground) {
+      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
+    }
     return
   }
 
