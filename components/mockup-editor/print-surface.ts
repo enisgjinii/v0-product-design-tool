@@ -5,6 +5,10 @@ import { getFinishOverlayFlags, getPrimarySelectedValue } from "@/lib/label-fini
 import { type Layer } from "./editor-session"
 
 export const MAIN_PRINT_AREA_NAMES = [
+  "mesh001",
+  "mesh.001",
+  "mesh 001",
+  "mesh",
   "cgab1-10mlv3002",
   "cgab1-10mlv3.002",
   "plane002",
