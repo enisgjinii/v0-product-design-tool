@@ -3,7 +3,7 @@
  * before storing as data URL. Prevents WebGL memory pressure (B4-03).
  */
 
-const MAX_DIMENSION = 2048
+const MAX_DIMENSION = 1024
 
 export function compressImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {

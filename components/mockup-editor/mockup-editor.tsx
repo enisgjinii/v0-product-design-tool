@@ -22,6 +22,7 @@ import {
   getDefaultEditorSession,
   loadEditorSession,
   persistEditorSession,
+  persistEditorSessionSync,
 } from "./editor-session"
 import {
   drawPrintDesignToCanvas,
@@ -258,6 +259,7 @@ export function MockupEditor() {
   const [capPrintSurfaceDimensions, setCapPrintSurfaceDimensions] = useState<PrintSurfaceDimensions | null>(null)
   const [printPreviewUrl, setPrintPreviewUrl] = useState<string | null>(null)
   const [capPrintPreviewUrl, setCapPrintPreviewUrl] = useState<string | null>(null)
+  const [memoryWarning, setMemoryWarning] = useState<string | null>(null)
   const mobileChromeHeight = "5.75rem"
 
   const mobileTabLabels: Record<EditorSession["activeTab"], string> = {
@@ -323,16 +325,64 @@ export function MockupEditor() {
       })
   }, [hasRestoredSession, session])
 
-  // Safety-net auto-save every 20 seconds (B4-03: crash recovery)
+  // Safety-net auto-save every 30 seconds (B4-03: crash recovery)
   const sessionRef = useRef(session)
   sessionRef.current = session
   useEffect(() => {
     if (!hasRestoredSession) return
     const id = setInterval(() => {
       void persistEditorSession(sessionRef.current).catch(() => {})
-    }, 20_000)
+    }, 30_000)
     return () => clearInterval(id)
   }, [hasRestoredSession])
+
+  useEffect(() => {
+    if (!hasRestoredSession || typeof window === "undefined") return
+
+    const persistNow = () => {
+      persistEditorSessionSync(sessionRef.current)
+      void persistEditorSession(sessionRef.current).catch(() => {})
+    }
+
+    window.addEventListener("pagehide", persistNow)
+    window.addEventListener("beforeunload", persistNow)
+    return () => {
+      window.removeEventListener("pagehide", persistNow)
+      window.removeEventListener("beforeunload", persistNow)
+    }
+  }, [hasRestoredSession])
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+
+    const performanceWithMemory = window.performance as Performance & {
+      memory?: {
+        jsHeapSizeLimit?: number
+        totalJSHeapSize?: number
+        usedJSHeapSize?: number
+      }
+    }
+
+    const checkMemory = () => {
+      const usedHeap = performanceWithMemory.memory?.usedJSHeapSize
+      if (!usedHeap) {
+        setMemoryWarning(null)
+        return
+      }
+
+      const usedMb = usedHeap / (1024 * 1024)
+      if (usedMb > 500) {
+        setMemoryWarning(`High browser memory usage detected (${Math.round(usedMb)} MB). Save your design before continuing.`)
+        return
+      }
+
+      setMemoryWarning(null)
+    }
+
+    checkMemory()
+    const intervalId = window.setInterval(checkMemory, 15_000)
+    return () => window.clearInterval(intervalId)
+  }, [])
 
   const updateSession = useCallback((updater: (prev: EditorSession) => EditorSession) => {
     setSession((prev) => updater(prev))
@@ -774,6 +824,7 @@ export function MockupEditor() {
   }
 
   return (
+    <CanvasErrorBoundary>
     <div className="relative h-screen w-screen overflow-hidden bg-background">
       <CanvasErrorBoundary>
       <MockupCanvas
@@ -807,6 +858,12 @@ export function MockupEditor() {
         isMobilePanelOpen={isMobile ? isPanelOpen : false}
       />
       </CanvasErrorBoundary>
+
+      {memoryWarning ? (
+        <div className="pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2 rounded-full border border-amber-200 bg-amber-50/95 px-4 py-2 text-sm font-medium text-amber-900 shadow-[0_10px_30px_rgba(15,23,42,0.12)] backdrop-blur">
+          {memoryWarning}
+        </div>
+      ) : null}
 
       {/* Floating Clear Design button — visible when layers exist (Bug B2-07) */}
       {layers.length > 0 && !isMobile ? (
@@ -967,5 +1024,6 @@ export function MockupEditor() {
         </div>
       )}
     </div>
+    </CanvasErrorBoundary>
   )
 }

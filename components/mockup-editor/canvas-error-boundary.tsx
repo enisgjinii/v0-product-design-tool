@@ -1,6 +1,7 @@
 "use client"
 
 import React from "react"
+import { LAST_SAVED_AT_STORAGE_KEY } from "./editor-session"
 
 interface Props {
   children: React.ReactNode
@@ -9,6 +10,29 @@ interface Props {
 
 interface State {
   error: Error | null
+}
+
+function getLastSavedMessage() {
+  if (typeof window === "undefined") return "Your last save is preserved."
+
+  try {
+    const rawValue = window.localStorage.getItem(LAST_SAVED_AT_STORAGE_KEY)
+    if (!rawValue) return "Your last save is preserved."
+
+    const savedAt = new Date(rawValue)
+    if (Number.isNaN(savedAt.getTime())) return "Your last save is preserved."
+
+    const elapsedMs = Date.now() - savedAt.getTime()
+    if (elapsedMs < 60_000) return "Your last save is preserved from less than a minute ago."
+    if (elapsedMs < 3_600_000) {
+      const minutes = Math.max(1, Math.round(elapsedMs / 60_000))
+      return `Your last save is preserved from about ${minutes} minute${minutes === 1 ? "" : "s"} ago.`
+    }
+
+    return `Your last save is preserved from ${savedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
+  } catch {
+    return "Your last save is preserved."
+  }
 }
 
 /**
@@ -51,16 +75,16 @@ export class CanvasErrorBoundary extends React.Component<Props, State> {
               />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">3D Preview Crashed</h3>
+          <h3 className="text-lg font-semibold text-slate-900">Something went wrong</h3>
           <p className="max-w-sm text-sm text-slate-500">
-            The 3D renderer encountered an error. Your design has been saved automatically.
+            {getLastSavedMessage()}
           </p>
           <button
             type="button"
             onClick={this.handleRetry}
             className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow transition hover:bg-slate-800"
           >
-            Reload 3D Preview
+            Reload editor
           </button>
         </div>
       )

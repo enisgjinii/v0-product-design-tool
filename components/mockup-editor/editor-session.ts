@@ -75,6 +75,7 @@ const MODEL_PATH_ALIASES: Record<string, string> = {
 }
 
 const LEGACY_STORAGE_KEY = "mockup-editor-session:v1"
+export const LAST_SAVED_AT_STORAGE_KEY = "mockup-editor:last-saved-at"
 const DB_NAME = "mockup-editor-db"
 const STORE_NAME = "editor-sessions"
 const SESSION_ID = "primary"
@@ -384,12 +385,24 @@ export async function persistEditorSession(session: EditorSession) {
   if (typeof window === "undefined") return
 
   const normalizedSession = normalizeEditorSession(session)
+  const persistedAt = new Date().toISOString()
 
   try {
     await writeToIndexedDb(normalizedSession)
     window.localStorage.removeItem(LEGACY_STORAGE_KEY)
+    window.localStorage.setItem(LAST_SAVED_AT_STORAGE_KEY, persistedAt)
     return
   } catch {
     window.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(normalizedSession))
+    window.localStorage.setItem(LAST_SAVED_AT_STORAGE_KEY, persistedAt)
   }
+}
+
+export function persistEditorSessionSync(session: EditorSession) {
+  if (typeof window === "undefined") return
+
+  const normalizedSession = normalizeEditorSession(session)
+  const persistedAt = new Date().toISOString()
+  window.localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(normalizedSession))
+  window.localStorage.setItem(LAST_SAVED_AT_STORAGE_KEY, persistedAt)
 }

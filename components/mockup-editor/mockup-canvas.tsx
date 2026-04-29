@@ -1175,6 +1175,8 @@ export function MockupCanvas({
   const lastViewportSizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 })
   const stableViewportSizeRef = useRef<{ width: number; height: number } | null>(null)
   const viewportStabilizeTimeoutRef = useRef<number | null>(null)
+  const webglCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const [webglStatus, setWebglStatus] = useState<"ready" | "lost" | "restoring">("ready")
 
   const backgroundPreset = useMemo(
     () =>
@@ -1645,6 +1647,80 @@ export function MockupCanvas({
     pushCameraHistory(endSnapshot)
   }, [pushCameraHistory, readCurrentCameraSnapshot])
 
+  const restoreWebGlResources = useCallback(() => {
+    const renderer = glRef.current
+    const scene = sceneRef.current
+    const currentModel = modelInstanceRef.current
+    if (!renderer || !scene) return
+
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+
+    environmentRef.current?.dispose()
+    environmentRef.current = createStudioEnvironment(renderer)
+    scene.environment = environmentRef.current.texture
+    applyRendererClearColor(renderer, currentClearSpecRef.current)
+
+    if (currentModel) {
+      applyPrintTexture(currentModel, printTextureCanvas, activeModelPath)
+      applyCapPrintTexture(currentModel, capPrintTextureCanvas ?? null)
+      applyMaterialOverrides(
+        currentModel,
+        activeModelPath,
+        productColor,
+        selectedMaterial,
+        labelFinishes,
+        extraFinishes,
+        stickerMaterials,
+        Boolean(printTextureCanvas),
+        Boolean(capPrintTextureCanvas)
+      )
+    }
+
+    setSceneReady(true)
+    setLoadState(currentModel ? "ready" : "loading")
+  }, [
+    activeModelPath,
+    capPrintTextureCanvas,
+    extraFinishes,
+    labelFinishes,
+    printTextureCanvas,
+    productColor,
+    selectedMaterial,
+    stickerMaterials,
+  ])
+
+  useEffect(() => {
+    const canvas = webglCanvasRef.current
+    if (!canvas) return
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault()
+      console.warn("WebGL context lost, attempting recovery...")
+      setWebglStatus("lost")
+      setSceneReady(false)
+      setLoadState("loading")
+    }
+
+    const handleContextRestored = () => {
+      console.info("WebGL context restored")
+      setWebglStatus("restoring")
+      window.setTimeout(() => {
+        restoreWebGlResources()
+        setWebglStatus("ready")
+      }, 120)
+    }
+
+    canvas.addEventListener("webglcontextlost", handleContextLost, false)
+    canvas.addEventListener("webglcontextrestored", handleContextRestored, false)
+
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLost, false)
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored, false)
+    }
+  }, [restoreWebGlResources])
+
   useEffect(() => {
     zoomRef.current = zoom
   }, [zoom])
@@ -1835,24 +1911,10 @@ export function MockupCanvas({
           cameraRef.current = camera as THREE.PerspectiveCamera
           glRef.current = gl
           sceneRef.current = scene
+          webglCanvasRef.current = gl.domElement
           gl.outputColorSpace = THREE.SRGBColorSpace
           gl.shadowMap.enabled = true
           gl.shadowMap.type = THREE.PCFSoftShadowMap
-          
-          // Handle context loss gracefully
-          const canvas = gl.domElement
-          if (canvas && canvas instanceof HTMLCanvasElement) {
-            canvas.addEventListener("webglcontextlost", (event) => {
-              event.preventDefault()
-              console.warn("WebGL context lost, attempting recovery...")
-              setLoadState("loading")
-            }, false)
-            canvas.addEventListener("webglcontextrestored", () => {
-              console.log("WebGL context restored")
-              setSceneReady(false)
-              setTimeout(() => setSceneReady(true), 100)
-            }, false)
-          }
 
           environmentRef.current?.dispose()
           environmentRef.current = createStudioEnvironment(gl)
@@ -1943,6 +2005,16 @@ export function MockupCanvas({
           )}
         </div>
       )}
+
+      {webglStatus !== "ready" ? (
+        <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center">
+          <div className="rounded-full border border-sky-200 bg-white/95 px-4 py-2 text-sm font-medium text-sky-900 shadow-[0_10px_30px_rgba(15,23,42,0.12)] backdrop-blur">
+            {webglStatus === "lost"
+              ? "WebGL context was lost. Restoring your 3D preview…"
+              : "3D preview restored. Rehydrating your design…"}
+          </div>
+        </div>
+      ) : null}
 
       {!isMobile ? (
       <div
