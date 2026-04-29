@@ -643,7 +643,7 @@ function computeSceneLayout(object: THREE.Object3D, aspectRatio: number, isMobil
 
   const modelPosition = new THREE.Vector3(
     -center.x * modelScale,
-    Math.max(MODEL_FLOOR_OFFSET, -box.min.y * modelScale + MODEL_FLOOR_OFFSET),
+    -box.min.y * modelScale + MODEL_FLOOR_OFFSET,
     -center.z * modelScale
   )
 
