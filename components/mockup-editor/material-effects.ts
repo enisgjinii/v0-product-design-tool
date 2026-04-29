@@ -6,7 +6,7 @@ import {
   getLabelFinishMaterialProps,
   getPrimarySelectedValue,
 } from "@/lib/label-finish"
-import { findPrimaryCapPrintSurfaceMeshes, findPrimaryPrintAreaMeshes } from "./print-surface"
+import { findPrimaryCapPrintSurfaceMeshes, findPrimaryPrintAreaMeshes, isDomeJarPrintAreaMesh } from "./print-surface"
 
 type OriginalMaterialState = {
   bumpMap?: THREE.Texture | null
@@ -576,6 +576,8 @@ export function applyMaterialOverrides(
 
     const isPrintArea = printAreaTargets.has(child)
     const isCapPrintArea = capPrintAreaTargets.has(child)
+    const isDomeJarPrintArea =
+      Boolean(modelPath?.toLowerCase().includes("/models/dome-jars/")) && isDomeJarPrintAreaMesh(child)
     const hasActivePrintTexture =
       (isPrintArea && hasPrintTexture) || (isCapPrintArea && hasCapPrintTexture)
     const effectiveProfile = isPrintArea || isCapPrintArea ? finishProfile : baseProfile
@@ -668,6 +670,10 @@ export function applyMaterialOverrides(
         } else {
           material.color.set(shouldApplyProductColor && activeColor ? activeColor : original.color)
         }
+      }
+
+      if (isDomeJarPrintArea) {
+        material.side = THREE.DoubleSide
       }
 
       material.needsUpdate = true

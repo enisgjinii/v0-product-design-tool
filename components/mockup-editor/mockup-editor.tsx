@@ -397,6 +397,7 @@ export function MockupEditor() {
     if (!mainPrintDesignCanvas) return
 
     let cancelled = false
+    const isDomeJarModel = selectedModelPath.toLowerCase().includes("/models/dome-jars/")
 
     void drawPrintDesignToCanvas(
       mainPrintDesignCanvas,
@@ -404,6 +405,7 @@ export function MockupEditor() {
       printSurfaceDimensions,
       {
         baseColor: productColor ?? "#FFFFFF",
+        transparentBackground: isDomeJarModel,
       }
     )
       .then(() => {
@@ -418,7 +420,7 @@ export function MockupEditor() {
     return () => {
       cancelled = true
     }
-  }, [layers, mainPrintDesignCanvas, printSurfaceDimensions, productColor])
+  }, [layers, mainPrintDesignCanvas, printSurfaceDimensions, productColor, selectedModelPath])
 
   useEffect(() => {
     if (!capPrintDesignCanvas || !capPrintSurfaceDimensions) {

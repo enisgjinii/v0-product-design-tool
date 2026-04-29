@@ -22,6 +22,10 @@ export const MYLAR_BAG_PRINT_AREA_NAMES = [
   "plane002",
 ] as const
 
+export const DOME_JAR_PRINT_AREA_NAMES = [
+  "plane",
+] as const
+
 export const CAP_PRINT_SURFACE_NAMES = [
   "circle001",
   "circle.001",
@@ -60,6 +64,7 @@ export type PrintSurfaceInfo = {
 
 const MAIN_PRINT_AREA_NAME_SET = new Set(MAIN_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const MYLAR_BAG_PRINT_AREA_NAME_SET = new Set(MYLAR_BAG_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
+const DOME_JAR_PRINT_AREA_NAME_SET = new Set(DOME_JAR_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const CAP_PRINT_SURFACE_NAME_SET = new Set(CAP_PRINT_SURFACE_NAMES.map((name) => normalizeMeshName(name)))
 const DEFAULT_PRINT_WIDTH_MM = 204
 const DEFAULT_PRINT_HEIGHT_MM = 84
@@ -455,8 +460,14 @@ export function isMylarBagPrintAreaMesh(mesh: THREE.Object3D) {
   return MYLAR_BAG_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name))
 }
 
+export function isDomeJarPrintAreaMesh(mesh: THREE.Object3D) {
+  return DOME_JAR_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name))
+}
+
 export function isApprovedMainPrintAreaMesh(mesh: THREE.Object3D, modelPath?: string) {
-  return isMylarBagModelPath(modelPath) ? isMylarBagPrintAreaMesh(mesh) : isMainPrintAreaMesh(mesh)
+  if (isMylarBagModelPath(modelPath)) return isMylarBagPrintAreaMesh(mesh)
+  if (isDomeJarModelPath(modelPath)) return isDomeJarPrintAreaMesh(mesh)
+  return isMainPrintAreaMesh(mesh)
 }
 
 export function isCapPrintSurfaceMesh(mesh: THREE.Object3D) {
@@ -545,19 +556,19 @@ function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) 
   return cylinder003 ? [cylinder003] : null
 }
 
-function findPreferredDomeJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
-  if (!isDomeJarModelPath(modelPath)) return null
-
-  const plane = meshes.find((mesh) => normalizeMeshName(mesh.name) === "plane")
-  return plane ? [plane] : null
-}
-
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
   const meshes = findMainPrintAreaMeshes(root, modelPath)
   if (isMylarBagModelPath(modelPath)) {
     return ["plane001", "plane002"]
       .map((meshName) => meshes.find((mesh) => normalizeMeshName(mesh.name) === meshName))
       .filter((mesh): mesh is THREE.Mesh => Boolean(mesh))
+  }
+
+  if (isDomeJarModelPath(modelPath)) {
+    return meshes.filter((mesh) => {
+      const normalized = normalizeMeshName(mesh.name)
+      return normalized !== "cylinder" && normalized !== "cylinder001"
+    })
   }
 
   if (meshes.length <= 1) return meshes
@@ -567,9 +578,6 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
 
   const preferredPetJarMeshes = findPreferredPetJarPrintMesh(meshes, modelPath)
   if (preferredPetJarMeshes) return preferredPetJarMeshes
-
-  const preferredDomeJarMeshes = findPreferredDomeJarPrintMesh(meshes, modelPath)
-  if (preferredDomeJarMeshes) return preferredDomeJarMeshes
 
   const preferredMeshes = findPreferred13DramPrintMesh(meshes, modelPath)
   if (preferredMeshes) return preferredMeshes
@@ -617,6 +625,7 @@ function applyCanvasTextureToMeshes(
   meshes: THREE.Mesh[],
   canvas: HTMLCanvasElement | null,
   options?: {
+    forceNewTexture?: boolean
     isApprovedMesh?: (mesh: THREE.Mesh) => boolean
   }
 ) {
@@ -661,7 +670,9 @@ function applyCanvasTextureToMeshes(
       }
 
       const texture =
-        currentTexture && currentTexture.image === canvas ? currentTexture : new THREE.CanvasTexture(canvas)
+        !options?.forceNewTexture && currentTexture && currentTexture.image === canvas
+          ? currentTexture
+          : new THREE.CanvasTexture(canvas)
 
       if (currentTexture && currentTexture !== texture) {
         currentTexture.dispose()
@@ -694,6 +705,67 @@ function applyCanvasTextureToMeshes(
       }
 
       typedMaterial.needsUpdate = true
+    })
+  })
+}
+
+function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
+  if (!isDomeJarModelPath(modelPath)) return
+
+  meshes.forEach((mesh) => {
+    if (!isDomeJarPrintAreaMesh(mesh)) return
+
+    mesh.renderOrder = Math.max(mesh.renderOrder, 20)
+
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    const printTexture = materials
+      .map((material) => ("map" in material ? (material as THREE.MeshStandardMaterial).map : null))
+      .find((texture): texture is THREE.Texture => Boolean(texture))
+
+    if (printTexture) {
+      const existingTextureMaterial = materials.find(
+        (material): material is THREE.MeshBasicMaterial =>
+          material instanceof THREE.MeshBasicMaterial && material.userData.mockupDomeJarPrintMaterial === true
+      )
+
+      const labelMaterial =
+        existingTextureMaterial ??
+        new THREE.MeshBasicMaterial({
+          color: "#FFFFFF",
+          map: printTexture,
+          side: THREE.DoubleSide,
+          transparent: false,
+        })
+
+      labelMaterial.map = printTexture
+      printTexture.needsUpdate = true
+      labelMaterial.color.set("#FFFFFF")
+      labelMaterial.side = THREE.DoubleSide
+      labelMaterial.transparent = false
+      labelMaterial.opacity = 1
+      labelMaterial.depthTest = false
+      labelMaterial.depthWrite = false
+      labelMaterial.polygonOffset = true
+      labelMaterial.polygonOffsetFactor = -2
+      labelMaterial.polygonOffsetUnits = -2
+      labelMaterial.toneMapped = false
+      labelMaterial.userData.mockupDomeJarPrintMaterial = true
+      labelMaterial.userData.mockupPrintTexture = printTexture
+      labelMaterial.needsUpdate = true
+      mesh.material = labelMaterial
+      return
+    }
+
+    materials.forEach((material: THREE.Material) => {
+      if (!("map" in material)) return
+
+      material.side = THREE.DoubleSide
+      material.depthTest = false
+      material.depthWrite = false
+      material.polygonOffset = true
+      material.polygonOffsetFactor = -2
+      material.polygonOffsetUnits = -2
+      material.needsUpdate = true
     })
   })
 }
@@ -1138,6 +1210,7 @@ export async function drawPrintDesignToCanvas(
     extraFinishes?: string[]
     labelFinishes?: string[]
     stickerMaterials?: string[]
+    transparentBackground?: boolean
   }
 ) {
   canvas.width = dimensions.textureWidth
@@ -1149,14 +1222,19 @@ export async function drawPrintDesignToCanvas(
   context.clearRect(0, 0, canvas.width, canvas.height)
   context.imageSmoothingEnabled = true
   context.imageSmoothingQuality = "high"
-  context.fillStyle = options?.baseColor ?? "#ffffff"
-  context.fillRect(0, 0, canvas.width, canvas.height)
+  const transparentBackground = options?.transparentBackground === true
 
-  await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor)
+  if (!transparentBackground) {
+    context.fillStyle = options?.baseColor ?? "#ffffff"
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor)
+  }
 
   if (!hasRenderableDesign(layers)) {
-    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
-    await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
+    if (!transparentBackground) {
+      await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
+      await drawPlaceholderState(context, canvas.width, canvas.height, dimensions, options?.baseColor)
+    }
     return
   }
 
@@ -1230,7 +1308,9 @@ export async function drawPrintDesignToCanvas(
   })
 
   // Ensure watermark is also visible on top of designs but subtle
-  await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
+  if (!transparentBackground) {
+    await drawPersistentWatermark(context, canvas.width, canvas.height, options?.baseColor, true)
+  }
 }
 
 /**
@@ -1303,8 +1383,10 @@ function applyUvCorrections(meshes: THREE.Mesh[], modelPath: string) {
 export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null, modelPath?: string) {
   const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
   applyCanvasTextureToMeshes(meshes, canvas, {
+    forceNewTexture: isDomeJarModelPath(modelPath),
     isApprovedMesh: (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
   })
+  applyDomeJarPrintVisibility(meshes, modelPath)
   if (modelPath && canvas) {
     applyUvCorrections(meshes, modelPath)
   }
