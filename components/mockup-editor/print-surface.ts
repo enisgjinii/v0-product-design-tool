@@ -1867,6 +1867,8 @@ const MODEL_UV_CORRECTIONS: Array<{ pattern: RegExp; correction: UvCorrection }>
   { pattern: /bottle.*unicorn/i, correction: { flipY: true } },
   // Dome Jars: Label renders inverted (rotated 180 degrees)
   { pattern: /dome\s*jars?/i, correction: { rotation: Math.PI } },
+  // 1 Gallon PET Jars: Label renders inverted
+  { pattern: /1\s*gallon.*pet.*round/i, correction: { rotation: Math.PI } },
 ]
 
 function getUvCorrectionForModel(modelPath: string): UvCorrection | null {
