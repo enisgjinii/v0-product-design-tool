@@ -1004,7 +1004,7 @@ function applyCanvasTextureToMeshes(
 
       texture.colorSpace = THREE.SRGBColorSpace
       texture.flipY = false
-      texture.wrapS = options?.applyDomeWrapShift ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
+      texture.wrapS = THREE.RepeatWrapping
       texture.wrapT = THREE.ClampToEdgeWrapping
       texture.generateMipmaps = !options?.disableMipmaps
       texture.minFilter = options?.disableMipmaps ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter
@@ -1867,8 +1867,8 @@ const MODEL_UV_CORRECTIONS: Array<{ pattern: RegExp; correction: UvCorrection }>
   { pattern: /bottle.*unicorn/i, correction: { flipY: true } },
   // Dome Jars: Label renders inverted (rotated 180 degrees)
   { pattern: /dome\s*jars?/i, correction: { rotation: Math.PI } },
-  // 1 Gallon PET Jars: Label renders inverted
-  { pattern: /1\s*gallon.*pet.*round/i, correction: { rotation: Math.PI } },
+  // All PET Jars: Label renders mirrored horizontally
+  { pattern: /pet\s*round|pet-jars/i, correction: { mirrorX: true } },
 ]
 
 function getUvCorrectionForModel(modelPath: string): UvCorrection | null {
