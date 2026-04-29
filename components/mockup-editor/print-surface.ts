@@ -17,6 +17,11 @@ export const MAIN_PRINT_AREA_NAMES = [
   "cylinder004",
 ] as const
 
+export const MYLAR_BAG_PRINT_AREA_NAMES = [
+  "plane001",
+  "plane002",
+] as const
+
 export const CAP_PRINT_SURFACE_NAMES = [
   "circle001",
   "circle.001",
@@ -54,6 +59,7 @@ export type PrintSurfaceInfo = {
 }
 
 const MAIN_PRINT_AREA_NAME_SET = new Set(MAIN_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
+const MYLAR_BAG_PRINT_AREA_NAME_SET = new Set(MYLAR_BAG_PRINT_AREA_NAMES.map((name) => normalizeMeshName(name)))
 const CAP_PRINT_SURFACE_NAME_SET = new Set(CAP_PRINT_SURFACE_NAMES.map((name) => normalizeMeshName(name)))
 const DEFAULT_PRINT_WIDTH_MM = 204
 const DEFAULT_PRINT_HEIGHT_MM = 84
@@ -76,6 +82,20 @@ function isPetJarModelPath(modelPath?: string) {
 
 function isDomeJarModelPath(modelPath?: string) {
   return modelPath?.toLowerCase().includes("/models/dome-jars/") ?? false
+}
+
+function isMylarBagModelPath(modelPath?: string) {
+  if (!modelPath) return false
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(modelPath).toLowerCase()
+    } catch {
+      return modelPath.toLowerCase()
+    }
+  })()
+
+  return lower.includes("mylar")
 }
 
 function dedupeKey(x1: number, y1: number, x2: number, y2: number) {
@@ -431,16 +451,24 @@ export function isMainPrintAreaMesh(mesh: THREE.Object3D) {
   return MAIN_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name))
 }
 
+export function isMylarBagPrintAreaMesh(mesh: THREE.Object3D) {
+  return MYLAR_BAG_PRINT_AREA_NAME_SET.has(normalizeMeshName(mesh.name))
+}
+
+export function isApprovedMainPrintAreaMesh(mesh: THREE.Object3D, modelPath?: string) {
+  return isMylarBagModelPath(modelPath) ? isMylarBagPrintAreaMesh(mesh) : isMainPrintAreaMesh(mesh)
+}
+
 export function isCapPrintSurfaceMesh(mesh: THREE.Object3D) {
   return CAP_PRINT_SURFACE_NAME_SET.has(normalizeMeshName(mesh.name))
 }
 
-export function findMainPrintAreaMeshes(root: THREE.Object3D) {
+export function findMainPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
   const meshes: THREE.Mesh[] = []
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
-    if (!isMainPrintAreaMesh(child)) return
+    if (!isApprovedMainPrintAreaMesh(child, modelPath)) return
     meshes.push(child)
   })
 
@@ -525,7 +553,13 @@ function findPreferredDomeJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string)
 }
 
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
-  const meshes = findMainPrintAreaMeshes(root)
+  const meshes = findMainPrintAreaMeshes(root, modelPath)
+  if (isMylarBagModelPath(modelPath)) {
+    return ["plane001", "plane002"]
+      .map((meshName) => meshes.find((mesh) => normalizeMeshName(mesh.name) === meshName))
+      .filter((mesh): mesh is THREE.Mesh => Boolean(mesh))
+  }
+
   if (meshes.length <= 1) return meshes
 
   const preferredCorkedGlassTubeMeshes = findPreferredCorkedGlassTubePrintMesh(meshes, modelPath)
@@ -579,8 +613,16 @@ export function findPrimaryCapPrintSurfaceMeshes(root: THREE.Object3D) {
   return bestMesh ? [bestMesh] : meshes.slice(0, 1)
 }
 
-function applyCanvasTextureToMeshes(meshes: THREE.Mesh[], canvas: HTMLCanvasElement | null) {
+function applyCanvasTextureToMeshes(
+  meshes: THREE.Mesh[],
+  canvas: HTMLCanvasElement | null,
+  options?: {
+    isApprovedMesh?: (mesh: THREE.Mesh) => boolean
+  }
+) {
   meshes.forEach((mesh) => {
+    if (options?.isApprovedMesh && !options.isApprovedMesh(mesh)) return
+
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
 
     materials.forEach((material: THREE.Material) => {
@@ -1260,7 +1302,9 @@ function applyUvCorrections(meshes: THREE.Mesh[], modelPath: string) {
 
 export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElement | null, modelPath?: string) {
   const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
-  applyCanvasTextureToMeshes(meshes, canvas)
+  applyCanvasTextureToMeshes(meshes, canvas, {
+    isApprovedMesh: (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
+  })
   if (modelPath && canvas) {
     applyUvCorrections(meshes, modelPath)
   }

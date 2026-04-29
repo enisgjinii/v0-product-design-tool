@@ -195,7 +195,7 @@ export function PricingFab({
   ])
 
   const prepareCartProperties = useCallback(async () => {
-    const baseProperties = { ...cartProperties }
+    const baseProperties: Record<string, string> = { ...cartProperties }
     const hasMainArtwork = Boolean(printTextureCanvas) && hasSurfaceArtwork(layers, "main")
     const hasCapArtwork = Boolean(capPrintTextureCanvas) && hasSurfaceArtwork(layers, "cap")
 
@@ -283,7 +283,7 @@ export function PricingFab({
           throw new Error(payload.error || "Unable to upload the design package.")
         }
 
-        const resolvedProperties = {
+        const resolvedProperties: Record<string, string> = {
           ...baseProperties,
           "Design ID": payload.designId,
           "Design package": payload.manifestUrl,

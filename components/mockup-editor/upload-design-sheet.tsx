@@ -17,6 +17,7 @@ import {
 import * as THREE from "three"
 import { OrbitControls as ThreeOrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js"
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js"
 import { Button } from "@/components/ui/button"
 import { KonvaPrintEditor } from "./konva-print-editor"
@@ -66,6 +67,13 @@ type PipPreviewLayout = {
   receiverSize: number
   target: THREE.Vector3
 }
+
+const dracoLoader = new DRACOLoader()
+dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/")
+dracoLoader.preload()
+
+const pipModelLoader = new GLTFLoader()
+pipModelLoader.setDRACOLoader(dracoLoader)
 
 const NAV_ITEMS: Array<{
   id: UploadDesignTab
@@ -280,9 +288,7 @@ function ModelPipPreview({
     setLoadState("loading")
 
     let cancelled = false
-    const loader = new GLTFLoader()
-
-    void loader
+    void pipModelLoader
       .loadAsync(encodeURI(modelPath))
       .then((gltf: { scene: THREE.Group; scenes: THREE.Group[] }) => {
         if (cancelled) return
