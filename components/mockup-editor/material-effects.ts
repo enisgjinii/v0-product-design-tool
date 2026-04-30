@@ -550,6 +550,23 @@ function isOriginallyTransparentMaterial(original: OriginalMaterialState, materi
   return nameHint || opacityHint
 }
 
+function isUnicornBottleReducerModelPath(modelPath?: string) {
+  if (!modelPath) return false
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(modelPath).toLowerCase()
+    } catch {
+      return modelPath.toLowerCase()
+    }
+  })()
+
+  return (
+    lower.includes("/models/unicorn bottle reducer/") ||
+    lower.includes("/public/models/unicorn bottle reducer/")
+  )
+}
+
 export function applyMaterialOverrides(
   root: THREE.Object3D,
   modelPath: string,
@@ -570,6 +587,7 @@ export function applyMaterialOverrides(
   )
   const printAreaTargets = new Set(findPrimaryPrintAreaMeshes(root, modelPath))
   const capPrintAreaTargets = new Set(findPrimaryCapPrintSurfaceMeshes(root))
+  const preserveModelColor = isUnicornBottleReducerModelPath(modelPath)
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
@@ -584,7 +602,9 @@ export function applyMaterialOverrides(
 
     materials.forEach((material: THREE.Material) => {
       const original = getOriginalMaterialState(material)
+      const preserveNativeReducerAppearance = preserveModelColor && !hasActivePrintTexture
       const shouldApplyProductColor =
+        !preserveModelColor &&
         Boolean(productColor) &&
         ((!isPrintArea && !isCapPrintArea) ||
           (isPrintArea && !hasPrintTexture) ||
@@ -607,8 +627,33 @@ export function applyMaterialOverrides(
           material.color.set(original.color)
         }
 
+        if (preserveNativeReducerAppearance) {
+          material.roughness = original.roughness ?? material.roughness
+          material.metalness = original.metalness ?? material.metalness
+          material.transparent = original.transparent
+          material.opacity = original.opacity
+          material.depthWrite = original.depthWrite
+          material.side = THREE.FrontSide
+          if (material instanceof THREE.MeshPhysicalMaterial) {
+            material.transmission = original.transmission ?? material.transmission
+            material.clearcoat = original.clearcoat ?? material.clearcoat
+            material.clearcoatRoughness = original.clearcoatRoughness ?? material.clearcoatRoughness
+            material.iridescence = original.iridescence ?? material.iridescence
+            material.iridescenceIOR = original.iridescenceIOR ?? material.iridescenceIOR
+            material.iridescenceThicknessRange = original.iridescenceThicknessRange ?? material.iridescenceThicknessRange
+            material.sheen = original.sheen ?? material.sheen
+            if (original.sheenColor) {
+              material.sheenColor.set(original.sheenColor)
+            }
+            material.sheenRoughness = original.sheenRoughness ?? material.sheenRoughness
+            if (original.specularColor) {
+              material.specularColor.set(original.specularColor)
+            }
+            material.specularIntensity = original.specularIntensity ?? material.specularIntensity
+          }
+        }
         // For glass/transparent materials, preserve transparency from GLB instead of overriding to opaque
-        if (isGlassMaterial) {
+        else if (isGlassMaterial) {
           const glassOpacity = original.opacity < 1 ? original.opacity : 0.15
           material.roughness = Math.min(effectiveProfile.roughness, 0.05)
           material.metalness = Math.max(effectiveProfile.metalness, 0.1)

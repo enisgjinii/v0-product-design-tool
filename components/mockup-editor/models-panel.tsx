@@ -1,7 +1,7 @@
 "use client"
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
-import { Search } from "lucide-react"
+import { Check, Copy, Search } from "lucide-react"
 import { MODEL_OPTIONS, type ModelOption } from "./models-catalog"
 import {
   Select,
@@ -140,6 +140,7 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
   const [modelOptions, setModelOptions] = useState<ModelOption[]>(() => cachedModelOptions ?? MODEL_OPTIONS)
   const [query, setQuery] = useState("")
   const [showAll, setShowAll] = useState(false)
+  const [copiedCategory, setCopiedCategory] = useState<string | null>(null)
 
   useEffect(() => {
     if (cachedModelOptions?.length) {
@@ -228,6 +229,20 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
 
   const categoryResultCount = categoryModels.length
 
+  const handleCopyCategory = async (value: string) => {
+    if (!value) return
+
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedCategory(value)
+      window.setTimeout(() => {
+        setCopiedCategory((current) => (current === value ? null : current))
+      }, 1200)
+    } catch {
+      setCopiedCategory(null)
+    }
+  }
+
   return (
     <div className={EDITOR_PANEL_FRAME_CLASS}>
       <div className="px-3 pb-2 pt-3">
@@ -249,24 +264,39 @@ export function ModelsPanel({ selectedModelPath, onSelectModel }: ModelsPanelPro
           </div>
 
           {/* Category select */}
-          <Select
-            value={categoryValue}
-            onValueChange={(next) => {
-              setCategory(next)
-              setShowAll(false)
-            }}
-          >
-            <SelectTrigger className="h-10 w-full rounded-xl border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
-              <SelectValue placeholder="Choose a category" />
-            </SelectTrigger>
-            <SelectContent className="max-h-64 border-slate-200 bg-white text-slate-900">
-              {categories.map((c) => (
-                <SelectItem key={c} value={c} className="focus:bg-slate-100 focus:text-slate-900">
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-1.5">
+            <Select
+              value={categoryValue}
+              onValueChange={(next) => {
+                setCategory(next)
+                setShowAll(false)
+              }}
+            >
+              <SelectTrigger className="h-10 min-w-0 flex-1 rounded-xl border-slate-200 bg-slate-50 px-3 text-sm text-slate-700 shadow-none focus-visible:ring-slate-300 [&_svg]:text-slate-500">
+                <SelectValue placeholder="Choose a category" />
+              </SelectTrigger>
+              <SelectContent className="max-h-64 border-slate-200 bg-white text-slate-900">
+                {categories.map((c) => (
+                  <SelectItem key={c} value={c} className="focus:bg-slate-100 focus:text-slate-900">
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <button
+              type="button"
+              aria-label={`Copy ${categoryValue} category name`}
+              title="Copy category name"
+              onClick={() => handleCopyCategory(categoryValue)}
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition hover:border-slate-300 hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
+            >
+              {copiedCategory === categoryValue ? (
+                <Check className="size-4" />
+              ) : (
+                <Copy className="size-4" />
+              )}
+            </button>
+          </div>
 
           {/* Results header */}
           <div className="flex items-center justify-between">

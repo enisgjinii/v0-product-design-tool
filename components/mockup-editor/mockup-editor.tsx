@@ -448,6 +448,13 @@ export function MockupEditor() {
 
     let cancelled = false
     const isDomeJarModel = selectedModelPath.toLowerCase().includes("/models/dome-jars/")
+    const isUnicornBottleReducerModel = (() => {
+      try {
+        return decodeURIComponent(selectedModelPath).toLowerCase().includes("/models/unicorn bottle reducer/")
+      } catch {
+        return selectedModelPath.toLowerCase().includes("/models/unicorn bottle reducer/")
+      }
+    })()
     const isTopTube98mmModel = (() => {
       try {
         return decodeURIComponent(selectedModelPath).toLowerCase().includes("/models/pop-top tubes/top tube 98mm-")
@@ -463,8 +470,8 @@ export function MockupEditor() {
         baseColor: productColor ?? "#FFFFFF",
         debugCenterDot: false,
         mirrorDesignX: isDomeJarModel,
-        repeatAcrossWrap: isDomeJarModel,
-        strongWatermark: isTopTube98mmModel,
+        repeatAcrossWrap: isDomeJarModel || isUnicornBottleReducerModel,
+        strongWatermark: isTopTube98mmModel || isUnicornBottleReducerModel,
       }
     )
       .then(() => {

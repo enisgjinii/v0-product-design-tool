@@ -205,6 +205,23 @@ function isTopTube98mmModelPath(modelPath?: string) {
   )
 }
 
+function isUnicornBottleReducerModelPath(modelPath?: string) {
+  if (!modelPath) return false
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(modelPath).toLowerCase()
+    } catch {
+      return modelPath.toLowerCase()
+    }
+  })()
+
+  return (
+    lower.includes("/models/unicorn bottle reducer/") ||
+    lower.includes("/public/models/unicorn bottle reducer/")
+  )
+}
+
 function dedupeKey(x1: number, y1: number, x2: number, y2: number) {
   const a = `${x1.toFixed(4)}:${y1.toFixed(4)}`
   const b = `${x2.toFixed(4)}:${y2.toFixed(4)}`
@@ -744,11 +761,64 @@ function findTopTube98mmContinuousBodyMesh(root: THREE.Object3D, modelPath?: str
   return candidates[0]?.mesh ?? null
 }
 
+function findUnicornBottleReducerPrintMesh(root: THREE.Object3D, modelPath?: string) {
+  if (!isUnicornBottleReducerModelPath(modelPath)) return null
+
+  let reducerPrintMesh: THREE.Mesh | null = null
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+    if (reducerPrintMesh) return
+
+    const normalizedName = normalizeMeshName(child.name)
+    if (normalizedName !== "cgab110mlv3002") return
+
+    reducerPrintMesh = child
+  })
+
+  return reducerPrintMesh
+}
+
+function clearUnicornBottleReducerPrintSleeves(root: THREE.Object3D, modelPath?: string) {
+  if (!isUnicornBottleReducerModelPath(modelPath)) return
+
+  const staleSleeves: THREE.Mesh[] = []
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+    if (child.userData.mockupUnicornBottleReducerPrintSleeve !== true) return
+    staleSleeves.push(child)
+  })
+
+  staleSleeves.forEach((sleeve) => {
+    const parent = sleeve.parent
+    if (parent) {
+      parent.remove(sleeve)
+    }
+
+    sleeve.geometry?.dispose()
+
+    const materials = Array.isArray(sleeve.material) ? sleeve.material : [sleeve.material]
+    materials.forEach((material) => {
+      if (
+        material instanceof THREE.MeshBasicMaterial ||
+        material instanceof THREE.MeshStandardMaterial ||
+        material instanceof THREE.MeshPhysicalMaterial
+      ) {
+        material.map?.dispose()
+      }
+      material.dispose()
+    })
+  })
+}
+
 export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: string) {
   if (isTopTube98mmModelPath(modelPath)) {
     const autoDetectedBody = findTopTube98mmContinuousBodyMesh(root, modelPath)
     if (autoDetectedBody) return [autoDetectedBody]
   }
+
+  const unicornBottleReducerBody = findUnicornBottleReducerPrintMesh(root, modelPath)
+  if (unicornBottleReducerBody) return [unicornBottleReducerBody]
 
   const meshes = findMainPrintAreaMeshes(root, modelPath)
   if (isMylarBagModelPath(modelPath)) {
@@ -943,6 +1013,28 @@ function ensureMeshHasUsableUv(mesh: THREE.Mesh, forceRemap = false) {
   geometry.attributes.uv.needsUpdate = true
 }
 
+function ensureMeshHasFrontPlanarUv(mesh: THREE.Mesh) {
+  const geometry = mesh.geometry
+  const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined
+  if (!position || position.count === 0) return
+
+  const box = new THREE.Box3().setFromBufferAttribute(position)
+  const spanX = Math.max(box.max.x - box.min.x, 1e-5)
+  const spanY = Math.max(box.max.y - box.min.y, 1e-5)
+  const generatedUv = new Float32Array(position.count * 2)
+
+  for (let index = 0; index < position.count; index += 1) {
+    const x = position.getX(index)
+    const y = position.getY(index)
+
+    generatedUv[index * 2] = (x - box.min.x) / spanX
+    generatedUv[index * 2 + 1] = (y - box.min.y) / spanY
+  }
+
+  geometry.setAttribute("uv", new THREE.BufferAttribute(generatedUv, 2))
+  geometry.attributes.uv.needsUpdate = true
+}
+
 function applyCanvasTextureToMeshes(
   meshes: THREE.Mesh[],
   canvas: HTMLCanvasElement | null,
@@ -950,6 +1042,7 @@ function applyCanvasTextureToMeshes(
     forceNewTexture?: boolean
     isApprovedMesh?: (mesh: THREE.Mesh) => boolean
     ensureUsableUv?: boolean
+    ensureFrontPlanarUv?: boolean
     applyDomeWrapShift?: boolean
     disableMipmaps?: boolean
   }
@@ -958,6 +1051,9 @@ function applyCanvasTextureToMeshes(
     if (options?.isApprovedMesh && !options.isApprovedMesh(mesh)) return
     if (options?.ensureUsableUv) {
       ensureMeshHasUsableUv(mesh, true)
+    }
+    if (options?.ensureFrontPlanarUv) {
+      ensureMeshHasFrontPlanarUv(mesh)
     }
 
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
@@ -1027,6 +1123,7 @@ function applyCanvasTextureToMeshes(
       typedMaterial.transparent = false
       typedMaterial.opacity = 1
       typedMaterial.depthWrite = true
+      typedMaterial.side = THREE.DoubleSide
 
       if ("color" in typedMaterial && typedMaterial.color instanceof THREE.Color) {
         typedMaterial.color.set("#FFFFFF")
@@ -1223,6 +1320,16 @@ function clearPreRollPetJarNonPrimaryPrintMeshes(
 }
 
 export function getFallbackPrintSurfaceDimensions(modelPath: string) {
+  if (isUnicornBottleReducerModelPath(modelPath)) {
+    return {
+      aspectRatio: 0.45,
+      heightMm: 66,
+      textureHeight: DEFAULT_TEXTURE_WIDTH,
+      textureWidth: Math.max(512, Math.round(DEFAULT_TEXTURE_WIDTH * 0.45)),
+      widthMm: 30,
+    } satisfies PrintSurfaceDimensions
+  }
+
   const lower = modelPath.toLowerCase()
   const aspectRatio =
     lower.includes("mylar") ? 0.78 : lower.includes("tube") ? 1.45 : DEFAULT_PRINT_WIDTH_MM / DEFAULT_PRINT_HEIGHT_MM
@@ -1860,9 +1967,7 @@ const MODEL_UV_CORRECTIONS: Array<{ pattern: RegExp; correction: UvCorrection }>
   // B3-19: 98mm Tube UV map reversed (image mirrored)
   { pattern: /98\s*mm.*tube/i, correction: { mirrorX: true } },
   { pattern: /tube.*98\s*mm/i, correction: { mirrorX: true } },
-  // B4-01/02/04/06/07: Spiral CR Tube series — UV map issues (label misaligned/mirrored)
-  { pattern: /spiral.*tube/i, correction: { mirrorX: true } },
-  { pattern: /sprial.*tube/i, correction: { mirrorX: true } },
+  // Spiral CR Bottle series - UV map issues (label misaligned/mirrored)
   { pattern: /spiral.*bottle/i, correction: { mirrorX: true } },
   { pattern: /sprial.*bottle/i, correction: { mirrorX: true } },
   // B4-08/09/10/11/12: Unicorn Bottle series — UV map issues
@@ -1879,6 +1984,13 @@ function getUvCorrectionForModel(modelPath: string): UvCorrection | null {
   const decoded = (() => {
     try { return decodeURIComponent(modelPath) } catch { return modelPath }
   })()
+
+  // Unicorn bottle reducer models use a custom cylindrical print sleeve.
+  // Applying the generic unicorn flipY correction here inverts the label.
+  if (isUnicornBottleReducerModelPath(decoded)) {
+    return null
+  }
+
   for (const entry of MODEL_UV_CORRECTIONS) {
     if (entry.pattern.test(decoded)) return entry.correction
   }
@@ -1921,6 +2033,7 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
   const isTopTube98mm = isTopTube98mmModelPath(modelPath)
   const isPreRollPetJar = isPreRollPetJarModelPath(modelPath)
   const selectedMeshSet = new Set(meshes)
+  clearUnicornBottleReducerPrintSleeves(root, modelPath)
   applyCanvasTextureToMeshes(meshes, canvas, {
     forceNewTexture: isDomeJar,
     isApprovedMesh: isDomeJar || isTopTube98mm || isPreRollPetJar
