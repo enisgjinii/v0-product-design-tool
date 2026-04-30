@@ -2023,9 +2023,8 @@ const MODEL_UV_CORRECTIONS: Array<{ pattern: RegExp; correction: UvCorrection }>
   // B3-19: 98mm Tube UV map reversed (image mirrored)
   { pattern: /98\s*mm.*tube/i, correction: { mirrorX: true } },
   { pattern: /tube.*98\s*mm/i, correction: { mirrorX: true } },
-  // Spiral CR Bottle series - UV map issues (label misaligned/mirrored)
-  { pattern: /spiral.*bottle/i, correction: { mirrorX: true } },
-  { pattern: /sprial.*bottle/i, correction: { mirrorX: true } },
+  // Spiral bottle variants should use native UV orientation.
+  // (Forced mirror causes reversed text on several SKUs.)
   // B4-08/09/10/11/12: Unicorn Bottle series — UV map issues
   // The unicorn bottle body has the UV unwrapped with a flipped vertical axis
   { pattern: /unicorn.*bottle/i, correction: { flipY: true } },
