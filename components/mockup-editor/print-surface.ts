@@ -222,6 +222,23 @@ function isUnicornBottleReducerModelPath(modelPath?: string) {
   )
 }
 
+function isUnicornBottleModelPath(modelPath?: string) {
+  if (!modelPath) return false
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(modelPath).toLowerCase()
+    } catch {
+      return modelPath.toLowerCase()
+    }
+  })()
+
+  return (
+    lower.includes("/models/unicorn bottles/") ||
+    lower.includes("/public/models/unicorn bottles/")
+  )
+}
+
 function dedupeKey(x1: number, y1: number, x2: number, y2: number) {
   const a = `${x1.toFixed(4)}:${y1.toFixed(4)}`
   const b = `${x2.toFixed(4)}:${y2.toFixed(4)}`
@@ -779,6 +796,24 @@ function findUnicornBottleReducerPrintMesh(root: THREE.Object3D, modelPath?: str
   return reducerPrintMesh
 }
 
+function findUnicornBottlePrintMesh(root: THREE.Object3D, modelPath?: string) {
+  if (!isUnicornBottleModelPath(modelPath)) return null
+
+  let unicornPrintMesh: THREE.Mesh | null = null
+
+  root.traverse((child: THREE.Object3D) => {
+    if (!(child instanceof THREE.Mesh)) return
+    if (unicornPrintMesh) return
+
+    const normalizedName = normalizeMeshName(child.name)
+    if (normalizedName !== "cgab110mlv3002") return
+
+    unicornPrintMesh = child
+  })
+
+  return unicornPrintMesh
+}
+
 function clearUnicornBottleReducerPrintSleeves(root: THREE.Object3D, modelPath?: string) {
   if (!isUnicornBottleReducerModelPath(modelPath)) return
 
@@ -816,6 +851,9 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
     const autoDetectedBody = findTopTube98mmContinuousBodyMesh(root, modelPath)
     if (autoDetectedBody) return [autoDetectedBody]
   }
+
+  const unicornBottleBody = findUnicornBottlePrintMesh(root, modelPath)
+  if (unicornBottleBody) return [unicornBottleBody]
 
   const unicornBottleReducerBody = findUnicornBottleReducerPrintMesh(root, modelPath)
   if (unicornBottleReducerBody) return [unicornBottleReducerBody]
@@ -1320,6 +1358,16 @@ function clearPreRollPetJarNonPrimaryPrintMeshes(
 }
 
 export function getFallbackPrintSurfaceDimensions(modelPath: string) {
+  if (isUnicornBottleModelPath(modelPath)) {
+    return {
+      aspectRatio: 0.44,
+      heightMm: 78,
+      textureHeight: DEFAULT_TEXTURE_WIDTH,
+      textureWidth: Math.max(512, Math.round(DEFAULT_TEXTURE_WIDTH * 0.44)),
+      widthMm: 34,
+    } satisfies PrintSurfaceDimensions
+  }
+
   if (isUnicornBottleReducerModelPath(modelPath)) {
     return {
       aspectRatio: 0.45,
@@ -1352,6 +1400,14 @@ export function getFallbackPrintSurfaceDimensions(modelPath: string) {
 }
 
 export function getPrintSurfaceInfo(root: THREE.Object3D, modelPath: string) {
+  if (isUnicornBottleModelPath(modelPath)) {
+    return {
+      capSurface: null,
+      dimensions: getFallbackPrintSurfaceDimensions(modelPath),
+      segments: [],
+    } satisfies PrintSurfaceInfo
+  }
+
   const meshes = findPrimaryPrintAreaMeshes(root, modelPath)
   const capMeshes = findPrimaryCapPrintSurfaceMeshes(root)
 
@@ -1987,7 +2043,7 @@ function getUvCorrectionForModel(modelPath: string): UvCorrection | null {
 
   // Unicorn bottle reducer models use a custom cylindrical print sleeve.
   // Applying the generic unicorn flipY correction here inverts the label.
-  if (isUnicornBottleReducerModelPath(decoded)) {
+  if (isUnicornBottleReducerModelPath(decoded) || isUnicornBottleModelPath(decoded)) {
     return null
   }
 
@@ -2032,11 +2088,13 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
   const isDomeJar = isDomeJarModelPath(modelPath)
   const isTopTube98mm = isTopTube98mmModelPath(modelPath)
   const isPreRollPetJar = isPreRollPetJarModelPath(modelPath)
+  const isUnicornBottle = isUnicornBottleModelPath(modelPath)
+  const isUnicornBottleReducer = isUnicornBottleReducerModelPath(modelPath)
   const selectedMeshSet = new Set(meshes)
   clearUnicornBottleReducerPrintSleeves(root, modelPath)
   applyCanvasTextureToMeshes(meshes, canvas, {
     forceNewTexture: isDomeJar,
-    isApprovedMesh: isDomeJar || isTopTube98mm || isPreRollPetJar
+    isApprovedMesh: isDomeJar || isTopTube98mm || isPreRollPetJar || isUnicornBottle || isUnicornBottleReducer
       ? (mesh) => selectedMeshSet.has(mesh)
       : (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
     ensureUsableUv: isTopTube98mm,

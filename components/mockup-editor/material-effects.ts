@@ -567,6 +567,23 @@ function isUnicornBottleReducerModelPath(modelPath?: string) {
   )
 }
 
+function isUnicornBottleModelPath(modelPath?: string) {
+  if (!modelPath) return false
+
+  const lower = (() => {
+    try {
+      return decodeURIComponent(modelPath).toLowerCase()
+    } catch {
+      return modelPath.toLowerCase()
+    }
+  })()
+
+  return (
+    lower.includes("/models/unicorn bottles/") ||
+    lower.includes("/public/models/unicorn bottles/")
+  )
+}
+
 export function applyMaterialOverrides(
   root: THREE.Object3D,
   modelPath: string,
@@ -587,7 +604,8 @@ export function applyMaterialOverrides(
   )
   const printAreaTargets = new Set(findPrimaryPrintAreaMeshes(root, modelPath))
   const capPrintAreaTargets = new Set(findPrimaryCapPrintSurfaceMeshes(root))
-  const preserveModelColor = isUnicornBottleReducerModelPath(modelPath)
+  const preserveModelColor =
+    isUnicornBottleReducerModelPath(modelPath) || isUnicornBottleModelPath(modelPath)
 
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
@@ -602,7 +620,7 @@ export function applyMaterialOverrides(
 
     materials.forEach((material: THREE.Material) => {
       const original = getOriginalMaterialState(material)
-      const preserveNativeReducerAppearance = preserveModelColor && !hasActivePrintTexture
+      const preserveNativeBottleAppearance = preserveModelColor && !hasActivePrintTexture
       const shouldApplyProductColor =
         !preserveModelColor &&
         Boolean(productColor) &&
@@ -627,7 +645,7 @@ export function applyMaterialOverrides(
           material.color.set(original.color)
         }
 
-        if (preserveNativeReducerAppearance) {
+        if (preserveNativeBottleAppearance) {
           material.roughness = original.roughness ?? material.roughness
           material.metalness = original.metalness ?? material.metalness
           material.transparent = original.transparent
