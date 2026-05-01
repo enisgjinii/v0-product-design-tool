@@ -152,7 +152,7 @@ const MODEL_FLOOR_OFFSET = 0.001
 const SHADOW_Y = 0
 
 const dracoLoader = new DRACOLoader()
-dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/")
+dracoLoader.setDecoderPath("/draco/")
 dracoLoader.preload()
 
 const sharedModelLoader = new GLTFLoader()

@@ -69,7 +69,7 @@ type PipPreviewLayout = {
 }
 
 const dracoLoader = new DRACOLoader()
-dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/")
+dracoLoader.setDecoderPath("/draco/")
 dracoLoader.preload()
 
 const pipModelLoader = new GLTFLoader()

@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "node scripts/sync-draco-assets.mjs",
+    "prebuild": "node scripts/sync-draco-assets.mjs",
     "dev": "next dev -p 3019",
     "build": "node scripts/generate-models-manifest.mjs && next build",
     "start": "next start -p 3019",
     "lint": "eslint .",
+    "audit-models": "node scripts/audit-models.mjs",
     "compress-models": "node scripts/compress-models.mjs",
     "compress-models:dry-run": "node scripts/compress-models.mjs --dry-run"
   },
