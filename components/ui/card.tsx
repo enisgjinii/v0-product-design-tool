@@ -1,17 +1,26 @@
 import * as React from 'react'
+import { LazyMotion, domAnimation, m } from 'motion/react'
 
 import { cn } from '@/lib/utils'
 
 function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <div
-      data-slot="card"
-      className={cn(
-        'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',
-        className,
-      )}
-      {...props}
-    />
+    <LazyMotion features={domAnimation}>
+      <m.div
+        whileHover={{ y: -2 }}
+        transition={{ duration: 0.18 }}
+        className="will-change-transform"
+      >
+        <div
+          data-slot="card"
+          className={cn(
+            'bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm',
+            className,
+          )}
+          {...props}
+        />
+      </m.div>
+    </LazyMotion>
   )
 }
 

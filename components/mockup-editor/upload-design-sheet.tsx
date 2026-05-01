@@ -510,6 +510,7 @@ export function UploadDesignSheet({
     cap: null,
     main: null,
   })
+  const [showMobileToolPanel, setShowMobileToolPanel] = useState(false)
   const [showMobilePreview, setShowMobilePreview] = useState(false)
   const [surfaceInfo, setSurfaceInfo] = useState<PrintSurfaceInfo>({
     capSurface: null,
@@ -545,6 +546,10 @@ export function UploadDesignSheet({
   const currentSurfaceLayers = useMemo(
     () => layers.filter((layer) => (layer.surface ?? "main") === activeSurface),
     [activeSurface, layers]
+  )
+  const currentSurfaceTextLayers = useMemo(
+    () => textLayers.filter((layer) => (layer.surface ?? "main") === activeSurface),
+    [activeSurface, textLayers]
   )
   const selectedSurfaceLayer = useMemo(
     () => currentSurfaceLayers.find((layer) => layer.id === selectedLayerIds[activeSurface]) ?? null,
@@ -618,6 +623,7 @@ export function UploadDesignSheet({
     if (!open) return
     setActiveTab("uploads")
     setActiveSurface("main")
+    setShowMobileToolPanel(false)
     setShowMobilePreview(false)
   }, [open])
 
@@ -734,6 +740,11 @@ export function UploadDesignSheet({
     )
   }
 
+  const handleMobileTabChange = (tab: UploadDesignTab) => {
+    setActiveTab(tab)
+    setShowMobileToolPanel(true)
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -755,22 +766,52 @@ export function UploadDesignSheet({
         />
 
         <div className="flex h-full flex-col bg-[radial-gradient(circle_at_top,#ffffff_0%,#f8fafc_44%,#eef2f7_100%)]">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => onOpenChange(false)}
-            className="absolute left-4 top-4 z-30 size-9 rounded-lg border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur hover:bg-white hover:text-slate-950"
-          >
-            <X className="size-5" />
-            <span className="sr-only">Close upload and design studio</span>
-          </Button>
+          {!isMobile ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onOpenChange(false)}
+              className="absolute left-4 top-4 z-30 size-9 rounded-lg border border-slate-200 bg-white/90 text-slate-600 shadow-sm backdrop-blur hover:bg-white hover:text-slate-950"
+            >
+              <X className="size-5" />
+              <span className="sr-only">Close upload and design studio</span>
+            </Button>
+          ) : null}
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-14 sm:px-4 sm:pb-4 sm:pt-18">
-            <div className="relative flex h-full min-h-0 flex-col gap-3 xl:px-[11.5rem] xl:pr-[12.75rem]">
-              <section className="flex min-h-0 shrink-0 rounded-[1.2rem] border border-slate-200/90 bg-white/95 p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] backdrop-blur xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[14rem]">
+          <div className={cn("min-h-0 flex-1 overflow-y-auto", isMobile ? "px-2.5 pb-3 pt-12" : "px-3 pb-3 pt-14 sm:px-4 sm:pb-4 sm:pt-18")}>
+            <div className={cn("relative flex h-full min-h-0 flex-col", isMobile ? "gap-2.5" : "gap-3 xl:px-[11.5rem] xl:pr-[12.75rem]")}>
+              {isMobile ? (
+                <div className="sticky top-0 z-20 -mx-2.5 mb-1 border-b border-slate-200/80 bg-white/88 px-2.5 py-2 backdrop-blur">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => onOpenChange(false)}
+                      className="size-8 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-white hover:text-slate-950"
+                    >
+                      <X className="size-4.5" />
+                      <span className="sr-only">Close upload and design studio</span>
+                    </Button>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12px] font-semibold text-slate-950">{modelDisplayName}</p>
+                    </div>
+                    <div className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600">
+                      {activeSurface === "cap" ? "Cap" : "Main"}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+              {!isMobile ? (
+              <section className={cn(
+                "flex min-h-0 shrink-0 border border-slate-200/90 bg-white/95 backdrop-blur",
+                isMobile
+                  ? "rounded-[1rem] p-2 shadow-[0_12px_30px_rgba(15,23,42,0.06)]"
+                  : "rounded-[1.2rem] p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[14rem]"
+              )}>
                 <div className="flex w-full min-h-0 flex-col gap-2.5">
-                  <div className="rounded-[1rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] p-1">
+                  <div className={cn("border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)]", isMobile ? "rounded-[0.85rem] p-1" : "rounded-[1rem] p-1")}>
                     <div className="grid grid-cols-3 gap-1">
                       {NAV_ITEMS.map((item) => {
                         const Icon = item.icon
@@ -782,14 +823,16 @@ export function UploadDesignSheet({
                             type="button"
                             onClick={() => setActiveTab(item.id)}
                             className={cn(
-                              "flex min-h-10 w-full flex-col items-center justify-center gap-1 rounded-[0.9rem] px-2 py-1.5 text-center transition",
+                              "flex w-full items-center justify-center text-center transition",
+                              isMobile ? "min-h-11 gap-0 rounded-[0.8rem] px-1 py-1.5" : "min-h-10 flex-col gap-1 rounded-[0.9rem] px-2 py-1.5",
                               isActive
                                 ? "bg-slate-950 text-white shadow-[0_16px_32px_rgba(15,23,42,0.22)]"
                                 : "bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-950"
                             )}
+                            aria-label={item.label}
                           >
                             <Icon className="size-4" />
-                            <span className="text-[10px] font-semibold leading-tight">{item.label}</span>
+                            <span className={cn("font-semibold leading-tight", isMobile ? "sr-only" : "text-[10px]")}>{item.label}</span>
                           </button>
                         )
                       })}
@@ -798,14 +841,16 @@ export function UploadDesignSheet({
                         onClick={handleDeleteSelectedLayer}
                         disabled={!selectedLayerIds[activeSurface]}
                         className={cn(
-                          "flex min-h-10 w-full flex-col items-center justify-center gap-1 rounded-[0.9rem] px-2 py-1.5 text-center transition",
+                          "flex w-full items-center justify-center text-center transition",
+                          isMobile ? "min-h-11 gap-0 rounded-[0.8rem] px-1 py-1.5" : "min-h-10 flex-col gap-1 rounded-[0.9rem] px-2 py-1.5",
                           selectedLayerIds[activeSurface]
                             ? "bg-white text-rose-500 hover:bg-rose-50 hover:text-rose-600"
                             : "bg-white text-slate-300"
                         )}
+                        aria-label="Delete selected layer"
                       >
                         <Trash2 className="size-4" />
-                        <span className="text-[10px] font-semibold leading-tight">Delete</span>
+                        <span className={cn("font-semibold leading-tight", isMobile ? "sr-only" : "text-[10px]")}>Delete</span>
                       </button>
                     </div>
                   </div>
@@ -813,12 +858,18 @@ export function UploadDesignSheet({
                   <div className="min-w-0 flex-1">
                     {activeTab === "uploads" ? (
                       <div className="flex h-full min-h-0 flex-col gap-2.5">
-                        <div className="overflow-hidden rounded-[1rem] border border-slate-200 bg-[radial-gradient(circle_at_top_left,#eff6ff_0%,#ffffff_52%,#f8fafc_100%)] p-2.5">
+                        <div className={cn(
+                          "overflow-hidden border border-slate-200 bg-[radial-gradient(circle_at_top_left,#eff6ff_0%,#ffffff_52%,#f8fafc_100%)]",
+                          isMobile ? "rounded-[0.95rem] p-2" : "rounded-[1rem] p-2.5"
+                        )}>
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                              <h3 className="text-[14px] font-semibold text-slate-950">Artwork</h3>
+                              <h3 className={cn("font-semibold text-slate-950", isMobile ? "text-[13px]" : "text-[14px]")}>Artwork</h3>
                             </div>
-                            <div className="flex size-8 shrink-0 items-center justify-center rounded-[0.9rem] bg-slate-950 text-white shadow-[0_14px_30px_rgba(15,23,42,0.18)]">
+                            <div className={cn(
+                              "flex shrink-0 items-center justify-center bg-slate-950 text-white shadow-[0_14px_30px_rgba(15,23,42,0.18)]",
+                              isMobile ? "size-7 rounded-[0.8rem]" : "size-8 rounded-[0.9rem]"
+                            )}>
                               <ImagePlus className="size-4" />
                             </div>
                           </div>
@@ -826,33 +877,43 @@ export function UploadDesignSheet({
                           <Button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="mt-2.5 h-9 w-full rounded-xl bg-slate-950 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900"
+                            className={cn(
+                              "mt-2 w-full bg-slate-950 font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900",
+                              isMobile ? "h-10 rounded-[0.9rem] px-0" : "h-9 rounded-xl text-sm"
+                            )}
+                            aria-label="Upload artwork"
                           >
                             <ImagePlus className="size-4" />
-                            Upload
+                            <span className={cn(isMobile && imageLayers.length > 0 ? "sr-only" : "")}>Upload</span>
                           </Button>
                         </div>
 
-                        <div className="rounded-[1rem] border border-slate-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                        <div className={cn(
+                          "border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)]",
+                          isMobile ? "rounded-[0.95rem] p-2" : "rounded-[1rem] p-2.5"
+                        )}>
                           <div className="flex items-center justify-between gap-3">
                             <div>
                               <h3 className="text-sm font-semibold text-slate-950">Uploads</h3>
                             </div>
-                            <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                            <div className={cn("rounded-full bg-slate-100 font-semibold text-slate-600", isMobile ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]")}>
                               {imageLayers.length}
                             </div>
                           </div>
                           {imageLayers.length > 0 ? (
-                            <div className="mt-3 grid grid-cols-1 gap-2">
+                            <div className={cn("grid grid-cols-1", isMobile ? "mt-2 gap-1.5" : "mt-3 gap-2")}>
                               {imageLayers.slice(0, 6).map((layer) => (
                                 <button
                                   key={layer.id}
                                   type="button"
                                   onClick={() => handleSelectLayer(layer)}
-                                  className="group flex items-center gap-2.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80 p-2 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white"
+                                  className={cn(
+                                    "group flex items-center overflow-hidden border border-slate-200 bg-slate-50/80 text-left transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white",
+                                    isMobile ? "gap-2 rounded-[0.85rem] p-1.5" : "gap-2.5 rounded-xl p-2"
+                                  )}
                                   title={layer.name}
                                 >
-                                  <div className="size-10 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                                  <div className={cn("shrink-0 overflow-hidden border border-slate-200 bg-white shadow-sm", isMobile ? "size-9 rounded-[0.8rem]" : "size-10 rounded-xl")}>
                                     {layer.preview ? (
                                       <img
                                         src={layer.preview}
@@ -866,10 +927,10 @@ export function UploadDesignSheet({
                                     )}
                                   </div>
                                   <div className="min-w-0 flex-1 overflow-hidden">
-                                    <p className="truncate text-[12px] font-semibold text-slate-900">
+                                    <p className={cn("truncate font-semibold text-slate-900", isMobile ? "text-[11px]" : "text-[12px]")}>
                                       {getCompactName(layer.name)}
                                     </p>
-                                    <p className="mt-0.5 text-[11px] text-slate-500">
+                                    <p className={cn("mt-0.5 text-slate-500", isMobile ? "text-[10px]" : "text-[11px]")}>
                                       {(layer.surface ?? "main") === "cap" ? "Cap image" : "Main image"}
                                     </p>
                                   </div>
@@ -877,18 +938,24 @@ export function UploadDesignSheet({
                               ))}
                             </div>
                           ) : (
-                            <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center">
-                              <p className="text-sm font-medium text-slate-900">No uploads</p>
+                            <div className={cn(
+                              "mt-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center",
+                              isMobile ? "px-3 py-3" : "px-3 py-4"
+                            )}>
+                              <p className={cn("font-medium text-slate-900", isMobile ? "text-[13px]" : "text-sm")}>No uploads</p>
                             </div>
                           )}
                         </div>
 
-                        <div className="rounded-[1rem] border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-2.5">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <p className="text-sm font-medium text-slate-900">{imageLayers.length} ready</p>
+                        <div className={cn(
+                          "border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)]",
+                          isMobile ? "rounded-[0.95rem] p-2" : "rounded-[1rem] p-2.5"
+                        )}>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className={cn("font-medium text-slate-900", isMobile ? "text-[12px]" : "text-sm")}>{imageLayers.length} ready</p>
                             </div>
-                            <div className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                            <div className={cn("rounded-full border border-slate-200 bg-white font-semibold text-slate-600", isMobile ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]")}>
                               {layers.length} layer{layers.length === 1 ? "" : "s"}
                             </div>
                           </div>
@@ -898,42 +965,50 @@ export function UploadDesignSheet({
 
                     {activeTab === "text" ? (
                       <div className="flex h-full min-h-0 flex-col gap-2.5">
-                        <div className="overflow-hidden rounded-[1rem] border border-slate-200 bg-[radial-gradient(circle_at_top_left,#f8fafc_0%,#ffffff_52%,#f1f5f9_100%)] p-2.5">
-                          <h3 className="text-[14px] font-semibold text-slate-950">Text</h3>
+                        <div className={cn(
+                          "overflow-hidden border border-slate-200 bg-[radial-gradient(circle_at_top_left,#f8fafc_0%,#ffffff_52%,#f1f5f9_100%)]",
+                          isMobile ? "rounded-[0.95rem] p-2" : "rounded-[1rem] p-2.5"
+                        )}>
+                          <h3 className={cn("font-semibold text-slate-950", isMobile ? "text-[13px]" : "text-[14px]")}>Text</h3>
                           <Button
                             type="button"
                             onClick={handleAddSurfaceText}
-                            className="mt-2.5 h-9 w-full rounded-xl bg-slate-950 text-sm font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900"
+                            className={cn(
+                              "mt-2 w-full bg-slate-950 font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900",
+                              isMobile ? "h-10 rounded-[0.9rem] px-0" : "h-9 rounded-xl text-sm"
+                            )}
                           >
                             <Type className="size-4" />
-                            Add text
+                            <span className={cn(isMobile && currentSurfaceTextLayers.length > 0 ? "sr-only" : "")}>Add text</span>
                           </Button>
                         </div>
 
-                        <div className="rounded-[1rem] border border-slate-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                        <div className={cn(
+                          "border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)]",
+                          isMobile ? "rounded-[0.95rem] p-2" : "rounded-[1rem] p-2.5"
+                        )}>
                           <div className="flex items-center justify-between gap-3">
                             <p className="text-sm font-semibold text-slate-950">Text layers</p>
-                            <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                              {textLayers.filter((layer) => (layer.surface ?? "main") === activeSurface).length}
+                            <div className={cn("rounded-full bg-slate-100 font-semibold text-slate-600", isMobile ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]")}>
+                              {currentSurfaceTextLayers.length}
                             </div>
                           </div>
-                          {textLayers.filter((layer) => (layer.surface ?? "main") === activeSurface).length > 0 ? (
-                            <div className="mt-3 grid gap-2">
-                              {textLayers
-                                .filter((layer) => (layer.surface ?? "main") === activeSurface)
-                                .map((layer) => (
+                          {currentSurfaceTextLayers.length > 0 ? (
+                            <div className={cn("grid", isMobile ? "mt-2 gap-1.5" : "mt-3 gap-2")}>
+                              {currentSurfaceTextLayers.map((layer) => (
                                   <button
                                     key={layer.id}
                                     type="button"
                                     onClick={() => handleSelectLayer(layer)}
                                     className={cn(
-                                      "rounded-xl border px-3 py-2 text-left transition",
+                                      "border text-left transition",
+                                      isMobile ? "rounded-[0.85rem] px-2.5 py-2" : "rounded-xl px-3 py-2",
                                       selectedTextLayer?.id === layer.id
                                         ? "border-slate-950 bg-slate-950 text-white"
                                         : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white"
                                     )}
                                   >
-                                    <p className="truncate text-sm font-semibold">
+                                    <p className={cn("truncate font-semibold", isMobile ? "text-[12px]" : "text-sm")}>
                                       {layer.text?.trim() || layer.name}
                                     </p>
                                     <p
@@ -954,16 +1029,19 @@ export function UploadDesignSheet({
                           )}
                         </div>
 
-                        <div className="rounded-[1rem] border border-slate-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                        <div className={cn(
+                          "border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)]",
+                          isMobile ? "rounded-[0.95rem] p-2" : "rounded-[1rem] p-2.5"
+                        )}>
                           <div className="flex items-center justify-between gap-3">
                             <p className="text-sm font-semibold text-slate-950">Editor</p>
-                            <div className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                            <div className={cn("rounded-full border border-slate-200 bg-slate-50 font-semibold text-slate-600", isMobile ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]")}>
                               {activeSurface === "cap" ? "Cap" : "Main"}
                             </div>
                           </div>
 
                           {selectedTextLayer ? (
-                            <div className="mt-3 space-y-3">
+                            <div className={cn("space-y-3", isMobile ? "mt-2" : "mt-3")}>
                               <label className="block">
                                 <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                                   Text
@@ -1006,18 +1084,24 @@ export function UploadDesignSheet({
                           )}
                         </div>
 
-                        <div className="rounded-[1rem] border border-slate-200 bg-white p-2.5 shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+                        <div className={cn(
+                          "border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)]",
+                          isMobile ? "rounded-[0.95rem] p-2" : "rounded-[1rem] p-2.5"
+                        )}>
                           <div className="flex items-center justify-between gap-3">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Assets</p>
-                            <div className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+                            <div className={cn("rounded-full bg-slate-100 font-semibold text-slate-600", isMobile ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]")}>
                               {layers.length} layer{layers.length === 1 ? "" : "s"}
                             </div>
                           </div>
-                          <div className="mt-3 grid gap-2">
+                          <div className={cn("grid gap-2", isMobile ? "mt-2" : "mt-3")}>
                               <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                className="flex h-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950"
+                                className={cn(
+                                  "flex items-center justify-center border border-slate-200 bg-slate-50 px-3 font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950",
+                                  isMobile ? "h-10 rounded-[0.85rem] text-[12px]" : "h-9 rounded-xl text-sm"
+                                )}
                               >
                                 Upload image
                               </button>
@@ -1031,20 +1115,23 @@ export function UploadDesignSheet({
                   </div>
                 </div>
               </section>
+              ) : null}
 
               <section className="relative flex flex-1 flex-col min-h-0 overflow-visible xl:overflow-hidden">
-                <div className="flex h-full items-center justify-center p-2 sm:p-4">
+                <div className={cn("flex h-full items-center justify-center", isMobile ? "p-1" : "p-2 sm:p-4")}>
                   <div className="w-full max-w-4xl">
-                    <div className="mb-3 flex items-center justify-between gap-3 rounded-[1.1rem] border border-slate-200 bg-white/92 px-3 py-2.5 shadow-sm backdrop-blur">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-950">{modelDisplayName}</p>
+                    {!isMobile ? (
+                      <div className="mb-3 flex items-center justify-between gap-2 rounded-[1.1rem] border border-slate-200 bg-white/92 px-3 py-2.5 shadow-sm backdrop-blur">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-950">{modelDisplayName}</p>
+                        </div>
+                        <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
+                          {activeSurface === "cap" ? "Cap" : "Main"}
+                        </div>
                       </div>
-                      <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-                        {activeSurface === "cap" ? "Cap surface" : "Main surface"}
-                      </div>
-                    </div>
+                    ) : null}
 
-                    <div className="flex flex-col items-center gap-6">
+                    <div className={cn("flex flex-col items-center", isMobile ? "gap-3" : "gap-6")}>
                       {surfaceInfo.capSurface ? (
                         <div
                           className={cn(
@@ -1084,39 +1171,44 @@ export function UploadDesignSheet({
                         onDrop={handleSheetArtboardDrop}
                         onClick={() => setActiveSurface("main")}
                         className={cn(
-                          "relative flex aspect-square sm:aspect-[2.43] w-full max-w-4xl items-center justify-center rounded-[1.5rem] bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:p-6",
+                          "relative flex w-full max-w-4xl items-center justify-center bg-white shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition",
+                          isMobile ? "aspect-[0.96] rounded-[1.1rem] p-2.5" : "aspect-square sm:aspect-[2.43] rounded-[1.5rem] p-4 sm:p-6",
                           activeSurface === "main" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-slate-50"
                         )}
                       >
-                        <div className="absolute inset-4 rounded-[1.1rem] border border-slate-300 bg-white sm:inset-5" />
-                        <div className="absolute inset-5 rounded-[1rem] sm:inset-6" style={getArtboardWatermarkStyle()} />
+                        <div className={cn("absolute border border-slate-300 bg-white", isMobile ? "inset-3 rounded-[0.9rem]" : "inset-4 rounded-[1.1rem] sm:inset-5")} />
+                        <div className={cn("absolute", isMobile ? "inset-4 rounded-[0.85rem]" : "inset-5 rounded-[1rem] sm:inset-6")} style={getArtboardWatermarkStyle()} />
 
                         <div
-                          className="absolute rounded-[0.9rem] border border-sky-400 bg-white/75"
+                          className={cn("absolute border border-sky-400 bg-white/75", isMobile ? "rounded-[0.8rem]" : "rounded-[0.9rem]")}
                           style={faceAreaLayout.frame}
                         />
 
-                        <div
-                          className="absolute h-px bg-sky-300"
-                          style={faceAreaLayout.horizontalGuide}
-                        />
-                        <div
-                          className="absolute w-px bg-sky-300"
-                          style={faceAreaLayout.verticalGuide}
-                        />
+                        {!isMobile ? (
+                          <>
+                            <div
+                              className="absolute h-px bg-sky-300"
+                              style={faceAreaLayout.horizontalGuide}
+                            />
+                            <div
+                              className="absolute w-px bg-sky-300"
+                              style={faceAreaLayout.verticalGuide}
+                            />
 
-                        <span
-                          className="absolute -translate-x-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
-                          style={faceAreaLayout.widthLabel}
-                        >
-                          {Math.round(surfaceInfo.dimensions.widthMm)} mm
-                        </span>
-                        <span
-                          className="absolute -translate-y-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
-                          style={faceAreaLayout.heightLabel}
-                        >
-                          {Math.round(surfaceInfo.dimensions.heightMm)} mm
-                        </span>
+                            <span
+                              className="absolute -translate-x-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
+                              style={faceAreaLayout.widthLabel}
+                            >
+                              {Math.round(surfaceInfo.dimensions.widthMm)} mm
+                            </span>
+                            <span
+                              className="absolute -translate-y-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
+                              style={faceAreaLayout.heightLabel}
+                            >
+                              {Math.round(surfaceInfo.dimensions.heightMm)} mm
+                            </span>
+                          </>
+                        ) : null}
 
                         <div
                           className="absolute z-10 overflow-visible rounded-[0.9rem] bg-transparent"
@@ -1141,46 +1233,257 @@ export function UploadDesignSheet({
                   </div>
                 </div>
 
-                <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4">
-                  <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-lg backdrop-blur">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() => setActiveSurface("main")}
-                      className={cn(
-                        "h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950",
-                        activeSurface === "main" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
-                      )}
-                    >
-                      Main surface
-                    </Button>
-                    {surfaceInfo.capSurface ? (
+                {!isMobile ? (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex justify-center px-4">
+                    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white/96 px-2 py-1.5 shadow-lg backdrop-blur">
                       <Button
                         type="button"
                         variant="ghost"
-                        onClick={() => setActiveSurface("cap")}
+                        onClick={() => setActiveSurface("main")}
                         className={cn(
                           "h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950",
-                          activeSurface === "cap" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+                          activeSurface === "main" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
                         )}
                       >
-                        Cap surface
+                        Main surface
                       </Button>
-                    ) : null}
+                      {surfaceInfo.capSurface ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          onClick={() => setActiveSurface("cap")}
+                          className={cn(
+                            "h-9 rounded-lg px-3 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-950",
+                            activeSurface === "cap" && "bg-slate-950 text-white hover:bg-slate-950 hover:text-white"
+                          )}
+                        >
+                          Cap surface
+                        </Button>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
+                ) : null}
               </section>
 
               {isMobile ? (
-                <section className="w-full pb-20">
+                <section className="w-full space-y-3 pb-20">
+                  <div className="rounded-[1rem] border border-slate-200 bg-white/98 p-2 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
+                    <div className="flex items-center gap-2">
+                      <div className="inline-flex flex-1 rounded-[0.9rem] border border-slate-200 bg-slate-50 p-1">
+                        {NAV_ITEMS.map((item) => {
+                          const Icon = item.icon
+                          const isActive = activeTab === item.id
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setActiveTab(item.id)
+                                setShowMobileToolPanel(true)
+                              }}
+                              className={cn(
+                                "flex flex-1 items-center justify-center gap-1.5 rounded-[0.8rem] px-2 py-2 text-[11px] font-semibold transition",
+                                isActive
+                                  ? "bg-slate-950 text-white shadow-[0_10px_22px_rgba(15,23,42,0.16)]"
+                                  : "text-slate-500"
+                              )}
+                            >
+                              <Icon className="size-4" />
+                              <span>{item.label}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleDeleteSelectedLayer}
+                        disabled={!selectedLayerIds[activeSurface]}
+                        className={cn(
+                          "flex size-11 shrink-0 items-center justify-center rounded-[0.9rem] border transition",
+                          selectedLayerIds[activeSurface]
+                            ? "border-rose-200 bg-rose-50 text-rose-500"
+                            : "border-slate-200 bg-slate-50 text-slate-300"
+                        )}
+                        aria-label="Delete selected layer"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
+                        <button
+                          type="button"
+                          onClick={() => setActiveSurface("main")}
+                          className={cn(
+                            "rounded-full px-3 py-1.5 text-[11px] font-semibold transition",
+                            activeSurface === "main" ? "bg-slate-950 text-white" : "text-slate-500"
+                          )}
+                        >
+                          Main
+                        </button>
+                        {surfaceInfo.capSurface ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveSurface("cap")}
+                            className={cn(
+                              "rounded-full px-3 py-1.5 text-[11px] font-semibold transition",
+                              activeSurface === "cap" ? "bg-slate-950 text-white" : "text-slate-500"
+                            )}
+                          >
+                            Cap
+                          </button>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowMobileToolPanel((current) => !current)}
+                        className="flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-600"
+                      >
+                        {showMobileToolPanel ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                        {showMobileToolPanel ? "Hide" : "Tools"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {showMobileToolPanel ? (
+                    <div className="rounded-[1.05rem] border border-slate-200 bg-white shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
+                      <div className="border-b border-slate-200 px-3 py-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-[13px] font-semibold text-slate-950">
+                              {activeTab === "uploads" ? "Artwork" : "Text"}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {activeTab === "uploads"
+                                ? `Manage images for the ${activeSurface === "cap" ? "cap" : "main"} surface`
+                                : `Edit text for the ${activeSurface === "cap" ? "cap" : "main"} surface`}
+                            </p>
+                          </div>
+                          <div className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                            {activeTab === "uploads" ? imageLayers.length : currentSurfaceTextLayers.length}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 px-3 py-3">
+                        {activeTab === "uploads" ? (
+                          <>
+                            <Button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              className="h-11 w-full rounded-[0.9rem] bg-slate-950 text-sm font-semibold text-white hover:bg-slate-900"
+                            >
+                              <Upload className="size-4" />
+                              Upload artwork
+                            </Button>
+                            {imageLayers.length > 0 ? (
+                              <div className="grid gap-2">
+                                {imageLayers.slice(0, 5).map((layer) => (
+                                  <button
+                                    key={layer.id}
+                                    type="button"
+                                    onClick={() => handleSelectLayer(layer)}
+                                    className="flex items-center gap-2 rounded-[0.9rem] border border-slate-200 bg-slate-50 px-2 py-2 text-left"
+                                  >
+                                    <div className="size-10 shrink-0 overflow-hidden rounded-[0.8rem] border border-slate-200 bg-white">
+                                      {layer.preview ? (
+                                        <img src={layer.preview} alt={layer.name} className="h-full w-full object-contain" />
+                                      ) : null}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="truncate text-[12px] font-semibold text-slate-900">{getCompactName(layer.name, 22)}</p>
+                                      <p className="text-[10px] text-slate-500">
+                                        {(layer.surface ?? "main") === "cap" ? "Cap image" : "Main image"}
+                                      </p>
+                                    </div>
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="rounded-[0.9rem] border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center text-[12px] text-slate-500">
+                                No uploads yet
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              type="button"
+                              onClick={handleAddSurfaceText}
+                              className="h-11 w-full rounded-[0.9rem] bg-slate-950 text-sm font-semibold text-white hover:bg-slate-900"
+                            >
+                              <Type className="size-4" />
+                              Add text
+                            </Button>
+                            {currentSurfaceTextLayers.length > 0 ? (
+                              <div className="grid gap-2">
+                                {currentSurfaceTextLayers.map((layer) => (
+                                  <button
+                                    key={layer.id}
+                                    type="button"
+                                    onClick={() => handleSelectLayer(layer)}
+                                    className={cn(
+                                      "rounded-[0.9rem] border px-3 py-2.5 text-left",
+                                      selectedTextLayer?.id === layer.id
+                                        ? "border-slate-950 bg-slate-950 text-white"
+                                        : "border-slate-200 bg-slate-50 text-slate-700"
+                                    )}
+                                  >
+                                    <p className="truncate text-[12px] font-semibold">{layer.text?.trim() || layer.name}</p>
+                                  </button>
+                                ))}
+                              </div>
+                            ) : null}
+                            {selectedTextLayer ? (
+                              <div className="space-y-2.5">
+                                <div className="rounded-[0.9rem] border border-slate-200 bg-slate-950 px-3 py-2 text-[12px] font-semibold text-white">
+                                  {selectedTextLayer.text?.trim() || selectedTextLayer.name}
+                                </div>
+                                <textarea
+                                  value={selectedTextLayer.text ?? ""}
+                                  onChange={(event) =>
+                                    updateSelectedTextLayer({
+                                      name: event.target.value.trim() || selectedTextLayer.name,
+                                      text: event.target.value,
+                                    })
+                                  }
+                                  rows={4}
+                                  className="w-full rounded-[0.95rem] border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-950 outline-none transition focus:border-slate-950 focus:bg-white"
+                                  placeholder="Type your artwork text"
+                                />
+                                <div className="flex items-center gap-3 rounded-[0.95rem] border border-slate-200 bg-slate-50 px-3 py-3">
+                                  <input
+                                    type="color"
+                                    value={selectedTextLayer.color ?? "#0F172A"}
+                                    onChange={(event) => updateSelectedTextLayer({ color: event.target.value })}
+                                    className="h-10 w-12 rounded-md border-0 bg-transparent p-0"
+                                  />
+                                  <span className="text-sm font-medium text-slate-600">
+                                    {(selectedTextLayer.color ?? "#0F172A").toUpperCase()}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="rounded-[0.9rem] border border-dashed border-slate-300 bg-slate-50 px-3 py-4 text-center text-[12px] text-slate-500">
+                                Select a text layer to edit it
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ) : null}
+
                   <button
                     type="button"
                     onClick={() => setShowMobilePreview((current) => !current)}
-                    className="flex w-full items-center justify-between rounded-[1rem] border border-slate-200 bg-white px-3 py-3 text-left shadow-sm"
+                    className="flex w-full items-center justify-between rounded-[0.95rem] border border-slate-200 bg-white px-3 py-2.5 text-left shadow-sm"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-slate-950">3D preview</p>
-                      <p className="text-xs text-slate-500">Open only when you want to check placement</p>
+                      <p className="text-[13px] font-semibold text-slate-950">3D preview</p>
+                      <p className="text-[11px] text-slate-500">Open only when needed</p>
                     </div>
                     {showMobilePreview ? (
                       <ChevronUp className="size-4 text-slate-500" />

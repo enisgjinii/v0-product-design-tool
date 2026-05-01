@@ -445,7 +445,8 @@ export function KonvaPrintEditor({
           className="pointer-events-none absolute left-0 top-0 z-20 flex"
           style={{
             left: "50%",
-            top: -24,
+            top: isMobile ? "auto" : -24,
+            bottom: isMobile ? 12 : "auto",
             transform: "translateX(-50%)",
           }}
         >
