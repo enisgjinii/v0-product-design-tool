@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
+import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react"
 import { useIsMobile } from "@/components/ui/use-mobile"
 import { EditorSidebar } from "./editor-sidebar"
 import { EditPanel } from "./edit-panel"
@@ -30,6 +31,7 @@ import {
   type PrintSurfaceInfo,
   type PrintSurfaceDimensions,
 } from "./print-surface"
+import { fadeVariants, fadeUpVariants, slideLeftVariants, slideUpVariants } from "@/lib/motion"
 import { MODEL_OPTIONS } from "./models-catalog"
 
 type ManifestModel = {
@@ -230,6 +232,7 @@ async function resolveModelPathFromUrlParams() {
 
 export function MockupEditor() {
   const isMobile = useIsMobile()
+  const shouldReduceMotion = useReducedMotion()
   const initialUrlModelPathRef = useRef<string | null>(resolveModelPathFromCatalog())
   const [session, setSession] = useState<EditorSession>(() => {
     const defaults = getDefaultEditorSession()
@@ -846,58 +849,81 @@ export function MockupEditor() {
 
   return (
     <CanvasErrorBoundary>
-    <div className="relative h-screen w-screen overflow-hidden bg-background">
-      <CanvasErrorBoundary>
-      <MockupCanvas
-        labelImage={labelImage}
-        modelPath={selectedModelPath}
-        printTextureCanvas={mainPrintDesignCanvas}
-        printTextureVersion={printPreviewUrl}
-        capPrintTextureCanvas={capPrintDesignCanvas}
-        capPrintTextureVersion={capPrintPreviewUrl}
-        productColor={productColor}
-        selectedMaterial={selectedMaterial}
-        labelFinishes={labelFinishes}
-        extraFinishes={extraFinishes}
-        stickerMaterials={stickerMaterials}
-        selectedBackground={selectedBackground}
-        customBackgroundColor={customBackgroundColor}
-        customGradientStart={customGradientStart}
-        customGradientEnd={customGradientEnd}
-        customGradientAngle={customGradientAngle}
-        customGradientType={customGradientType}
-        backgroundImage={backgroundImage}
-        backgroundImageFit={backgroundImageFit}
-        rotation={rotation}
-        zoom={zoom}
-        onRotationChange={handleRotationChange}
-        onZoomChange={handleZoomChange}
-        onResetView={handleResetView}
-        onPrintSurfaceInfoChange={handlePrintSurfaceInfoChange}
-        exportRef={exportHandleRef}
-        isMobile={isMobile}
-        isMobilePanelOpen={isMobile ? isPanelOpen : false}
-      />
-      </CanvasErrorBoundary>
-
-      {memoryWarning ? (
-        <div className="pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2 rounded-full border border-amber-200 bg-amber-50/95 px-4 py-2 text-sm font-medium text-amber-900 shadow-[0_10px_30px_rgba(15,23,42,0.12)] backdrop-blur">
-          {memoryWarning}
-        </div>
-      ) : null}
-
-      {/* Floating Clear Design button — visible when layers exist (Bug B2-07) */}
-      {layers.length > 0 && !isMobile ? (
-        <button
-          type="button"
-          onClick={handleClearAll}
-          className="pointer-events-auto absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-sm font-medium text-rose-600 shadow-[0_8px_24px_rgba(15,23,42,0.1)] backdrop-blur transition hover:bg-rose-50 hover:text-rose-700"
-          aria-label="Clear all design layers"
+      <LazyMotion features={domAnimation}>
+        <m.div
+          className="relative h-screen w-screen overflow-hidden bg-background"
+          initial={shouldReduceMotion ? false : "hidden"}
+          animate={shouldReduceMotion ? undefined : "visible"}
+          variants={fadeVariants}
         >
-          <X className="size-3.5" />
-          Clear Design
-        </button>
-      ) : null}
+          <CanvasErrorBoundary>
+            <MockupCanvas
+              labelImage={labelImage}
+              modelPath={selectedModelPath}
+              printTextureCanvas={mainPrintDesignCanvas}
+              printTextureVersion={printPreviewUrl}
+              capPrintTextureCanvas={capPrintDesignCanvas}
+              capPrintTextureVersion={capPrintPreviewUrl}
+              productColor={productColor}
+              selectedMaterial={selectedMaterial}
+              labelFinishes={labelFinishes}
+              extraFinishes={extraFinishes}
+              stickerMaterials={stickerMaterials}
+              selectedBackground={selectedBackground}
+              customBackgroundColor={customBackgroundColor}
+              customGradientStart={customGradientStart}
+              customGradientEnd={customGradientEnd}
+              customGradientAngle={customGradientAngle}
+              customGradientType={customGradientType}
+              backgroundImage={backgroundImage}
+              backgroundImageFit={backgroundImageFit}
+              rotation={rotation}
+              zoom={zoom}
+              onRotationChange={handleRotationChange}
+              onZoomChange={handleZoomChange}
+              onResetView={handleResetView}
+              onPrintSurfaceInfoChange={handlePrintSurfaceInfoChange}
+              exportRef={exportHandleRef}
+              isMobile={isMobile}
+              isMobilePanelOpen={isMobile ? isPanelOpen : false}
+            />
+          </CanvasErrorBoundary>
+
+          <AnimatePresence>
+            {memoryWarning ? (
+              <m.div
+                key="memory-warning"
+                initial={shouldReduceMotion ? false : "hidden"}
+                animate={shouldReduceMotion ? undefined : "visible"}
+                exit={shouldReduceMotion ? undefined : "exit"}
+                variants={fadeUpVariants}
+                className="pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2 rounded-full border border-amber-200 bg-amber-50/95 px-4 py-2 text-sm font-medium text-amber-900 shadow-[0_10px_30px_rgba(15,23,42,0.12)] backdrop-blur"
+              >
+                {memoryWarning}
+              </m.div>
+            ) : null}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {layers.length > 0 && !isMobile ? (
+              <m.button
+                key="clear-design"
+                type="button"
+                onClick={handleClearAll}
+                initial={shouldReduceMotion ? false : "hidden"}
+                animate={shouldReduceMotion ? undefined : "visible"}
+                exit={shouldReduceMotion ? undefined : "exit"}
+                variants={slideUpVariants}
+                whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.01 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                className="pointer-events-auto absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-sm font-medium text-rose-600 shadow-[0_8px_24px_rgba(15,23,42,0.1)] backdrop-blur transition hover:bg-rose-50 hover:text-rose-700"
+                aria-label="Clear all design layers"
+              >
+                <X className="size-3.5" />
+                Clear Design
+              </m.button>
+            ) : null}
+          </AnimatePresence>
 
       <UploadDesignSheet
         open={isUploadDesignOpen}
@@ -950,101 +976,151 @@ export function MockupEditor() {
         }
       />
 
-      {isMobile ? (
-        <>
-          <div
-            className={[
-              "pointer-events-none absolute inset-x-0 z-20 px-3 transition-all duration-300 ease-out",
-              isPanelOpen
-                ? "bottom-[calc(env(safe-area-inset-bottom)+4.9rem)] translate-y-0 opacity-100"
-                : "bottom-[calc(env(safe-area-inset-bottom)+4.7rem)] translate-y-6 opacity-0",
-            ].join(" ")}
-          >
-            <div className="pointer-events-auto mx-auto max-w-[30rem] overflow-hidden rounded-[1.3rem] border border-slate-200 bg-white/98 shadow-[0_18px_48px_rgba(15,23,42,0.16)] backdrop-blur">
-              <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-950">{mobileTabLabels[activeTab]}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsPanelOpen(false)}
-                  className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
-                  aria-label="Collapse panel"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-              </div>
-              <div
-                className="[&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none"
-                style={{
-                  height: `calc(50dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom))`,
-                }}
-              >
-                {renderPanel()}
-              </div>
-            </div>
-          </div>
+          {isMobile ? (
+            <>
+              <AnimatePresence initial={false}>
+                {isPanelOpen ? (
+                  <m.div
+                    key="mobile-panel"
+                    initial={shouldReduceMotion ? false : "hidden"}
+                    animate={shouldReduceMotion ? undefined : "visible"}
+                    exit={shouldReduceMotion ? undefined : "exit"}
+                    variants={slideUpVariants}
+                    className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.9rem)] z-20 px-3"
+                  >
+                    <div className="pointer-events-auto mx-auto max-w-[30rem] overflow-hidden rounded-[1.3rem] border border-slate-200 bg-white/98 shadow-[0_18px_48px_rgba(15,23,42,0.16)] backdrop-blur">
+                      <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-950">{mobileTabLabels[activeTab]}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setIsPanelOpen(false)}
+                          className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-900"
+                          aria-label="Collapse panel"
+                        >
+                          <ChevronLeft className="size-4" />
+                        </button>
+                      </div>
+                      <div
+                        className="[&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none"
+                        style={{
+                          height: `calc(50dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom))`,
+                        }}
+                      >
+                        <AnimatePresence mode="wait" initial={false}>
+                          <m.div
+                            key={activeTab}
+                            initial={shouldReduceMotion ? false : "hidden"}
+                            animate={shouldReduceMotion ? undefined : "visible"}
+                            exit={shouldReduceMotion ? undefined : "exit"}
+                            variants={fadeUpVariants}
+                            className="h-full"
+                          >
+                            {renderPanel()}
+                          </m.div>
+                        </AnimatePresence>
+                      </div>
+                    </div>
+                  </m.div>
+                ) : null}
+              </AnimatePresence>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-            <div className="pointer-events-auto mx-auto max-w-[32rem]">
-              {!isPanelOpen ? (
-                <div className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_14px_36px_rgba(15,23,42,0.12)] backdrop-blur">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">{mobileTabLabels[activeTab]}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsPanelOpen(true)}
-                    className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
-                    aria-label="Open active panel"
-                  >
-                    <ChevronRight className="size-4" />
-                    Open
-                  </button>
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+                <div className="pointer-events-auto mx-auto max-w-[32rem]">
+                  <AnimatePresence>
+                    {!isPanelOpen ? (
+                      <m.div
+                        key="mobile-open-chip"
+                        initial={shouldReduceMotion ? false : "hidden"}
+                        animate={shouldReduceMotion ? undefined : "visible"}
+                        exit={shouldReduceMotion ? undefined : "exit"}
+                        variants={fadeUpVariants}
+                        className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_14px_36px_rgba(15,23,42,0.12)] backdrop-blur"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-900">{mobileTabLabels[activeTab]}</p>
+                        </div>
+                        <m.button
+                          type="button"
+                          onClick={() => setIsPanelOpen(true)}
+                          whileHover={shouldReduceMotion ? undefined : { y: -1 }}
+                          whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                          className="flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-950"
+                          aria-label="Open active panel"
+                        >
+                          <ChevronRight className="size-4" />
+                          Open
+                        </m.button>
+                      </m.div>
+                    ) : null}
+                  </AnimatePresence>
+                  <EditorSidebar
+                    activeTab={activeTab}
+                    onTabChange={handleSidebarTabChange}
+                  />
                 </div>
-              ) : null}
-              <EditorSidebar
-                activeTab={activeTab}
-                onTabChange={handleSidebarTabChange}
-              />
-            </div>
-          </div>
-        </>
-      ) : (
-        <div className="pointer-events-none absolute left-4 top-1/2 z-20 -translate-y-1/2">
-          <div className="pointer-events-auto flex items-start gap-2.5">
-            <EditorSidebar
-              activeTab={activeTab}
-              onTabChange={handleSidebarTabChange}
-            />
-            <div className="relative flex items-start">
-              {isPanelOpen ? (
-                <>
-                  {renderPanel()}
-                  <button
-                    type="button"
-                    onClick={() => setIsPanelOpen(false)}
-                    className="absolute -right-3 top-3 z-30 flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
-                    aria-label="Collapse panel"
-                  >
-                    <ChevronLeft className="size-4" />
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsPanelOpen(true)}
-                  className="mt-2 flex size-9 items-center justify-center rounded-[1rem] border border-slate-200 bg-white text-slate-600 shadow-[0_14px_36px_rgba(15,23,42,0.1)] transition hover:bg-slate-50 hover:text-slate-950"
-                  aria-label="Expand panel"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+              </div>
+            </>
+          ) : (
+            <m.div
+              className="pointer-events-none absolute left-4 top-1/2 z-20 -translate-y-1/2"
+              initial={shouldReduceMotion ? false : "hidden"}
+              animate={shouldReduceMotion ? undefined : "visible"}
+              variants={slideLeftVariants}
+            >
+              <div className="pointer-events-auto flex items-start gap-2.5">
+                <EditorSidebar
+                  activeTab={activeTab}
+                  onTabChange={handleSidebarTabChange}
+                />
+                <div className="relative flex items-start">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {isPanelOpen ? (
+                      <m.div
+                        key={`desktop-panel-${activeTab}`}
+                        initial={shouldReduceMotion ? false : "hidden"}
+                        animate={shouldReduceMotion ? undefined : "visible"}
+                        exit={shouldReduceMotion ? undefined : "exit"}
+                        variants={slideLeftVariants}
+                        className="relative"
+                      >
+                        {renderPanel()}
+                        <m.button
+                          type="button"
+                          onClick={() => setIsPanelOpen(false)}
+                          whileHover={shouldReduceMotion ? undefined : { x: -1, y: -2 }}
+                          whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                          className="absolute -right-3 top-3 z-30 flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition hover:-translate-y-0.5 hover:bg-slate-50 hover:text-slate-900"
+                          aria-label="Collapse panel"
+                        >
+                          <ChevronLeft className="size-4" />
+                        </m.button>
+                      </m.div>
+                    ) : (
+                      <m.button
+                        key="desktop-open-panel"
+                        type="button"
+                        onClick={() => setIsPanelOpen(true)}
+                        initial={shouldReduceMotion ? false : "hidden"}
+                        animate={shouldReduceMotion ? undefined : "visible"}
+                        exit={shouldReduceMotion ? undefined : "exit"}
+                        variants={fadeUpVariants}
+                        whileHover={shouldReduceMotion ? undefined : { x: 2 }}
+                        whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+                        className="mt-2 flex size-9 items-center justify-center rounded-[1rem] border border-slate-200 bg-white text-slate-600 shadow-[0_14px_36px_rgba(15,23,42,0.1)] transition hover:bg-slate-50 hover:text-slate-950"
+                        aria-label="Expand panel"
+                      >
+                        <ChevronRight className="size-4" />
+                      </m.button>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            </m.div>
+          )}
+        </m.div>
+      </LazyMotion>
     </CanvasErrorBoundary>
   )
 }
