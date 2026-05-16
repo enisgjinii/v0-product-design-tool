@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { compressImageFile } from "@/lib/compress-image"
 import {
@@ -87,16 +87,6 @@ const NAV_ITEMS: Array<{
 function getCompactName(name: string, maxChars = 18) {
   if (name.length <= maxChars) return name
   return `${name.slice(0, maxChars)}...`
-}
-
-function getArtboardWatermarkStyle(): CSSProperties {
-  return {
-    backgroundImage: "url('/PackTHC Logo - DARK.png')",
-    backgroundPosition: "0 0",
-    backgroundRepeat: "repeat",
-    backgroundSize: "132px auto",
-    opacity: 0.05,
-  }
 }
 
 function cloneMeshMaterials(root: THREE.Object3D) {
@@ -503,6 +493,7 @@ export function UploadDesignSheet({
   onLayersChange,
 }: UploadDesignSheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const artboardRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
   const [activeTab, setActiveTab] = useState<UploadDesignTab>("uploads")
   const [activeSurface, setActiveSurface] = useState<LayerSurface>("main")
@@ -521,18 +512,6 @@ export function UploadDesignSheet({
   const currentModel = useMemo(
     () => MODEL_OPTIONS.find((model) => model.path === selectedModelPath),
     [selectedModelPath]
-  )
-  const modelDisplayName = useMemo(
-    () =>
-      currentModel?.name ??
-      selectedModelPath
-        .split("/")
-        .pop()
-        ?.replace(/\.glb$/i, "")
-        .replace(/\s+/g, " ")
-        .trim() ??
-      "Selected model",
-    [currentModel, selectedModelPath]
   )
 
   const imageLayers = useMemo(
@@ -579,29 +558,29 @@ export function UploadDesignSheet({
 
     return {
       frame: {
-        height: `${heightRatio * 100}%`,
-        left: `${leftRatio * 100}%`,
-        top: `${topRatio * 100}%`,
-        width: `${widthRatio * 100}%`,
-      },
+        "--face-h": `${heightRatio * 100}%`,
+        "--face-l": `${leftRatio * 100}%`,
+        "--face-t": `${topRatio * 100}%`,
+        "--face-w": `${widthRatio * 100}%`,
+      } as CSSProperties,
       heightLabel: {
-        left: `${(verticalGuideX + 0.008) * 100}%`,
-        top: "50%",
-      },
+        "--hl-l": `${(verticalGuideX + 0.008) * 100}%`,
+        "--hl-t": "50%",
+      } as CSSProperties,
       horizontalGuide: {
-        left: `${leftRatio * 100}%`,
-        top: `${horizontalGuideY * 100}%`,
-        width: `${widthRatio * 100}%`,
-      },
+        "--hg-l": `${leftRatio * 100}%`,
+        "--hg-t": `${horizontalGuideY * 100}%`,
+        "--hg-w": `${widthRatio * 100}%`,
+      } as CSSProperties,
       verticalGuide: {
-        height: `${heightRatio * 100}%`,
-        left: `${verticalGuideX * 100}%`,
-        top: `${topRatio * 100}%`,
-      },
+        "--vg-h": `${heightRatio * 100}%`,
+        "--vg-l": `${verticalGuideX * 100}%`,
+        "--vg-t": `${topRatio * 100}%`,
+      } as CSSProperties,
       widthLabel: {
-        left: "50%",
-        top: `${(horizontalGuideY - 0.015) * 100}%`,
-      },
+        "--wl-l": "50%",
+        "--wl-t": `${(horizontalGuideY - 0.015) * 100}%`,
+      } as CSSProperties,
     }
   }, [surfaceInfo.dimensions.aspectRatio])
 
@@ -633,6 +612,21 @@ export function UploadDesignSheet({
       main: current.main && layers.some((layer) => layer.id === current.main) ? current.main : null,
     }))
   }, [layers])
+
+  useLayoutEffect(() => {
+    const el = artboardRef.current
+    if (!el) return
+    const vars = {
+      ...faceAreaLayout.frame,
+      ...faceAreaLayout.horizontalGuide,
+      ...faceAreaLayout.verticalGuide,
+      ...faceAreaLayout.widthLabel,
+      ...faceAreaLayout.heightLabel,
+    }
+    for (const [key, value] of Object.entries(vars)) {
+      el.style.setProperty(key, value as string)
+    }
+  }, [faceAreaLayout])
 
   const mergeSurfaceLayers = (surface: LayerSurface, nextSurfaceLayers: Layer[]) => {
     const preservedLayers = layers.filter((layer) => (layer.surface ?? "main") !== surface)
@@ -749,7 +743,7 @@ export function UploadDesignSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="[&>button]:hidden h-screen rounded-none border-0 bg-[#f8fafc] p-0 text-slate-950"
+        className="[&>button]:hidden h-[100dvh] max-h-[100dvh] overflow-hidden rounded-none border-0 bg-[#f8fafc] p-0 text-slate-950"
       >
         <SheetTitle className="sr-only">Upload and design studio</SheetTitle>
         <SheetDescription className="sr-only">
@@ -758,14 +752,17 @@ export function UploadDesignSheet({
 
         <input
           ref={fileInputRef}
+          id="upload-design-file-input"
           type="file"
           accept="image/png,image/jpeg,image/svg+xml"
-          className="sr-only"
+          aria-label="Upload design image"
+          title="Upload design image"
+          className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
           tabIndex={-1}
           onChange={handleFileChange}
         />
 
-        <div className="flex h-full flex-col bg-[radial-gradient(circle_at_top,#ffffff_0%,#f8fafc_44%,#eef2f7_100%)]">
+        <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[radial-gradient(circle_at_top,#ffffff_0%,#f8fafc_44%,#eef2f7_100%)]">
           {!isMobile ? (
             <Button
               type="button"
@@ -779,37 +776,10 @@ export function UploadDesignSheet({
             </Button>
           ) : null}
 
-          <div className={cn("min-h-0 flex-1 overflow-y-auto", isMobile ? "px-2.5 pb-3 pt-12" : "px-3 pb-3 pt-14 sm:px-4 sm:pb-4 sm:pt-18")}>
-            <div className={cn("relative flex h-full min-h-0 flex-col", isMobile ? "gap-2.5" : "gap-3 xl:px-[11.5rem] xl:pr-[12.75rem]")}>
-              {isMobile ? (
-                <div className="sticky top-0 z-20 -mx-2.5 mb-1 border-b border-slate-200/80 bg-white/88 px-2.5 py-2 backdrop-blur">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => onOpenChange(false)}
-                      className="size-8 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-white hover:text-slate-950"
-                    >
-                      <X className="size-4.5" />
-                      <span className="sr-only">Close upload and design studio</span>
-                    </Button>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-slate-950">{modelDisplayName}</p>
-                    </div>
-                    <div className="rounded-full border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-600">
-                      {activeSurface === "cap" ? "Cap" : "Main"}
-                    </div>
-                  </div>
-                </div>
-              ) : null}
+          <div className={cn("min-h-0 flex-1", isMobile ? "overflow-hidden px-2.5 pb-2 pt-2" : "overflow-y-auto px-3 pb-3 pt-14 sm:px-4 sm:pb-4 sm:pt-18")}>
+            <div className={cn("relative flex h-full min-h-0", isMobile ? "flex-col gap-2.5" : "flex-row gap-3")}>
               {!isMobile ? (
-              <section className={cn(
-                "flex min-h-0 shrink-0 border border-slate-200/90 bg-white/95 backdrop-blur",
-                isMobile
-                  ? "rounded-[1rem] p-2 shadow-[0_12px_30px_rgba(15,23,42,0.06)]"
-                  : "rounded-[1.2rem] p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] xl:absolute xl:left-0 xl:top-4 xl:z-20 xl:w-[14rem]"
-              )}>
+              <section className="flex min-h-0 w-[14rem] shrink-0 overflow-y-auto rounded-[1.2rem] border border-slate-200/90 bg-white/95 p-2.5 shadow-[0_18px_48px_rgba(15,23,42,0.08)] backdrop-blur">
                 <div className="flex w-full min-h-0 flex-col gap-2.5">
                   <div className={cn("border border-slate-200 bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)]", isMobile ? "rounded-[0.85rem] p-1" : "rounded-[1rem] p-1")}>
                     <div className="grid grid-cols-3 gap-1">
@@ -874,18 +844,17 @@ export function UploadDesignSheet({
                             </div>
                           </div>
 
-                          <Button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
+                          <label
+                            htmlFor="upload-design-file-input"
                             className={cn(
-                              "mt-2 w-full bg-slate-950 font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900",
+                              "mt-2 flex w-full cursor-pointer items-center justify-center gap-2 bg-slate-950 font-semibold text-white shadow-[0_16px_30px_rgba(15,23,42,0.18)] hover:bg-slate-900 active:bg-slate-800 transition",
                               isMobile ? "h-10 rounded-[0.9rem] px-0" : "h-9 rounded-xl text-sm"
                             )}
                             aria-label="Upload artwork"
                           >
                             <ImagePlus className="size-4" />
                             <span className={cn(isMobile && imageLayers.length > 0 ? "sr-only" : "")}>Upload</span>
-                          </Button>
+                          </label>
                         </div>
 
                         <div className={cn(
@@ -1095,16 +1064,15 @@ export function UploadDesignSheet({
                             </div>
                           </div>
                           <div className={cn("grid gap-2", isMobile ? "mt-2" : "mt-3")}>
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
+                              <label
+                                htmlFor="upload-design-file-input"
                                 className={cn(
-                                  "flex items-center justify-center border border-slate-200 bg-slate-50 px-3 font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950",
+                                  "flex cursor-pointer items-center justify-center border border-slate-200 bg-slate-50 px-3 font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950",
                                   isMobile ? "h-10 rounded-[0.85rem] text-[12px]" : "h-9 rounded-xl text-sm"
                                 )}
                               >
                                 Upload image
-                              </button>
+                              </label>
                               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
                                 {currentSurfaceLayers.length} layer{currentSurfaceLayers.length === 1 ? "" : "s"} on this surface
                               </div>
@@ -1117,31 +1085,26 @@ export function UploadDesignSheet({
               </section>
               ) : null}
 
-              <section className="relative flex flex-1 flex-col min-h-0 overflow-visible xl:overflow-hidden">
-                <div className={cn("flex h-full items-center justify-center", isMobile ? "p-1" : "p-2 sm:p-4")}>
-                  <div className="w-full max-w-4xl">
-                    {!isMobile ? (
-                      <div className="mb-3 flex items-center justify-between gap-2 rounded-[1.1rem] border border-slate-200 bg-white/92 px-3 py-2.5 shadow-sm backdrop-blur">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-950">{modelDisplayName}</p>
-                        </div>
-                        <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600">
-                          {activeSurface === "cap" ? "Cap" : "Main"}
-                        </div>
-                      </div>
-                    ) : null}
-
+              <section
+                className={cn(
+                  "relative flex flex-col min-h-0 overflow-visible",
+                  isMobile ? "shrink-0" : "flex-1"
+                )}
+              >
+                <div className={cn("flex items-center justify-center", isMobile ? "h-auto p-1" : "h-full p-2 sm:p-4")}>
+                  <div className={cn("w-full", isMobile ? "max-w-[min(calc(100vw-1.5rem),24rem)]" : "max-w-4xl")}>
                     <div className={cn("flex flex-col items-center", isMobile ? "gap-3" : "gap-6")}>
                       {surfaceInfo.capSurface ? (
                         <div
                           className={cn(
-                            "relative flex aspect-square w-full max-w-[17rem] items-center justify-center rounded-full bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:max-w-[18rem]",
+                          "relative flex aspect-square w-full max-w-[17rem] items-center justify-center rounded-full bg-white p-4 shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition sm:max-w-[18rem]",
+                            isMobile && "max-w-[8.5rem] p-2",
                             activeSurface === "cap" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-slate-50"
                           )}
                           onClick={() => setActiveSurface("cap")}
                         >
                           <div className="absolute inset-4 rounded-full border border-slate-300 bg-white" />
-                          <div className="absolute inset-6 rounded-full" style={getArtboardWatermarkStyle()} />
+                          <div className="absolute inset-6 rounded-full artboard-watermark" />
                           <div className="absolute left-[28%] right-[28%] top-1/2 h-px -translate-y-1/2 bg-sky-300" />
                           <div className="absolute left-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
                           <div className="absolute right-[28%] top-1/2 h-2.5 w-px -translate-y-1/2 bg-sky-300" />
@@ -1158,7 +1121,6 @@ export function UploadDesignSheet({
                               }
                               onRequestUpload={() => {
                                 setActiveSurface("cap")
-                                fileInputRef.current?.click()
                               }}
                               selectedLayerId={selectedLayerIds.cap}
                             />
@@ -1167,43 +1129,39 @@ export function UploadDesignSheet({
                       ) : null}
 
                       <div
+                        ref={artboardRef}
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={handleSheetArtboardDrop}
                         onClick={() => setActiveSurface("main")}
                         className={cn(
                           "relative flex w-full max-w-4xl items-center justify-center bg-white shadow-[0_22px_60px_rgba(15,23,42,0.12)] transition",
-                          isMobile ? "aspect-[0.96] rounded-[1.1rem] p-2.5" : "aspect-square sm:aspect-[2.43] rounded-[1.5rem] p-4 sm:p-6",
+                          isMobile ? "aspect-[1.12] max-h-[42dvh] rounded-[1.1rem] p-2.5" : "aspect-square sm:aspect-[2.43] rounded-[1.5rem] p-4 sm:p-6",
                           activeSurface === "main" && "ring-2 ring-sky-400 ring-offset-4 ring-offset-slate-50"
                         )}
                       >
                         <div className={cn("absolute border border-slate-300 bg-white", isMobile ? "inset-3 rounded-[0.9rem]" : "inset-4 rounded-[1.1rem] sm:inset-5")} />
-                        <div className={cn("absolute", isMobile ? "inset-4 rounded-[0.85rem]" : "inset-5 rounded-[1rem] sm:inset-6")} style={getArtboardWatermarkStyle()} />
+                        <div className={cn("absolute artboard-watermark", isMobile ? "inset-4 rounded-[0.85rem]" : "inset-5 rounded-[1rem] sm:inset-6")} />
 
                         <div
-                          className={cn("absolute border border-sky-400 bg-white/75", isMobile ? "rounded-[0.8rem]" : "rounded-[0.9rem]")}
-                          style={faceAreaLayout.frame}
+                          className={cn("absolute artboard-face-frame border border-sky-400 bg-white/75", isMobile ? "rounded-[0.8rem]" : "rounded-[0.9rem]")}
                         />
 
                         {!isMobile ? (
                           <>
                             <div
-                              className="absolute h-px bg-sky-300"
-                              style={faceAreaLayout.horizontalGuide}
+                              className="absolute artboard-h-guide h-px bg-sky-300"
                             />
                             <div
-                              className="absolute w-px bg-sky-300"
-                              style={faceAreaLayout.verticalGuide}
+                              className="absolute artboard-v-guide w-px bg-sky-300"
                             />
 
                             <span
-                              className="absolute -translate-x-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
-                              style={faceAreaLayout.widthLabel}
+                              className="absolute artboard-w-label -translate-x-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
                             >
                               {Math.round(surfaceInfo.dimensions.widthMm)} mm
                             </span>
                             <span
-                              className="absolute -translate-y-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
-                              style={faceAreaLayout.heightLabel}
+                              className="absolute artboard-h-label -translate-y-1/2 px-2 text-[0.72rem] font-medium text-sky-400"
                             >
                               {Math.round(surfaceInfo.dimensions.heightMm)} mm
                             </span>
@@ -1211,8 +1169,7 @@ export function UploadDesignSheet({
                         ) : null}
 
                         <div
-                          className="absolute z-10 overflow-visible rounded-[0.9rem] bg-transparent"
-                          style={faceAreaLayout.frame}
+                          className="absolute artboard-face-frame z-10 overflow-visible rounded-[0.9rem] bg-transparent"
                         >
                           <KonvaPrintEditor
                             dimensions={surfaceInfo.dimensions}
@@ -1223,11 +1180,16 @@ export function UploadDesignSheet({
                             }
                             onRequestUpload={() => {
                               setActiveSurface("main")
-                              fileInputRef.current?.click()
                             }}
                             selectedLayerId={selectedLayerIds.main}
                           />
                         </div>
+
+                        {isMobile ? (
+                          <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full border border-slate-200 bg-white/92 px-3 py-1.5 text-[11px] font-semibold text-slate-500 shadow-sm backdrop-blur">
+                            Tap artwork to select. Drag or pinch handles to adjust.
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -1266,34 +1228,22 @@ export function UploadDesignSheet({
               </section>
 
               {isMobile ? (
-                <section className="w-full space-y-3 pb-20">
+                <section className="min-h-0 w-full flex-1 space-y-2.5 overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2 [-webkit-overflow-scrolling:touch]">
                   <div className="rounded-[1rem] border border-slate-200 bg-white/98 p-2 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
                     <div className="flex items-center gap-2">
-                      <div className="inline-flex flex-1 rounded-[0.9rem] border border-slate-200 bg-slate-50 p-1">
-                        {NAV_ITEMS.map((item) => {
-                          const Icon = item.icon
-                          const isActive = activeTab === item.id
-
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                setActiveTab(item.id)
-                                setShowMobileToolPanel(true)
-                              }}
-                              className={cn(
-                                "flex flex-1 items-center justify-center gap-1.5 rounded-[0.8rem] px-2 py-2 text-[11px] font-semibold transition",
-                                isActive
-                                  ? "bg-slate-950 text-white shadow-[0_10px_22px_rgba(15,23,42,0.16)]"
-                                  : "text-slate-500"
-                              )}
-                            >
-                              <Icon className="size-4" />
-                              <span>{item.label}</span>
-                            </button>
-                          )
-                        })}
+                      <button
+                        type="button"
+                        onClick={() => onOpenChange(false)}
+                        className="flex size-11 shrink-0 items-center justify-center rounded-[0.9rem] border border-slate-200 bg-white text-slate-600 shadow-sm"
+                        aria-label="Close"
+                      >
+                        <X className="size-4.5" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] font-bold text-slate-950">Design your product</p>
+                        <p className="truncate text-[11px] font-medium text-slate-500">
+                          Upload art, add text, then drag it into position.
+                        </p>
                       </div>
                       <button
                         type="button"
@@ -1308,6 +1258,31 @@ export function UploadDesignSheet({
                         aria-label="Delete selected layer"
                       >
                         <Trash2 className="size-4" />
+                      </button>
+                    </div>
+
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <label
+                        htmlFor="upload-design-file-input"
+                        onClick={() => {
+                          setActiveTab("uploads")
+                          setShowMobileToolPanel(false)
+                        }}
+                        className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[0.95rem] bg-slate-950 text-sm font-bold text-white shadow-[0_14px_28px_rgba(15,23,42,0.18)] transition active:scale-[0.99]"
+                      >
+                        <Upload className="size-4" />
+                        Upload art
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleAddSurfaceText()
+                          setShowMobileToolPanel(true)
+                        }}
+                        className="flex h-12 items-center justify-center gap-2 rounded-[0.95rem] border border-slate-200 bg-white text-sm font-bold text-slate-950 shadow-sm transition active:scale-[0.99]"
+                      >
+                        <Type className="size-4" />
+                        Add text
                       </button>
                     </div>
 
@@ -1342,7 +1317,7 @@ export function UploadDesignSheet({
                         className="flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-600"
                       >
                         {showMobileToolPanel ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-                        {showMobileToolPanel ? "Hide" : "Tools"}
+                        {showMobileToolPanel ? "Hide layers" : "Layers"}
                       </button>
                     </div>
                   </div>
@@ -1370,14 +1345,13 @@ export function UploadDesignSheet({
                       <div className="space-y-3 px-3 py-3">
                         {activeTab === "uploads" ? (
                           <>
-                            <Button
-                              type="button"
-                              onClick={() => fileInputRef.current?.click()}
-                              className="h-11 w-full rounded-[0.9rem] bg-slate-950 text-sm font-semibold text-white hover:bg-slate-900"
+                            <label
+                              htmlFor="upload-design-file-input"
+                              className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-[0.9rem] bg-slate-950 text-sm font-semibold text-white hover:bg-slate-900 active:bg-slate-800 transition"
                             >
                               <Upload className="size-4" />
                               Upload artwork
-                            </Button>
+                            </label>
                             {imageLayers.length > 0 ? (
                               <div className="grid gap-2">
                                 {imageLayers.slice(0, 5).map((layer) => (
@@ -1456,6 +1430,8 @@ export function UploadDesignSheet({
                                 <div className="flex items-center gap-3 rounded-[0.95rem] border border-slate-200 bg-slate-50 px-3 py-3">
                                   <input
                                     type="color"
+                                    aria-label="Text color"
+                                    title="Text color"
                                     value={selectedTextLayer.color ?? "#0F172A"}
                                     onChange={(event) => updateSelectedTextLayer({ color: event.target.value })}
                                     className="h-10 w-12 rounded-md border-0 bg-transparent p-0"
@@ -1510,7 +1486,7 @@ export function UploadDesignSheet({
                   ) : null}
                 </section>
               ) : (
-                <section className="mx-auto w-full max-w-[18rem] pb-20 xl:absolute xl:right-0 xl:top-6 xl:z-20 xl:w-[11.5rem] xl:max-w-none sm:pb-0">
+                <section className="w-[11.5rem] shrink-0">
                   <ModelPipPreview
                     modelPath={selectedModelPath}
                     onSurfaceInfoChange={setSurfaceInfo}

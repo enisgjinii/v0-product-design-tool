@@ -150,6 +150,11 @@ const CAMERA_FOV = 42
 const CAMERA_HISTORY_LIMIT = 50
 const MODEL_FLOOR_OFFSET = 0.001
 const SHADOW_Y = 0
+const MOBILE_MAX_DPR = 2
+const DESKTOP_MAX_DPR = 1.75
+const LOW_MEMORY_MAX_DPR = 1.5
+
+THREE.Cache.enabled = true
 
 const dracoLoader = new DRACOLoader()
 dracoLoader.setDecoderPath("/draco/")
@@ -161,6 +166,39 @@ const modelSourcePromiseCache = new Map<string, Promise<THREE.Object3D>>()
 const resolvedModelSourceCache = new Map<string, THREE.Object3D>()
 let manifestModelPathsPromise: Promise<string[]> | null = null
 const scheduledRelatedPreloads = new Set<string>()
+
+function getDeviceMemoryGb() {
+  if (typeof navigator === "undefined") return null
+
+  const navigatorWithMemory = navigator as Navigator & {
+    deviceMemory?: number
+  }
+
+  return typeof navigatorWithMemory.deviceMemory === "number" ? navigatorWithMemory.deviceMemory : null
+}
+
+function getRendererDpr(isMobile: boolean) {
+  if (typeof window === "undefined") return 1
+
+  const deviceMemoryGb = getDeviceMemoryGb()
+  const maxDpr =
+    deviceMemoryGb !== null && deviceMemoryGb <= 4
+      ? LOW_MEMORY_MAX_DPR
+      : isMobile
+        ? MOBILE_MAX_DPR
+        : DESKTOP_MAX_DPR
+
+  return clamp(window.devicePixelRatio || 1, 1, maxDpr)
+}
+
+function configureRendererQuality(renderer: THREE.WebGLRenderer, isMobile: boolean) {
+  renderer.setPixelRatio(getRendererDpr(isMobile))
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1
+}
 
 function normalizeModelAssetPath(path: string) {
   return encodeURI(path)
@@ -366,8 +404,6 @@ function scheduleRelatedModelPreload(modelPath: string) {
 function disposeModelResources(root: THREE.Object3D) {
   root.traverse((child: THREE.Object3D) => {
     if (!(child instanceof THREE.Mesh)) return
-
-    child.geometry?.dispose()
 
     if (Array.isArray(child.material)) {
       child.material.forEach((material: THREE.Material) => material.dispose())
@@ -1383,6 +1419,7 @@ export function MockupCanvas({
       // Update renderer and camera when size changes
       if (glRef.current && cameraRef.current && sceneRef.current) {
         try {
+          glRef.current.setPixelRatio(getRendererDpr(isMobile))
           glRef.current.setSize(newSize.width, newSize.height, false)
           cameraRef.current.aspect = newSize.width / Math.max(newSize.height, 1)
           cameraRef.current.updateProjectionMatrix()
@@ -1412,7 +1449,7 @@ export function MockupCanvas({
           return newSize
         })
         viewportStabilizeTimeoutRef.current = null
-      }, 140)
+      }, 60)
     }
 
     updateSize()
@@ -1440,7 +1477,7 @@ export function MockupCanvas({
         viewportStabilizeTimeoutRef.current = null
       }
     }
-  }, [])
+  }, [isMobile])
 
   useEffect(() => {
     applyClearSpec(overriddenClearSpecRef.current ?? clearSpec)
@@ -1478,7 +1515,7 @@ export function MockupCanvas({
     }
 
     void getOrLoadModelSourceWithFallback(modelPath)
-      .then(({ source, resolvedPath, usedFallback }) => {
+      .then(async ({ source, resolvedPath, usedFallback }) => {
         if (cancelled) return
 
         if (usedFallback) {
@@ -1514,6 +1551,13 @@ export function MockupCanvas({
           Boolean(printTextureCanvas),
           Boolean(capPrintTextureCanvas)
         )
+        if (glRef.current && sceneRef.current && cameraRef.current) {
+          await glRef.current.compileAsync(instance, cameraRef.current, sceneRef.current).catch(() => undefined)
+        }
+        if (cancelled) {
+          disposeModelResources(instance)
+          return
+        }
         setModelInstance((previous) => {
           if (previous) {
             disposeModelResources(previous)
@@ -1653,9 +1697,7 @@ export function MockupCanvas({
     const currentModel = modelInstanceRef.current
     if (!renderer || !scene) return
 
-    renderer.outputColorSpace = THREE.SRGBColorSpace
-    renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    configureRendererQuality(renderer, isMobile)
 
     environmentRef.current?.dispose()
     environmentRef.current = createStudioEnvironment(renderer)
@@ -1684,6 +1726,7 @@ export function MockupCanvas({
     activeModelPath,
     capPrintTextureCanvas,
     extraFinishes,
+    isMobile,
     labelFinishes,
     printTextureCanvas,
     productColor,
@@ -1900,7 +1943,7 @@ export function MockupCanvas({
           "relative z-10 h-full w-full bg-transparent",
           isMobile ? "touch-pan-y" : "touch-none"
         )}
-        dpr={[1, 1.25]}
+        dpr={getRendererDpr(isMobile)}
         gl={{
           alpha: true,
           antialias: true,
@@ -1912,9 +1955,7 @@ export function MockupCanvas({
           glRef.current = gl
           sceneRef.current = scene
           webglCanvasRef.current = gl.domElement
-          gl.outputColorSpace = THREE.SRGBColorSpace
-          gl.shadowMap.enabled = true
-          gl.shadowMap.type = THREE.PCFSoftShadowMap
+          configureRendererQuality(gl, isMobile)
 
           environmentRef.current?.dispose()
           environmentRef.current = createStudioEnvironment(gl)

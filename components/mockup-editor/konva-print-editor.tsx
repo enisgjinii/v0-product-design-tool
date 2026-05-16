@@ -716,16 +716,16 @@ export function KonvaPrintEditor({
 
       {!hasDesign ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <button
-            type="button"
+          <label
+            htmlFor="upload-design-file-input"
             onClick={onRequestUpload}
-            className="pointer-events-auto flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white/92 px-4 py-4 text-center shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow-md"
+            className="pointer-events-auto cursor-pointer flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white/92 px-4 py-4 text-center shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:shadow-md"
           >
             <ImagePlus className="size-7 text-slate-500" />
             <div>
               <p className="text-sm font-semibold text-slate-950">Upload</p>
             </div>
-          </button>
+          </label>
         </div>
       ) : null}
 

@@ -123,3 +123,40 @@
     @apply bg-background text-foreground;
   }
 }
+
+.artboard-watermark {
+  background-image: url('/PackTHC Logo - DARK.png');
+  background-position: 0 0;
+  background-repeat: repeat;
+  background-size: 132px auto;
+  opacity: 0.05;
+}
+
+.artboard-face-frame {
+  height: var(--face-h);
+  left: var(--face-l);
+  top: var(--face-t);
+  width: var(--face-w);
+}
+
+.artboard-h-guide {
+  left: var(--hg-l);
+  top: var(--hg-t);
+  width: var(--hg-w);
+}
+
+.artboard-v-guide {
+  height: var(--vg-h);
+  left: var(--vg-l);
+  top: var(--vg-t);
+}
+
+.artboard-w-label {
+  left: var(--wl-l);
+  top: var(--wl-t);
+}
+
+.artboard-h-label {
+  left: var(--hl-l);
+  top: var(--hl-t);
+}

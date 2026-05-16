@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { put } from "@vercel/blob"
 import { NextResponse } from "next/server"
+import { promises as fs } from "node:fs"
+import path from "node:path"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -69,18 +71,30 @@ function sanitizeMetadata(input: unknown) {
   }
 }
 
-async function uploadFile(path: string, file: File) {
-  const arrayBuffer = await file.arrayBuffer()
+async function uploadData(pathname: string, buffer: Buffer, contentType: string) {
+  // Use local file system in development to avoid Vercel Blob private store errors and timeouts
+  if (process.env.NODE_ENV === "development") {
+    const fullPath = path.join(process.cwd(), "public", pathname)
+    await fs.mkdir(path.dirname(fullPath), { recursive: true })
+    await fs.writeFile(fullPath, buffer)
+    return { url: `/${pathname}` }
+  }
 
-  return put(path, Buffer.from(arrayBuffer), {
+  // Fallback to Vercel Blob in production
+  return put(pathname, buffer, {
     access: "public",
     addRandomSuffix: false,
-    contentType: file.type || "application/octet-stream",
+    contentType,
   })
 }
 
+async function uploadFile(pathname: string, file: File) {
+  const arrayBuffer = await file.arrayBuffer()
+  return uploadData(pathname, Buffer.from(arrayBuffer), file.type || "application/octet-stream")
+}
+
 export async function POST(request: Request) {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN && process.env.NODE_ENV !== "development") {
     return NextResponse.json(
       {
         error: "Artwork storage is not configured yet. Add BLOB_READ_WRITE_TOKEN to continue.",
@@ -135,11 +149,11 @@ export async function POST(request: Request) {
       ...parsedMetadata,
     }
 
-    const uploadedManifest = await put(`${uploadPrefix}/design-manifest.json`, JSON.stringify(manifest), {
-      access: "public",
-      addRandomSuffix: false,
-      contentType: "application/json",
-    })
+    const uploadedManifest = await uploadData(
+      `${uploadPrefix}/design-manifest.json`,
+      Buffer.from(JSON.stringify(manifest), "utf-8"),
+      "application/json"
+    )
 
     return NextResponse.json({
       assets,
