@@ -7,6 +7,15 @@ export const panelTransition: Transition = {
   ease: MOTION_EASE,
 }
 
+export const responsiveMotionTransition: Transition = {
+  duration: 0.26,
+  ease: MOTION_EASE,
+}
+
+export const reducedMotionTransition: Transition = {
+  duration: 0.01,
+}
+
 export const fadeUpVariants: Variants = {
   hidden: { opacity: 0, y: 18 },
   visible: {
@@ -72,6 +81,33 @@ export const slideUpVariants: Variants = {
     transition: {
       duration: 0.2,
       ease: "easeInOut",
+    },
+  },
+}
+
+export const scaleFadeVariants: Variants = {
+  hidden: { opacity: 0, scale: 0.96 },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    transition: responsiveMotionTransition,
+  },
+  exit: {
+    opacity: 0,
+    scale: 0.98,
+    transition: {
+      duration: 0.16,
+      ease: "easeInOut",
+    },
+  },
+}
+
+export const staggerContainerVariants: Variants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.035,
+      delayChildren: 0.04,
     },
   },
 }

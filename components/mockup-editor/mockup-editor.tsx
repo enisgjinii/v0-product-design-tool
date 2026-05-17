@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react"
+import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m, useReducedMotion } from "motion/react"
 import { useIsMobile } from "@/components/ui/use-mobile"
 import { EditorSidebar } from "./editor-sidebar"
 import { EditPanel } from "./edit-panel"
@@ -11,7 +11,7 @@ import { ColorPanel } from "./color-panel"
 import { BackgroundPanel } from "./background-panel"
 import { ExportPanel } from "./export-panel"
 import { MorePanel } from "./more-panel"
-import { AiPanel } from "./ai-panel"
+
 import { MockupCanvas, type MockupExportHandle } from "./mockup-canvas"
 import { CanvasErrorBoundary } from "./canvas-error-boundary"
 import { UploadDesignSheet } from "./upload-design-sheet"
@@ -31,7 +31,15 @@ import {
   type PrintSurfaceInfo,
   type PrintSurfaceDimensions,
 } from "./print-surface"
-import { fadeVariants, fadeUpVariants, slideLeftVariants, slideUpVariants } from "@/lib/motion"
+import {
+  fadeVariants,
+  fadeUpVariants,
+  reducedMotionTransition,
+  responsiveMotionTransition,
+  scaleFadeVariants,
+  slideLeftVariants,
+  slideUpVariants,
+} from "@/lib/motion"
 import { MODEL_OPTIONS } from "./models-catalog"
 
 type ManifestModel = {
@@ -263,10 +271,9 @@ export function MockupEditor() {
   const [printPreviewUrl, setPrintPreviewUrl] = useState<string | null>(null)
   const [capPrintPreviewUrl, setCapPrintPreviewUrl] = useState<string | null>(null)
   const [memoryWarning, setMemoryWarning] = useState<string | null>(null)
-  const mobileChromeHeight = "5.75rem"
+  const mobileChromeHeight = "clamp(5.25rem, 12svh, 6.25rem)"
 
   const mobileTabLabels: Record<EditorSession["activeTab"], string> = {
-    ai: "AI",
     background: "Background",
     color: "Color",
     edit: "Design",
@@ -580,38 +587,7 @@ export function MockupEditor() {
     }))
   }, [])
 
-  const handleApplyAiImage = useCallback((imageDataUrl: string) => {
-    setSession((prev) => {
-      const width = 0.72
-      const height = 0.72
-      const newLayer: Layer = {
-        height,
-        id: `layer-${Date.now()}`,
-        type: "image",
-        name: "AI Generated Label",
-        preview: imageDataUrl,
-        surface: "main",
-        width,
-        x: (1 - width) / 2,
-        y: (1 - height) / 2,
-      }
-      return {
-        ...prev,
-        activeTab: "edit",
-        labelImage: imageDataUrl,
-        layers: [...prev.layers, newLayer],
-      }
-    })
-  }, [])
 
-  const handleApplyAiBackgroundImage = useCallback((imageDataUrl: string) => {
-    setSession((prev) => ({
-      ...prev,
-      activeTab: "background",
-      backgroundImage: imageDataUrl,
-      backgroundImageFit: "cover",
-    }))
-  }, [])
 
   const handleClearAll = useCallback(() => {
     setSession((prev) => ({
@@ -815,13 +791,6 @@ export function MockupEditor() {
             onStickerMaterialsChange={handleStickerMaterialsChange}
           />
         )
-      case "ai":
-        return (
-          <AiPanel
-            onApplyImage={handleApplyAiImage}
-            onApplyBackgroundImage={handleApplyAiBackgroundImage}
-          />
-        )
       default:
         return (
           <EditPanel
@@ -850,12 +819,14 @@ export function MockupEditor() {
   return (
     <CanvasErrorBoundary>
       <LazyMotion features={domAnimation}>
-        <m.div
-          className="relative h-screen w-screen overflow-hidden bg-background"
-          initial={shouldReduceMotion ? false : "hidden"}
-          animate={shouldReduceMotion ? undefined : "visible"}
-          variants={fadeVariants}
-        >
+        <MotionConfig transition={shouldReduceMotion ? reducedMotionTransition : responsiveMotionTransition}>
+          <m.div
+            className="relative h-[100svh] min-h-[32rem] w-screen overflow-hidden bg-background md:h-[100dvh] md:min-h-[38rem]"
+            initial={shouldReduceMotion ? false : "hidden"}
+            animate={shouldReduceMotion ? undefined : "visible"}
+            variants={fadeVariants}
+            layout
+          >
           <CanvasErrorBoundary>
             <MockupCanvas
               labelImage={labelImage}
@@ -897,7 +868,7 @@ export function MockupEditor() {
                 animate={shouldReduceMotion ? undefined : "visible"}
                 exit={shouldReduceMotion ? undefined : "exit"}
                 variants={fadeUpVariants}
-                className="pointer-events-none absolute left-1/2 top-4 z-40 -translate-x-1/2 rounded-full border border-amber-200 bg-amber-50/95 px-4 py-2 text-sm font-medium text-amber-900 shadow-[0_10px_30px_rgba(15,23,42,0.12)] backdrop-blur"
+                className="pointer-events-none absolute left-1/2 top-[calc(env(safe-area-inset-top)+0.75rem)] z-40 w-[min(calc(100vw-1.5rem),42rem)] -translate-x-1/2 rounded-2xl border border-amber-200 bg-amber-50/95 px-4 py-2 text-center text-xs font-medium text-amber-900 shadow-[0_10px_30px_rgba(15,23,42,0.12)] backdrop-blur sm:rounded-full sm:text-sm"
               >
                 {memoryWarning}
               </m.div>
@@ -925,56 +896,56 @@ export function MockupEditor() {
             ) : null}
           </AnimatePresence>
 
-      <UploadDesignSheet
-        open={isUploadDesignOpen}
-        onOpenChange={setIsUploadDesignOpen}
-        layers={layers}
-        printPreviewUrl={printPreviewUrl}
-        printSurfaceDimensions={printSurfaceDimensions}
-        capPrintPreviewUrl={capPrintPreviewUrl}
-        capPrintSurfaceDimensions={capPrintSurfaceDimensions}
-        selectedModelPath={selectedModelPath}
-        printTextureCanvas={mainPrintDesignCanvas}
-        printTextureVersion={printPreviewUrl}
-        capPrintTextureCanvas={capPrintDesignCanvas}
-        capPrintTextureVersion={capPrintPreviewUrl}
-        productColor={productColor}
-        selectedMaterial={selectedMaterial}
-        labelFinishes={labelFinishes}
-        extraFinishes={extraFinishes}
-        stickerMaterials={stickerMaterials}
-        onLayersChange={(nextLayers) =>
-          updateSession((prev) => ({
-            ...prev,
-            labelImage: nextLayers.find((layer) => layer.type === "image" && layer.preview)?.preview ?? null,
-            layers: nextLayers,
-          }))
-        }
-      />
+          <UploadDesignSheet
+            open={isUploadDesignOpen}
+            onOpenChange={setIsUploadDesignOpen}
+            layers={layers}
+            printPreviewUrl={printPreviewUrl}
+            printSurfaceDimensions={printSurfaceDimensions}
+            capPrintPreviewUrl={capPrintPreviewUrl}
+            capPrintSurfaceDimensions={capPrintSurfaceDimensions}
+            selectedModelPath={selectedModelPath}
+            printTextureCanvas={mainPrintDesignCanvas}
+            printTextureVersion={printPreviewUrl}
+            capPrintTextureCanvas={capPrintDesignCanvas}
+            capPrintTextureVersion={capPrintPreviewUrl}
+            productColor={productColor}
+            selectedMaterial={selectedMaterial}
+            labelFinishes={labelFinishes}
+            extraFinishes={extraFinishes}
+            stickerMaterials={stickerMaterials}
+            onLayersChange={(nextLayers) =>
+              updateSession((prev) => ({
+                ...prev,
+                labelImage: nextLayers.find((layer) => layer.type === "image" && layer.preview)?.preview ?? null,
+                layers: nextLayers,
+              }))
+            }
+          />
 
-      <PricingFab
-        selectedModelPath={selectedModelPath}
-        selectedMaterial={selectedMaterial}
-        productColor={productColor}
-        labelFinishes={labelFinishes}
-        extraFinishes={extraFinishes}
-        stickerMaterials={stickerMaterials}
-        layers={layers}
-        printSurfaceDimensions={printSurfaceDimensions}
-        capPrintSurfaceDimensions={capPrintSurfaceDimensions}
-        printTextureCanvas={mainPrintDesignCanvas}
-        capPrintTextureCanvas={capPrintDesignCanvas}
-        printPreviewUrl={printPreviewUrl}
-        capPrintPreviewUrl={capPrintPreviewUrl}
-        mobileCompact={isMobile}
-        mobileBottomOffset={
-          isMobile
-            ? isPanelOpen
-              ? "calc(50dvh + 2.5rem)"
-              : "calc(env(safe-area-inset-bottom) + 8.75rem)"
-            : undefined
-        }
-      />
+          <PricingFab
+            selectedModelPath={selectedModelPath}
+            selectedMaterial={selectedMaterial}
+            productColor={productColor}
+            labelFinishes={labelFinishes}
+            extraFinishes={extraFinishes}
+            stickerMaterials={stickerMaterials}
+            layers={layers}
+            printSurfaceDimensions={printSurfaceDimensions}
+            capPrintSurfaceDimensions={capPrintSurfaceDimensions}
+            printTextureCanvas={mainPrintDesignCanvas}
+            capPrintTextureCanvas={capPrintDesignCanvas}
+            printPreviewUrl={printPreviewUrl}
+            capPrintPreviewUrl={capPrintPreviewUrl}
+            mobileCompact={isMobile}
+            mobileBottomOffset={
+              isMobile
+                ? isPanelOpen
+                  ? "calc(50svh + 2rem)"
+                  : "calc(env(safe-area-inset-bottom) + 8.75rem)"
+                : undefined
+            }
+          />
 
           {isMobile ? (
             <>
@@ -986,9 +957,13 @@ export function MockupEditor() {
                     animate={shouldReduceMotion ? undefined : "visible"}
                     exit={shouldReduceMotion ? undefined : "exit"}
                     variants={slideUpVariants}
-                    className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.9rem)] z-20 px-3"
+                    className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.9rem)] z-20 px-2.5 min-[390px]:px-3"
                   >
-                    <div className="pointer-events-auto mx-auto max-w-[30rem] overflow-hidden rounded-[1.3rem] border border-slate-200 bg-white/98 shadow-[0_18px_48px_rgba(15,23,42,0.16)] backdrop-blur">
+                    <m.div
+                      layout
+                      variants={scaleFadeVariants}
+                      className="pointer-events-auto mx-auto max-w-[34rem] overflow-hidden rounded-[1.15rem] border border-slate-200 bg-white/98 shadow-[0_18px_48px_rgba(15,23,42,0.16)] backdrop-blur min-[390px]:rounded-[1.3rem]"
+                    >
                       <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-slate-950">{mobileTabLabels[activeTab]}</p>
@@ -1006,6 +981,8 @@ export function MockupEditor() {
                         className="[&>*]:h-full [&>*]:w-full [&>*]:max-w-none [&>*]:rounded-none [&>*]:border-0 [&>*]:shadow-none"
                         style={{
                           height: `calc(50dvh - ${mobileChromeHeight} - env(safe-area-inset-bottom))`,
+                          maxHeight: "min(28rem, calc(100svh - 13rem))",
+                          minHeight: "13rem",
                         }}
                       >
                         <AnimatePresence mode="wait" initial={false}>
@@ -1021,7 +998,7 @@ export function MockupEditor() {
                           </m.div>
                         </AnimatePresence>
                       </div>
-                    </div>
+                    </m.div>
                   </m.div>
                 ) : null}
               </AnimatePresence>
@@ -1036,6 +1013,7 @@ export function MockupEditor() {
                         animate={shouldReduceMotion ? undefined : "visible"}
                         exit={shouldReduceMotion ? undefined : "exit"}
                         variants={fadeUpVariants}
+                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
                         className="mb-2 flex items-center justify-between rounded-full border border-slate-200/90 bg-white/92 px-3 py-2 shadow-[0_14px_36px_rgba(15,23,42,0.12)] backdrop-blur"
                       >
                         <div className="min-w-0">
@@ -1064,10 +1042,11 @@ export function MockupEditor() {
             </>
           ) : (
             <m.div
-              className="pointer-events-none absolute left-4 top-1/2 z-20 -translate-y-1/2"
+              className="pointer-events-none absolute left-4 top-1/2 z-20 -translate-y-1/2 xl:left-6"
               initial={shouldReduceMotion ? false : "hidden"}
               animate={shouldReduceMotion ? undefined : "visible"}
               variants={slideLeftVariants}
+              layout
             >
               <div className="pointer-events-auto flex items-start gap-2.5">
                 <EditorSidebar
@@ -1119,7 +1098,8 @@ export function MockupEditor() {
               </div>
             </m.div>
           )}
-        </m.div>
+          </m.div>
+        </MotionConfig>
       </LazyMotion>
     </CanvasErrorBoundary>
   )

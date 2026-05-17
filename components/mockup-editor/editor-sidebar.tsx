@@ -4,7 +4,6 @@ import { useRef } from "react"
 import Image from "next/image"
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react"
 import {
-  Bot,
   Pencil,
   Box,
   Palette,
@@ -16,7 +15,6 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
 import { useIsMobile } from "@/components/ui/use-mobile"
 import { fadeUpVariants } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -39,7 +37,6 @@ const sidebarItems: SidebarItem[] = [
 
 const mobileSidebarItems: SidebarItem[] = [
   ...sidebarItems,
-  { id: "ai", icon: <Bot className="size-4" />, label: "AI" },
 ]
 
 interface EditorSidebarProps {
@@ -178,31 +175,7 @@ export function EditorSidebar({ activeTab, onTabChange }: EditorSidebarProps) {
             </m.div>
           ))}
 
-          <Separator className="my-1.5 bg-slate-200" />
 
-          <m.div
-            initial={shouldReduceMotion ? false : { opacity: 0, x: -8 }}
-            animate={shouldReduceMotion ? undefined : { opacity: 1, x: 0 }}
-            transition={shouldReduceMotion ? undefined : { delay: 0.2, duration: 0.22 }}
-            whileHover={shouldReduceMotion ? undefined : { x: 1 }}
-            whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onTabChange("ai")}
-              className={cn(
-                "h-9 w-full flex-col gap-0.5 rounded-[0.9rem] px-1 text-[8px] shadow-none",
-                activeTab === "ai"
-                  ? "bg-slate-950 text-white hover:bg-slate-950"
-                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              )}
-              aria-pressed={activeTab === "ai"}
-            >
-              <Bot className="size-4" />
-              <span className="font-medium">AI</span>
-            </Button>
-          </m.div>
         </Card>
       </m.div>
     </LazyMotion>

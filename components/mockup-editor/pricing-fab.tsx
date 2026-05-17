@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
+import { m, useReducedMotion } from "motion/react"
 import { BadgeDollarSign } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { PriceTable } from "./price-table"
 import { type Layer } from "./editor-session"
 import { hasRenderableDesign, type PrintSurfaceDimensions } from "./print-surface"
+import { scaleFadeVariants } from "@/lib/motion"
 
 interface PricingFabProps {
   selectedModelPath?: string
@@ -103,6 +105,7 @@ export function PricingFab({
   mobileBottomOffset,
 }: PricingFabProps) {
   const searchParams = useSearchParams()
+  const shouldReduceMotion = useReducedMotion()
   const [open, setOpen] = useState(false)
   const uploadCacheRef = useRef<{ key: string; properties: Record<string, string> } | null>(null)
   const uploadInFlightRef = useRef<Promise<Record<string, string>> | null>(null)
@@ -367,20 +370,26 @@ export function PricingFab({
   )
 
   const mobileBottomClass =
-    mobileBottomOffset === "calc(50dvh + 2.5rem)"
-      ? "bottom-[calc(50dvh+2.5rem)]"
+    mobileBottomOffset === "calc(50svh + 2rem)"
+      ? "bottom-[calc(50svh+2rem)]"
       : mobileBottomOffset === "calc(env(safe-area-inset-bottom) + 8.75rem)"
         ? "bottom-[calc(env(safe-area-inset-bottom)+8.75rem)]"
         : "bottom-4"
 
   return (
     <>
-      <div
+      <m.div
         className={`pointer-events-none absolute right-4 z-40 ${mobileBottomClass}`}
+        initial={shouldReduceMotion ? false : "hidden"}
+        animate={shouldReduceMotion ? undefined : "visible"}
+        variants={scaleFadeVariants}
+        layout
       >
-        <button
+        <m.button
           type="button"
           onClick={() => setOpen(true)}
+          whileHover={shouldReduceMotion ? undefined : { y: -2, scale: 1.01 }}
+          whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
           className={[
             "pointer-events-auto flex items-center gap-2 rounded-full bg-slate-950 font-medium text-white shadow-[0_18px_42px_rgba(15,23,42,0.22)] transition hover:bg-slate-900",
             mobileCompact ? "h-10 px-3 text-xs" : "h-12 px-4 text-sm",
@@ -389,8 +398,8 @@ export function PricingFab({
         >
           <BadgeDollarSign className={mobileCompact ? "size-4" : "size-4.5"} />
           Pricing
-        </button>
-      </div>
+        </m.button>
+      </m.div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[min(88vh,900px)] w-[min(100%-1rem,32rem)] gap-0 overflow-hidden rounded-[1.5rem] border-slate-200 bg-[#f8fafc] p-0 shadow-[0_22px_70px_rgba(15,23,42,0.28)] sm:max-w-[32rem] flex flex-col">

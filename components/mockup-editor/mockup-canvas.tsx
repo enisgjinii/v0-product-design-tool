@@ -575,6 +575,12 @@ function cloneMeshMaterials(root: THREE.Object3D) {
 
     child.castShadow = true
     child.receiveShadow = false
+    child.frustumCulled = true
+
+    if (child.geometry) {
+      if (!child.geometry.boundingBox) child.geometry.computeBoundingBox()
+      if (!child.geometry.boundingSphere) child.geometry.computeBoundingSphere()
+    }
 
     if (Array.isArray(child.material)) {
       child.material = child.material.map((material: THREE.Material) => material.clone())
@@ -785,7 +791,7 @@ function SceneContents({
   const lightTargetRef = useRef(new THREE.Object3D())
   const cachedAnimTypeRef = useRef<string | null>(null)
   const cachedAnimPresetRef = useRef<ReturnType<typeof parseAnimationPreset> | null>(null)
-  const { camera, gl } = useThree()
+  const { camera, gl, invalidate } = useThree()
 
   useFrame(() => {
     const rotationGroup = rotationGroupRef.current
@@ -796,10 +802,13 @@ function SceneContents({
 
     if (!rotationGroup || !zoomGroup || !layout) {
       controls?.update()
+      invalidate()
       return
     }
 
     const anim = animationActiveRef.current
+    const isCameraTransitioning = Boolean(cameraTransitionRef.current)
+    const needsContinuousRender = Boolean(anim) || autoRotate || isCameraTransitioning
     const autoFacingDelta = autoPrintRotationRef.current - autoPrintRotationAnimatedRef.current
     autoPrintRotationAnimatedRef.current += autoFacingDelta * 0.1
     const baseRotY = ((rotationRef.current + autoPrintRotationAnimatedRef.current) * Math.PI) / 180
@@ -964,6 +973,10 @@ function SceneContents({
     }
 
     controls?.update()
+
+    if (needsContinuousRender) {
+      invalidate()
+    }
   })
 
   useEffect(() => {
@@ -975,8 +988,10 @@ function SceneContents({
     // Disable automatic wheel zoom to prevent scroll hijacking on page
     // Wheel zoom will only work with Ctrl/Cmd held down (see custom wheel handler below)
     controls.enableZoom = false
+    const invalidateOnControlsChange = () => invalidate()
     controls.addEventListener("start", onControlsInteractionStart)
     controls.addEventListener("end", onControlsInteractionEnd)
+    controls.addEventListener("change", invalidateOnControlsChange)
     controlsRef.current = controls
 
     // Custom wheel handler to allow page scrolling while keeping Ctrl+Wheel for zoom
@@ -1029,10 +1044,11 @@ function SceneContents({
       gl.domElement.removeEventListener("wheel", handleWheel)
       controls.removeEventListener("start", onControlsInteractionStart)
       controls.removeEventListener("end", onControlsInteractionEnd)
+      controls.removeEventListener("change", invalidateOnControlsChange)
       controls.dispose()
       controlsRef.current = null
     }
-  }, [camera, controlsRef, gl.domElement, onControlsInteractionEnd, onControlsInteractionStart])
+  }, [camera, controlsRef, gl.domElement, invalidate, onControlsInteractionEnd, onControlsInteractionStart])
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -1067,7 +1083,8 @@ function SceneContents({
     controls.autoRotate = autoRotate
     controls.autoRotateSpeed = 1.1
     controls.update()
-  }, [autoRotate, controlsRef])
+    invalidate()
+  }, [autoRotate, controlsRef, invalidate])
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -1102,8 +1119,8 @@ function SceneContents({
         position={layout ? layout.lightPosition.toArray() : [4, 6, 4]}
         ref={lightRef}
         shadow-bias={-0.0002}
-        shadow-mapSize-height={2048}
-        shadow-mapSize-width={2048}
+        shadow-mapSize-height={isMobile ? 768 : 1024}
+        shadow-mapSize-width={isMobile ? 768 : 1024}
         target={lightTargetRef.current}
       />
       <directionalLight intensity={0.42} position={[-3, 2, -2]} />
@@ -1134,6 +1151,19 @@ function SceneContents({
       </group>
     </>
   )
+}
+
+function DemandRenderInvalidator({ dependencies }: { dependencies: readonly unknown[] }) {
+  const { invalidate } = useThree()
+
+  useEffect(() => {
+    invalidate()
+    // The dependency list is intentionally passed by the caller so scene-level
+    // invalidation stays explicit as editor controls evolve.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invalidate, ...dependencies])
+
+  return null
 }
 
 export function MockupCanvas({
@@ -1772,6 +1802,35 @@ export function MockupCanvas({
     rotationRef.current = rotation
   }, [rotation])
 
+  const renderInvalidationDependencies = [
+    activeModelPath,
+    backgroundImage,
+    backgroundImageFit,
+    capPrintTextureVersion,
+    customBackgroundColor,
+    customGradientAngle,
+    customGradientEnd,
+    customGradientStart,
+    customGradientType,
+    extraFinishes.join("|"),
+    gridColors.major,
+    gridColors.minor,
+    hasMeasuredViewport,
+    interactionMode,
+    labelFinishes.join("|"),
+    layout,
+    loadState,
+    modelInstance,
+    printTextureVersion,
+    productColor,
+    rotation,
+    selectedBackground,
+    selectedMaterial,
+    stickerMaterials.join("|"),
+    webglStatus,
+    zoom,
+  ] as const
+
   useEffect(() => {
     if (!exportRef) return
 
@@ -1946,10 +2005,11 @@ export function MockupCanvas({
         dpr={getRendererDpr(isMobile)}
         gl={{
           alpha: true,
-          antialias: true,
+          antialias: !isMobile,
           powerPreference: "high-performance",
-          preserveDrawingBuffer: true,
+          preserveDrawingBuffer: false,
         }}
+        frameloop="demand"
         onCreated={({ camera, gl, scene }) => {
           cameraRef.current = camera as THREE.PerspectiveCamera
           glRef.current = gl
@@ -1965,6 +2025,7 @@ export function MockupCanvas({
         }}
         shadows
       >
+        <DemandRenderInvalidator dependencies={renderInvalidationDependencies} />
         <SceneContents
           animationActiveRef={animationActiveRef}
           autoRotate={autoRotate}
