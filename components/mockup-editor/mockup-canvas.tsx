@@ -195,7 +195,7 @@ function configureRendererQuality(renderer: THREE.WebGLRenderer, isMobile: boole
   renderer.setPixelRatio(getRendererDpr(isMobile))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
 }
@@ -2023,7 +2023,7 @@ export function MockupCanvas({
           applyRendererClearColor(gl, currentClearSpecRef.current)
           setSceneReady(true)
         }}
-        shadows
+        shadows="basic"
       >
         <DemandRenderInvalidator dependencies={renderInvalidationDependencies} />
         <SceneContents

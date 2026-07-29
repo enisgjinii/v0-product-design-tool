@@ -412,12 +412,12 @@ function ModelPipPreview({
           onCreated={({ gl }) => {
             gl.outputColorSpace = THREE.SRGBColorSpace
             gl.shadowMap.enabled = true
-            gl.shadowMap.type = THREE.PCFSoftShadowMap
+            gl.shadowMap.type = THREE.PCFShadowMap
             environmentRef.current?.dispose()
             environmentRef.current = createStudioEnvironment(gl)
             gl.setClearColor("#000000", 0)
           }}
-        shadows
+        shadows="basic"
         >
           <PipScene environment={environmentRef.current?.texture ?? null} layout={layout} model={model} />
         </Canvas>
