@@ -1052,7 +1052,6 @@ export function MockupEditor() {
               initial={shouldReduceMotion ? false : "hidden"}
               animate={shouldReduceMotion ? undefined : "visible"}
               variants={slideLeftVariants}
-              layout
             >
               <div className="pointer-events-auto flex items-start gap-2.5">
                 <EditorSidebar
@@ -1060,7 +1059,7 @@ export function MockupEditor() {
                   onTabChange={handleSidebarTabChange}
                 />
                 <div className="relative flex items-start">
-                  <AnimatePresence mode="sync" initial={false}>
+                  <AnimatePresence mode="popLayout" initial={false}>
                     {isPanelOpen ? (
                       <m.div
                         key={`desktop-panel-${activeTab}`}
