@@ -3,12 +3,12 @@ import type { Transition, Variants } from "motion/react"
 export const MOTION_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
 export const panelTransition: Transition = {
-  duration: 0.34,
+  duration: 0.16,
   ease: MOTION_EASE,
 }
 
 export const responsiveMotionTransition: Transition = {
-  duration: 0.26,
+  duration: 0.18,
   ease: MOTION_EASE,
 }
 
@@ -28,7 +28,7 @@ export const fadeUpVariants: Variants = {
     pointerEvents: "none",
     y: 12,
     transition: {
-      duration: 0.2,
+      duration: 0.14,
       ease: "easeInOut",
     },
   },
@@ -64,7 +64,7 @@ export const slideLeftVariants: Variants = {
     pointerEvents: "none",
     x: -14,
     transition: {
-      duration: 0.2,
+      duration: 0.14,
       ease: "easeInOut",
     },
   },
@@ -81,7 +81,7 @@ export const slideUpVariants: Variants = {
     opacity: 0,
     y: 16,
     transition: {
-      duration: 0.2,
+      duration: 0.14,
       ease: "easeInOut",
     },
   },
@@ -98,7 +98,7 @@ export const scaleFadeVariants: Variants = {
     opacity: 0,
     scale: 0.98,
     transition: {
-      duration: 0.16,
+      duration: 0.12,
       ease: "easeInOut",
     },
   },
