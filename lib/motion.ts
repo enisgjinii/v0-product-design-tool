@@ -25,6 +25,7 @@ export const fadeUpVariants: Variants = {
   },
   exit: {
     opacity: 0,
+    pointerEvents: "none",
     y: 12,
     transition: {
       duration: 0.2,
@@ -60,6 +61,7 @@ export const slideLeftVariants: Variants = {
   },
   exit: {
     opacity: 0,
+    pointerEvents: "none",
     x: -14,
     transition: {
       duration: 0.2,

@@ -991,7 +991,7 @@ export function MockupEditor() {
                           minHeight: "13rem",
                         }}
                       >
-                        <AnimatePresence mode="wait" initial={false}>
+                        <AnimatePresence mode="sync" initial={false}>
                           <m.div
                             key={activeTab}
                             initial={shouldReduceMotion ? false : "hidden"}
@@ -1060,7 +1060,7 @@ export function MockupEditor() {
                   onTabChange={handleSidebarTabChange}
                 />
                 <div className="relative flex items-start">
-                  <AnimatePresence mode="wait" initial={false}>
+                  <AnimatePresence mode="sync" initial={false}>
                     {isPanelOpen ? (
                       <m.div
                         key={`desktop-panel-${activeTab}`}
