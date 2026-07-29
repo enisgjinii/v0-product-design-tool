@@ -15,5 +15,7 @@ for (const f of files) {
              const meshName = gltf.meshes[meshIndex].name;
              console.log(f, 'has node CGAB1-10MLV3.002 which uses mesh:', meshName);
         }
-    } catch(e) {}
+    } catch (_error) {
+        // Skip malformed model files while probing this historical node name.
+    }
 }

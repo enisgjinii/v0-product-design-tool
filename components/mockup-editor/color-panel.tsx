@@ -69,7 +69,7 @@ function rgbToHsl(r: number, g: number, b: number) {
   const d = max - min
   if (d === 0) return { h: 0, s: 0, l }
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-  let h = 0
+  let h: number
   switch (max) {
     case rd: h = (gd - bd) / d + (gd < bd ? 6 : 0); break
     case gd: h = (bd - rd) / d + 2; break
@@ -131,7 +131,9 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
       if (!stored) return
       const parsed = JSON.parse(stored) as string[]
       if (Array.isArray(parsed)) setSavedColors(parsed.filter(isValidHexColor).slice(0, 12))
-    } catch {}
+    } catch {
+      // Ignore invalid saved color data and fall back to an empty palette.
+    }
   }, [])
 
   const persistSavedColors = (next: string[]) => {
@@ -161,7 +163,9 @@ export function ColorPanel({ selectedColor, onColorChange }: ColorPanelProps) {
       await navigator.clipboard.writeText(selectedColor.toUpperCase())
       setCopied(true)
       setTimeout(() => setCopied(false), 1200)
-    } catch {}
+    } catch {
+      // Clipboard access can be denied by the browser or page permissions.
+    }
   }
 
   const selectedColorName = useMemo(

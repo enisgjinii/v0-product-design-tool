@@ -572,7 +572,9 @@ async function drawPlaceholderState(
       strongWatermark,
       mirrorX
     )
-  } catch {}
+  } catch {
+    // Keep placeholder rendering usable if the watermark image cannot load.
+  }
 
   context.save()
   if (mirrorX) {

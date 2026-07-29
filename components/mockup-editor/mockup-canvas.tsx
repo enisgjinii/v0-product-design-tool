@@ -1549,7 +1549,7 @@ export function MockupCanvas({
         if (cancelled) return
 
         if (usedFallback) {
-          console.warn(`Resolved missing model path \"${modelPath}\" to \"${resolvedPath}\".`)
+          console.warn(`Resolved missing model path "${modelPath}" to "${resolvedPath}".`)
         }
 
         const instance = cloneSkeleton(source)

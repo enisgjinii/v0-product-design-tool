@@ -16,7 +16,9 @@ for (const f of files) {
         gltf.nodes.forEach(n => {
             if (n.name) uniqueNodes.add(n.name);
         });
-    } catch(e) {}
+    } catch (_error) {
+        // Skip malformed model files while collecting available mesh metadata.
+    }
 }
 console.log("Meshes:");
 console.log(Array.from(uniqueMeshes));
