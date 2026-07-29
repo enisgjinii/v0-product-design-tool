@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Download,
   FileImage,
@@ -292,6 +292,7 @@ function getVideoBitrate(mimeType: string, width: number, height: number) {
 
 interface ExportPanelProps {
   exportRef: { current: MockupExportHandle | null }
+  animationResetVersion: number
   selectedBackground: string
   customBackgroundColor: string | null
   customGradientStart: string | null
@@ -312,6 +313,7 @@ interface ExportPanelProps {
 
 export function ExportPanel({
   exportRef,
+  animationResetVersion,
   selectedBackground,
   customBackgroundColor,
   customGradientStart,
@@ -337,6 +339,30 @@ export function ExportPanel({
   const [exportMessage, setExportMessage] = useState<string | null>(null)
   const [recordingId, setRecordingId] = useState<string | null>(null)
   const [previewingId, setPreviewingId] = useState<string | null>(null)
+  const recordingCleanupRef = useRef<(() => void) | null>(null)
+
+  const resetAnimationState = useCallback(() => {
+    recordingCleanupRef.current?.()
+    recordingCleanupRef.current = null
+    exportRef.current?.stopAnimation()
+    exportRef.current?.restoreExportSize()
+    setRecordingId(null)
+    setPreviewingId(null)
+  }, [exportRef])
+
+  useEffect(() => {
+    if (animationResetVersion === 0) return
+    resetAnimationState()
+  }, [animationResetVersion, resetAnimationState])
+
+  useEffect(() => {
+    return () => {
+      recordingCleanupRef.current?.()
+      recordingCleanupRef.current = null
+      exportRef.current?.stopAnimation()
+      exportRef.current?.restoreExportSize()
+    }
+  }, [exportRef])
 
   const backgroundProps = {
     selectedBackground,
@@ -502,6 +528,18 @@ export function ExportPanel({
     }
     const chunks: BlobPart[] = []
     let frameRequest = 0
+    let stopTimer = 0
+    let recordingCancelled = false
+
+    recordingCleanupRef.current = () => {
+      recordingCancelled = true
+      cancelAnimationFrame(frameRequest)
+      window.clearTimeout(stopTimer)
+      stream.getTracks().forEach((track) => track.stop())
+      if (recorder.state === "recording") {
+        recorder.stop()
+      }
+    }
 
     const renderCompositeFrame = () => {
       drawCompositeBackground(
@@ -521,10 +559,14 @@ export function ExportPanel({
 
     recorder.onstop = () => {
       cancelAnimationFrame(frameRequest)
+      window.clearTimeout(stopTimer)
       stream.getTracks().forEach((track) => track.stop())
       handle.stopAnimation()
       handle.restoreExportSize()
       setRecordingId(null)
+      recordingCleanupRef.current = null
+
+      if (recordingCancelled) return
 
       const blob = new Blob(chunks, { type: mimeType })
       const ext = getVideoExtension(mimeType)
@@ -538,12 +580,13 @@ export function ExportPanel({
       handle.stopAnimation()
       handle.restoreExportSize()
       setRecordingId(null)
+      recordingCleanupRef.current = null
       setExportMessage("Video export failed while recording. Please try again.")
     }
 
     renderCompositeFrame()
     recorder.start(100)
-    setTimeout(() => {
+    stopTimer = window.setTimeout(() => {
       if (recorder.state === "recording") recorder.stop()
     }, animation.durationMs)
   }

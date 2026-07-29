@@ -260,6 +260,7 @@ export function MockupEditor() {
   const [isFinishSummaryOpen, setIsFinishSummaryOpen] = useState(false)
   const hasLoggedStorageErrorRef = useRef(false)
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
+  const [animationResetVersion, setAnimationResetVersion] = useState(0)
   const [isPanelOpen, setIsPanelOpen] = useState(true)
   const [isUploadDesignOpen, setIsUploadDesignOpen] = useState(false)
   const [mainPrintDesignCanvas, setMainPrintDesignCanvas] = useState<HTMLCanvasElement | null>(null)
@@ -590,10 +591,14 @@ export function MockupEditor() {
 
 
   const handleClearAll = useCallback(() => {
+    exportHandleRef.current?.stopAnimation()
+    setAnimationResetVersion((version) => version + 1)
     setSession((prev) => ({
       ...prev,
       layers: [],
       labelImage: null,
+      rotation: 0,
+      zoom: 1,
     }))
   }, [])
 
@@ -762,6 +767,7 @@ export function MockupEditor() {
         return (
           <ExportPanel
             exportRef={exportHandleRef}
+            animationResetVersion={animationResetVersion}
             selectedBackground={selectedBackground}
             customBackgroundColor={customBackgroundColor}
             customGradientStart={customGradientStart}
