@@ -29,7 +29,9 @@ The browser decoder contract remains unchanged: both application loaders continu
 
 ### Deployment status
 
-Vercel CLI access is authenticated in the local environment as `gjinienis`. Production deployment should be performed from the verified `main` commit after this follow-up change is committed and pushed. The original failed deployment remains the historical deployment associated with the hardcoded path and must not be treated as a validation result.
+Vercel CLI access is authenticated in the local environment as `gjinienis`. The verified change was deployed to the existing `product-design-tool` project (ID `prj_iPhnGfQdUs4vSEoiEja58dz31qgP`) with Node.js `24.x`. Deployment `dpl_HAntfvcZpAVyudFtX7XknRyXYxXv` reached `READY` at the production alias [v0-product-design-tool.vercel.app](https://v0-product-design-tool.vercel.app). Vercel's remote build log confirmed that both `postinstall` and `prebuild` resolved the installed Three.js package and completed the Draco sync before the Next.js build.
+
+The original failed deployment remains the historical deployment associated with the hardcoded path and must not be treated as a validation result.
 
 ## Starting state
 
