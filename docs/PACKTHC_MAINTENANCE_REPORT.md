@@ -4,6 +4,33 @@
 
 2026-07-29
 
+## Follow-up validation
+
+### Date
+
+2026-07-31
+
+### Draco deployment fix
+
+The production install failure was traced to `scripts/sync-draco-assets.mjs` constructing a pnpm-internal path for Three.js `0.180.0`, while the locked application dependency is Three.js `0.182.0`. The script now resolves the installed `three` package with Node's package resolver, derives the decoder directory from the resolved package entry point, validates that all required decoder files are present and non-empty before creating or updating the destination, and copies only files whose contents changed.
+
+The browser decoder contract remains unchanged: both application loaders continue to use `dracoLoader.setDecoderPath("/draco/")`.
+
+### Verification
+
+- Confirmed `main` at `5710cf6` before editing; working tree was clean and `git pull --ff-only origin main` reported no updates.
+- Moved only the existing `node_modules` directory aside to perform a clean dependency installation; `pnpm install --frozen-lockfile` passed and ran the new `postinstall` hook successfully.
+- Confirmed all three `public/draco` assets exist and are non-empty: `draco_decoder.js` (512,465 bytes), `draco_decoder.wasm` (192,420 bytes), and `draco_wasm_wrapper.js` (58,456 bytes).
+- Ran the sync script twice; the second run reported that assets were already up to date, confirming idempotent behavior.
+- `pnpm exec tsc --noEmit`: passed.
+- `pnpm lint`: passed with 0 errors and 53 pre-existing warnings.
+- `pnpm build`: passed; `prebuild` completed and the production build generated a 351-entry model manifest.
+- `pnpm audit-models`: passed; 351 model files totaling 172.98 MB.
+
+### Deployment status
+
+Vercel CLI access is authenticated in the local environment as `gjinienis`. Production deployment should be performed from the verified `main` commit after this follow-up change is committed and pushed. The original failed deployment remains the historical deployment associated with the hardcoded path and must not be treated as a validation result.
+
 ## Starting state
 
 - Starting SHA: `13264c4a756aee971d3f3888aba7a96f41bc817e`
