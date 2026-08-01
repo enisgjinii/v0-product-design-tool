@@ -261,6 +261,7 @@ export function MockupEditor() {
   const hasLoggedStorageErrorRef = useRef(false)
   const exportHandleRef = useRef<MockupExportHandle | null>(null)
   const [animationResetVersion, setAnimationResetVersion] = useState(0)
+  const [previewAnimationId, setPreviewAnimationId] = useState<string | null>(null)
   const [isPanelOpen, setIsPanelOpen] = useState(true)
   const [isUploadDesignOpen, setIsUploadDesignOpen] = useState(false)
   const [mainPrintDesignCanvas, setMainPrintDesignCanvas] = useState<HTMLCanvasElement | null>(null)
@@ -591,8 +592,9 @@ export function MockupEditor() {
 
 
   const handleClearAll = useCallback(() => {
-    exportHandleRef.current?.stopAnimation()
+    exportHandleRef.current?.stopAnimation({ recordHistory: false })
     setAnimationResetVersion((version) => version + 1)
+    setPreviewAnimationId(null)
     setSession((prev) => ({
       ...prev,
       layers: [],
@@ -768,6 +770,7 @@ export function MockupEditor() {
           <ExportPanel
             exportRef={exportHandleRef}
             animationResetVersion={animationResetVersion}
+            previewAnimationId={previewAnimationId}
             selectedBackground={selectedBackground}
             customBackgroundColor={customBackgroundColor}
             customGradientStart={customGradientStart}
@@ -860,6 +863,7 @@ export function MockupEditor() {
               onZoomChange={handleZoomChange}
               onResetView={handleResetView}
               onPrintSurfaceInfoChange={handlePrintSurfaceInfoChange}
+              onAnimationChange={setPreviewAnimationId}
               exportRef={exportHandleRef}
               isMobile={isMobile}
               isMobilePanelOpen={isMobile ? isPanelOpen : false}

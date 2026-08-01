@@ -293,6 +293,7 @@ function getVideoBitrate(mimeType: string, width: number, height: number) {
 interface ExportPanelProps {
   exportRef: { current: MockupExportHandle | null }
   animationResetVersion: number
+  previewAnimationId: string | null
   selectedBackground: string
   customBackgroundColor: string | null
   customGradientStart: string | null
@@ -314,6 +315,7 @@ interface ExportPanelProps {
 export function ExportPanel({
   exportRef,
   animationResetVersion,
+  previewAnimationId,
   selectedBackground,
   customBackgroundColor,
   customGradientStart,
@@ -338,16 +340,22 @@ export function ExportPanel({
   const [exportingImage, setExportingImage] = useState(false)
   const [exportMessage, setExportMessage] = useState<string | null>(null)
   const [recordingId, setRecordingId] = useState<string | null>(null)
-  const [previewingId, setPreviewingId] = useState<string | null>(null)
   const recordingCleanupRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    if (!previewAnimationId) return
+    const groupId = previewAnimationId.split("__")[0]
+    if (groupId && ANIMATION_GROUPS.some((group) => group.id === groupId)) {
+      setActiveAnimationGroup(groupId)
+    }
+  }, [previewAnimationId])
 
   const resetAnimationState = useCallback(() => {
     recordingCleanupRef.current?.()
     recordingCleanupRef.current = null
-    exportRef.current?.stopAnimation()
+    exportRef.current?.stopAnimation({ recordHistory: false })
     exportRef.current?.restoreExportSize()
     setRecordingId(null)
-    setPreviewingId(null)
   }, [exportRef])
 
   useEffect(() => {
@@ -359,7 +367,7 @@ export function ExportPanel({
     return () => {
       recordingCleanupRef.current?.()
       recordingCleanupRef.current = null
-      exportRef.current?.stopAnimation()
+      exportRef.current?.stopAnimation({ recordHistory: false })
       exportRef.current?.restoreExportSize()
     }
   }, [exportRef])
@@ -431,16 +439,14 @@ export function ExportPanel({
     const handle = exportRef.current
     if (!handle) return
 
-    if (previewingId === animId) {
+    if (previewAnimationId === animId) {
       handle.stopAnimation()
-      setPreviewingId(null)
       return
     }
 
     if (recordingId) return // don't preview while recording
 
     handle.startAnimation(animId)
-    setPreviewingId(animId)
   }
 
   const handleDownloadAnimation = async (animId: string) => {
@@ -490,15 +496,14 @@ export function ExportPanel({
       }
     }
 
-    // Stop preview if running
-    if (previewingId) {
-      handle.stopAnimation()
-      setPreviewingId(null)
+    // Stop preview if running (keep undo history clean for export captures)
+    if (previewAnimationId) {
+      handle.stopAnimation({ recordHistory: false })
     }
 
     setRecordingId(animId)
     handle.setExportSize(resolution.width, resolution.height)
-    handle.startAnimation(animId)
+    handle.startAnimation(animId, { recordHistory: false })
     drawCompositeBackground(
       context,
       compositionCanvas.width,
@@ -520,7 +525,7 @@ export function ExportPanel({
     } catch (error) {
       console.error("Unable to start animation recorder.", error)
       stream.getTracks().forEach((track) => track.stop())
-      handle.stopAnimation()
+      handle.stopAnimation({ recordHistory: false })
       handle.restoreExportSize()
       setRecordingId(null)
       setExportMessage(`${videoFormat} recording could not be started in this browser.`)
@@ -561,7 +566,7 @@ export function ExportPanel({
       cancelAnimationFrame(frameRequest)
       window.clearTimeout(stopTimer)
       stream.getTracks().forEach((track) => track.stop())
-      handle.stopAnimation()
+      handle.stopAnimation({ recordHistory: false })
       handle.restoreExportSize()
       setRecordingId(null)
       recordingCleanupRef.current = null
@@ -577,7 +582,7 @@ export function ExportPanel({
       console.error("Animation recording failed.", event)
       cancelAnimationFrame(frameRequest)
       stream.getTracks().forEach((track) => track.stop())
-      handle.stopAnimation()
+      handle.stopAnimation({ recordHistory: false })
       handle.restoreExportSize()
       setRecordingId(null)
       recordingCleanupRef.current = null
@@ -770,7 +775,7 @@ export function ExportPanel({
                     <TabsContent key={group.id} value={group.id} className="space-y-2.5">
                       {group.presets.map((anim) => {
                         const isRecording = recordingId === anim.id
-                        const isPreviewing = previewingId === anim.id
+                        const isPreviewing = !recordingId && previewAnimationId === anim.id
                         const isBusy = !!recordingId && !isRecording
 
                         return (

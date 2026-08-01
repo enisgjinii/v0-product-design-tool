@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { Canvas, invalidate, useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js"
@@ -43,8 +43,8 @@ export interface MockupExportHandle {
   getCanvas(): HTMLCanvasElement | null
   restoreExportSize(): void
   setExportSize(width: number, height: number): void
-  startAnimation(type: string): void
-  stopAnimation(): void
+  startAnimation(type: string, options?: { recordHistory?: boolean }): void
+  stopAnimation(options?: { recordHistory?: boolean }): void
   setOpaqueBackground(hexColor: string): void
   restoreBackground(): void
 }
@@ -75,6 +75,7 @@ interface MockupCanvasProps {
   onZoomChange: (zoom: number) => void
   onResetView: () => void
   onPrintSurfaceInfoChange?: (info: PrintSurfaceInfo) => void
+  onAnimationChange?: (animationId: string | null) => void
   exportRef?: { current: MockupExportHandle | null }
   isMobile?: boolean
   isMobilePanelOpen?: boolean
@@ -88,6 +89,10 @@ type CameraDefaults = {
 type CameraSnapshot = {
   position: THREE.Vector3
   target: THREE.Vector3
+}
+
+type ViewSnapshot = CameraSnapshot & {
+  animationId: string | null
 }
 
 type CameraTransition = {
@@ -511,13 +516,26 @@ function cloneCameraSnapshot(snapshot: CameraSnapshot): CameraSnapshot {
   }
 }
 
-function cloneCameraSnapshots(snapshots: CameraSnapshot[]) {
-  return snapshots.map(cloneCameraSnapshot)
+function cloneViewSnapshot(snapshot: ViewSnapshot): ViewSnapshot {
+  return {
+    position: snapshot.position.clone(),
+    target: snapshot.target.clone(),
+    animationId: snapshot.animationId,
+  }
+}
+
+function cloneViewSnapshots(snapshots: ViewSnapshot[]) {
+  return snapshots.map(cloneViewSnapshot)
 }
 
 function areCameraSnapshotsEqual(a: CameraSnapshot | null, b: CameraSnapshot | null) {
   if (!a || !b) return false
   return a.position.distanceToSquared(b.position) < 0.000001 && a.target.distanceToSquared(b.target) < 0.000001
+}
+
+function areViewSnapshotsEqual(a: ViewSnapshot | null, b: ViewSnapshot | null) {
+  if (!a || !b) return false
+  return areCameraSnapshotsEqual(a, b) && a.animationId === b.animationId
 }
 
 function buildCameraViewSnapshot(defaults: CameraDefaults, viewId: Exclude<CameraViewId, "saved">) {
@@ -985,63 +1003,44 @@ function SceneContents({
     controls.dampingFactor = 0.08
     controls.minPolarAngle = 0.35
     controls.maxPolarAngle = 1.45
-    // Disable automatic wheel zoom to prevent scroll hijacking on page
-    // Wheel zoom will only work with Ctrl/Cmd held down (see custom wheel handler below)
-    controls.enableZoom = false
+    // Native OrbitControls zoom: magnitude-aware dolly, cursor anchoring, and touch pinch.
+    // Wheel / trackpad / Ctrl·Cmd+wheel / pinch all zoom toward the pointer.
+    controls.enableZoom = true
+    controls.zoomToCursor = true
+    controls.zoomSpeed = 0.9
     const invalidateOnControlsChange = () => invalidate()
     controls.addEventListener("start", onControlsInteractionStart)
     controls.addEventListener("end", onControlsInteractionEnd)
     controls.addEventListener("change", invalidateOnControlsChange)
     controlsRef.current = controls
 
-    // Custom wheel handler to allow page scrolling while keeping Ctrl+Wheel for zoom
+    // Escape hatch for embeds: Shift+wheel scrolls the host page instead of zooming.
     const handleWheel = (event: WheelEvent) => {
-      // Only capture wheel for zoom if Ctrl (or Cmd on Mac) is held AND over canvas
-      const isModifierPressed = event.ctrlKey || event.metaKey
-      if (!isModifierPressed) {
-        // Allow normal scroll behavior. When embedded in a cross-origin iframe,
-        // wheel events do not always propagate to the parent page, so forward
-        // a scroll intent message to the host theme wrapper.
-        if (typeof window !== "undefined" && window.parent && window.parent !== window) {
-          window.parent.postMessage(
-            {
-              type: "packthc:wheelScroll",
-              deltaX: event.deltaX,
-              deltaY: event.deltaY,
-            },
-            "*"
-          )
-        }
+      const wantsPageScroll = event.shiftKey && !event.ctrlKey && !event.metaKey
+      if (!wantsPageScroll) return
+
+      event.preventDefault()
+      event.stopImmediatePropagation()
+
+      if (typeof window !== "undefined" && window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          {
+            type: "packthc:wheelScroll",
+            deltaX: event.deltaX,
+            deltaY: event.deltaY,
+          },
+          "*"
+        )
         return
       }
 
-      // Ctrl+Wheel over canvas = zoom the model
-      event.preventDefault()
-      
-      // Manually apply zoom similar to OrbitControls default behavior
-      const direction = event.deltaY > 0 ? 1 : -1
-      const zoomSpeed = 0.1
-      const currentDistance = controls.getDistance?.() ?? 1
-      const newDistance = currentDistance * (1 + direction * zoomSpeed)
-      
-      // Apply zoom constraints
-      const constrainedDistance = Math.max(
-        controls.minDistance,
-        Math.min(controls.maxDistance, newDistance)
-      )
-      
-      const positionDelta = new THREE.Vector3().subVectors(
-        controls.object.position,
-        controls.target
-      )
-      positionDelta.normalize().multiplyScalar(constrainedDistance)
-      controls.object.position.copy(positionDelta.add(controls.target))
+      window.scrollBy({ left: event.deltaX, top: event.deltaY })
     }
 
-    gl.domElement.addEventListener("wheel", handleWheel, { passive: false })
+    gl.domElement.addEventListener("wheel", handleWheel, { passive: false, capture: true })
 
     return () => {
-      gl.domElement.removeEventListener("wheel", handleWheel)
+      gl.domElement.removeEventListener("wheel", handleWheel, { capture: true })
       controls.removeEventListener("start", onControlsInteractionStart)
       controls.removeEventListener("end", onControlsInteractionEnd)
       controls.removeEventListener("change", invalidateOnControlsChange)
@@ -1192,6 +1191,7 @@ export function MockupCanvas({
   onZoomChange,
   onResetView,
   onPrintSurfaceInfoChange,
+  onAnimationChange,
   exportRef,
   isMobile = false,
   isMobilePanelOpen = false,
@@ -1211,10 +1211,11 @@ export function MockupCanvas({
     target: new THREE.Vector3(0, 0.5, 0),
   })
   const animationActiveRef = useRef<{ type: string; startTime: number } | null>(null)
+  const onAnimationChangeRef = useRef(onAnimationChange)
   const cameraTransitionRef = useRef<CameraTransition | null>(null)
-  const cameraHistoryRef = useRef<CameraSnapshot[]>([])
-  const cameraRedoRef = useRef<CameraSnapshot[]>([])
-  const cameraInteractionStartRef = useRef<CameraSnapshot | null>(null)
+  const viewHistoryRef = useRef<ViewSnapshot[]>([])
+  const viewRedoRef = useRef<ViewSnapshot[]>([])
+  const cameraInteractionStartRef = useRef<ViewSnapshot | null>(null)
   const lastLayoutModelKeyRef = useRef<string | null>(null)
   const currentClearSpecRef = useRef<ClearSpec>(toColor4(BACKGROUND_PRESETS.studio.color))
   const exportRenderStateRef = useRef<ExportRenderState | null>(null)
@@ -1283,14 +1284,18 @@ export function MockupCanvas({
   }, [hasMeasuredViewport, isMobile, modelInstance, viewportSize])
 
   const syncViewHistoryState = useCallback(() => {
-    setCanUndoView(cameraHistoryRef.current.length > 1)
-    setCanRedoView(cameraRedoRef.current.length > 0)
+    setCanUndoView(viewHistoryRef.current.length > 1)
+    setCanRedoView(viewRedoRef.current.length > 0)
   }, [])
 
-  const replaceCameraHistory = useCallback(
-    (history: CameraSnapshot[], redo: CameraSnapshot[]) => {
-      cameraHistoryRef.current = cloneCameraSnapshots(history)
-      cameraRedoRef.current = cloneCameraSnapshots(redo)
+  useEffect(() => {
+    onAnimationChangeRef.current = onAnimationChange
+  }, [onAnimationChange])
+
+  const replaceViewHistory = useCallback(
+    (history: ViewSnapshot[], redo: ViewSnapshot[]) => {
+      viewHistoryRef.current = cloneViewSnapshots(history)
+      viewRedoRef.current = cloneViewSnapshots(redo)
       syncViewHistoryState()
     },
     [syncViewHistoryState]
@@ -1307,6 +1312,43 @@ export function MockupCanvas({
     } satisfies CameraSnapshot
   }, [])
 
+  const readCurrentViewSnapshot = useCallback(() => {
+    const cameraSnapshot = readCurrentCameraSnapshot()
+    if (!cameraSnapshot) return null
+
+    return {
+      ...cameraSnapshot,
+      animationId: animationActiveRef.current?.type ?? null,
+    } satisfies ViewSnapshot
+  }, [readCurrentCameraSnapshot])
+
+  const notifyAnimationChange = useCallback((animationId: string | null) => {
+    onAnimationChangeRef.current?.(animationId)
+  }, [])
+
+  const applyAnimationState = useCallback(
+    (animationId: string | null) => {
+      const currentId = animationActiveRef.current?.type ?? null
+      if (currentId === animationId) {
+        if (animationId) {
+          animationActiveRef.current = { type: animationId, startTime: performance.now() }
+          invalidate()
+        }
+        return
+      }
+
+      if (animationId) {
+        animationActiveRef.current = { type: animationId, startTime: performance.now() }
+      } else {
+        animationActiveRef.current = null
+      }
+
+      notifyAnimationChange(animationId)
+      invalidate()
+    },
+    [notifyAnimationChange]
+  )
+
   const applyCameraSnapshotInstant = useCallback((snapshot: CameraSnapshot) => {
     const camera = cameraRef.current
     const controls = controlsRef.current
@@ -1318,22 +1360,22 @@ export function MockupCanvas({
     controls.update()
   }, [])
 
-  const initializeCameraHistory = useCallback(
-    (snapshot: CameraSnapshot) => {
-      replaceCameraHistory([snapshot], [])
+  const initializeViewHistory = useCallback(
+    (snapshot: ViewSnapshot) => {
+      replaceViewHistory([snapshot], [])
     },
-    [replaceCameraHistory]
+    [replaceViewHistory]
   )
 
-  const pushCameraHistory = useCallback(
-    (snapshot: CameraSnapshot) => {
-      const lastSnapshot = cameraHistoryRef.current.at(-1) ?? null
-      if (areCameraSnapshotsEqual(lastSnapshot, snapshot)) return
+  const pushViewHistory = useCallback(
+    (snapshot: ViewSnapshot) => {
+      const lastSnapshot = viewHistoryRef.current.at(-1) ?? null
+      if (areViewSnapshotsEqual(lastSnapshot, snapshot)) return
 
-      const nextHistory = [...cameraHistoryRef.current, cloneCameraSnapshot(snapshot)].slice(-CAMERA_HISTORY_LIMIT)
-      replaceCameraHistory(nextHistory, [])
+      const nextHistory = [...viewHistoryRef.current, cloneViewSnapshot(snapshot)].slice(-CAMERA_HISTORY_LIMIT)
+      replaceViewHistory(nextHistory, [])
     },
-    [replaceCameraHistory]
+    [replaceViewHistory]
   )
 
   const animateToCameraSnapshot = useCallback(
@@ -1360,15 +1402,36 @@ export function MockupCanvas({
         onComplete: () => {
           setIsCameraTransitioning(false)
           if (recordHistory) {
-            pushCameraHistory(snapshot)
+            pushViewHistory({
+              position: snapshot.position.clone(),
+              target: snapshot.target.clone(),
+              animationId: animationActiveRef.current?.type ?? null,
+            })
           }
         },
         startTime: performance.now(),
         toPosition: snapshot.position.clone(),
         toTarget: snapshot.target.clone(),
       }
+      invalidate()
     },
-    [pushCameraHistory, readCurrentCameraSnapshot]
+    [pushViewHistory, readCurrentCameraSnapshot]
+  )
+
+  const applyViewSnapshot = useCallback(
+    (snapshot: ViewSnapshot) => {
+      const currentCamera = readCurrentCameraSnapshot()
+      applyAnimationState(snapshot.animationId)
+
+      if (!currentCamera || areCameraSnapshotsEqual(currentCamera, snapshot)) {
+        applyCameraSnapshotInstant(snapshot)
+        invalidate()
+        return
+      }
+
+      animateToCameraSnapshot(snapshot, false)
+    },
+    [animateToCameraSnapshot, applyAnimationState, applyCameraSnapshotInstant, readCurrentCameraSnapshot]
   )
 
   const applyClearSpec = useCallback((spec: ClearSpec) => {
@@ -1649,7 +1712,7 @@ export function MockupCanvas({
     const controls = controlsRef.current
     const layoutModelKey = `${activeModelPath}:${isMobile ? "mobile" : "desktop"}`
     const shouldResetForModelChange = lastLayoutModelKeyRef.current !== layoutModelKey
-    const shouldResetToDefaultView = shouldResetForModelChange || cameraHistoryRef.current.length <= 1
+    const shouldResetToDefaultView = shouldResetForModelChange || viewHistoryRef.current.length <= 1
 
     if (shouldResetToDefaultView) {
       camera.position.copy(layout.cameraPosition)
@@ -1694,7 +1757,13 @@ export function MockupCanvas({
     }
 
     if (shouldResetForModelChange) {
-      initializeCameraHistory(defaultCameraStateRef.current)
+      animationActiveRef.current = null
+      notifyAnimationChange(null)
+      initializeViewHistory({
+        position: defaultCameraStateRef.current.position.clone(),
+        target: defaultCameraStateRef.current.target.clone(),
+        animationId: null,
+      })
       cameraInteractionStartRef.current = null
       savedViewRef.current = null
       setHasSavedView(false)
@@ -1703,23 +1772,23 @@ export function MockupCanvas({
     }
 
     lastLayoutModelKeyRef.current = layoutModelKey
-  }, [activeModelPath, initializeCameraHistory, isMobile, layout, viewportSize])
+  }, [activeModelPath, initializeViewHistory, isMobile, layout, notifyAnimationChange, viewportSize])
 
   const handleControlsInteractionStart = useCallback(() => {
     if (cameraTransitionRef.current) return
-    cameraInteractionStartRef.current = readCurrentCameraSnapshot()
-  }, [readCurrentCameraSnapshot])
+    cameraInteractionStartRef.current = readCurrentViewSnapshot()
+  }, [readCurrentViewSnapshot])
 
   const handleControlsInteractionEnd = useCallback(() => {
     const startSnapshot = cameraInteractionStartRef.current
-    const endSnapshot = readCurrentCameraSnapshot()
+    const endSnapshot = readCurrentViewSnapshot()
     cameraInteractionStartRef.current = null
 
     if (!startSnapshot || !endSnapshot || cameraTransitionRef.current) return
-    if (areCameraSnapshotsEqual(startSnapshot, endSnapshot)) return
+    if (areViewSnapshotsEqual(startSnapshot, endSnapshot)) return
 
-    pushCameraHistory(endSnapshot)
-  }, [pushCameraHistory, readCurrentCameraSnapshot])
+    pushViewHistory(endSnapshot)
+  }, [pushViewHistory, readCurrentViewSnapshot])
 
   const restoreWebGlResources = useCallback(() => {
     const renderer = glRef.current
@@ -1865,18 +1934,85 @@ export function MockupCanvas({
         overriddenClearSpecRef.current = nextSpec
         applyClearSpec(nextSpec)
       },
-      startAnimation: (type) => {
+      startAnimation: (type, options) => {
+        const recordHistory = options?.recordHistory !== false
+        const previousId = animationActiveRef.current?.type ?? null
+
+        if (previousId === type) {
+          animationActiveRef.current = { type, startTime: performance.now() }
+          invalidate()
+          return
+        }
+
+        const camera = readCurrentCameraSnapshot()
+
+        if (recordHistory && camera) {
+          const last = viewHistoryRef.current.at(-1) ?? null
+          const baseline: ViewSnapshot = {
+            position: camera.position.clone(),
+            target: camera.target.clone(),
+            animationId: previousId,
+          }
+
+          if (!last) {
+            replaceViewHistory([baseline], [])
+          } else if (!areViewSnapshotsEqual(last, baseline)) {
+            pushViewHistory(baseline)
+          }
+        }
+
         animationActiveRef.current = { type, startTime: performance.now() }
+        notifyAnimationChange(type)
+
+        if (recordHistory && camera) {
+          pushViewHistory({
+            position: camera.position.clone(),
+            target: camera.target.clone(),
+            animationId: type,
+          })
+        }
+
+        // Demand frameloop won't run useFrame until something invalidates —
+        // kick the loop so preview/record starts without a canvas click.
+        invalidate()
       },
-      stopAnimation: () => {
+      stopAnimation: (options) => {
+        const recordHistory = options?.recordHistory !== false
+        if (!animationActiveRef.current) {
+          notifyAnimationChange(null)
+          return
+        }
+
+        const camera = readCurrentCameraSnapshot()
         animationActiveRef.current = null
+        notifyAnimationChange(null)
+
+        if (recordHistory && camera) {
+          pushViewHistory({
+            position: camera.position.clone(),
+            target: camera.target.clone(),
+            animationId: null,
+          })
+        }
+
+        invalidate()
       },
     }
 
     return () => {
       exportRef.current = null
     }
-  }, [applyClearSpec, clearSpec, exportRef, restoreExportSize, setExportSize])
+  }, [
+    applyClearSpec,
+    clearSpec,
+    exportRef,
+    notifyAnimationChange,
+    pushViewHistory,
+    readCurrentCameraSnapshot,
+    replaceViewHistory,
+    restoreExportSize,
+    setExportSize,
+  ])
 
   useEffect(
     () => () => {
@@ -1894,32 +2030,32 @@ export function MockupCanvas({
     animateToCameraSnapshot(defaults, true)
   }, [animateToCameraSnapshot])
 
-  const handleUndoCamera = useCallback(() => {
-    if (cameraTransitionRef.current || cameraHistoryRef.current.length < 2) return
+  const handleUndoView = useCallback(() => {
+    if (cameraTransitionRef.current || viewHistoryRef.current.length < 2) return
 
-    const currentSnapshot = cameraHistoryRef.current[cameraHistoryRef.current.length - 1]
-    const previousSnapshot = cameraHistoryRef.current[cameraHistoryRef.current.length - 2]
+    const currentSnapshot = viewHistoryRef.current[viewHistoryRef.current.length - 1]
+    const previousSnapshot = viewHistoryRef.current[viewHistoryRef.current.length - 2]
     if (!currentSnapshot || !previousSnapshot) return
 
-    replaceCameraHistory(
-      cameraHistoryRef.current.slice(0, -1),
-      [...cameraRedoRef.current, cloneCameraSnapshot(currentSnapshot)]
-    )
-    animateToCameraSnapshot(previousSnapshot, false)
-  }, [animateToCameraSnapshot, replaceCameraHistory])
+    replaceViewHistory(viewHistoryRef.current.slice(0, -1), [
+      ...viewRedoRef.current,
+      cloneViewSnapshot(currentSnapshot),
+    ])
+    applyViewSnapshot(previousSnapshot)
+  }, [applyViewSnapshot, replaceViewHistory])
 
-  const handleRedoCamera = useCallback(() => {
+  const handleRedoView = useCallback(() => {
     if (cameraTransitionRef.current) return
 
-    const nextSnapshot = cameraRedoRef.current[cameraRedoRef.current.length - 1]
+    const nextSnapshot = viewRedoRef.current[viewRedoRef.current.length - 1]
     if (!nextSnapshot) return
 
-    replaceCameraHistory(
-      [...cameraHistoryRef.current, cloneCameraSnapshot(nextSnapshot)].slice(-CAMERA_HISTORY_LIMIT),
-      cameraRedoRef.current.slice(0, -1)
+    replaceViewHistory(
+      [...viewHistoryRef.current, cloneViewSnapshot(nextSnapshot)].slice(-CAMERA_HISTORY_LIMIT),
+      viewRedoRef.current.slice(0, -1)
     )
-    animateToCameraSnapshot(nextSnapshot, false)
-  }, [animateToCameraSnapshot, replaceCameraHistory])
+    applyViewSnapshot(nextSnapshot)
+  }, [applyViewSnapshot, replaceViewHistory])
 
   const handleApplyCameraView = useCallback(
     (viewId: CameraViewId) => {
@@ -1949,25 +2085,25 @@ export function MockupCanvas({
 
       if (event.key.toLowerCase() === "z" && event.shiftKey) {
         event.preventDefault()
-        handleRedoCamera()
+        handleRedoView()
         return
       }
 
       if (event.key.toLowerCase() === "y") {
         event.preventDefault()
-        handleRedoCamera()
+        handleRedoView()
         return
       }
 
       if (event.key.toLowerCase() === "z") {
         event.preventDefault()
-        handleUndoCamera()
+        handleUndoView()
       }
     }
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [handleRedoCamera, handleUndoCamera])
+  }, [handleRedoView, handleUndoView])
 
   const gradientBackdrop =
     selectedBackground === "custom-gradient" && customGradientStart && customGradientEnd
@@ -2212,9 +2348,9 @@ export function MockupCanvas({
             <Button
               className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
               disabled={!canUndoView || isCameraTransitioning}
-              onClick={handleUndoCamera}
+              onClick={handleUndoView}
               size="icon"
-              title="Undo camera view"
+              title="Undo view / animation"
               variant="ghost"
             >
               <Undo2 className="h-4 w-4" />
@@ -2222,9 +2358,9 @@ export function MockupCanvas({
             <Button
               className="rounded-xl border border-transparent text-slate-600 shadow-none hover:border-slate-200 hover:bg-slate-100 hover:text-slate-950 disabled:opacity-40"
               disabled={!canRedoView || isCameraTransitioning}
-              onClick={handleRedoCamera}
+              onClick={handleRedoView}
               size="icon"
-              title="Redo camera view"
+              title="Redo view / animation"
               variant="ghost"
             >
               <Redo2 className="h-4 w-4" />
