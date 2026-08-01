@@ -1,9 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ['127.0.2.2'],
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   outputFileTracingExcludes: {
     '/api/design-uploads': [
       'public/models/**/*',
