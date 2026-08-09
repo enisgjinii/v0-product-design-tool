@@ -10,6 +10,7 @@
     "start": "next start -p 3019",
     "lint": "eslint .",
     "audit-models": "node scripts/audit-models.mjs",
+    "test:model-match": "npx tsx scripts/test-model-match.ts",
     "compress-models": "node scripts/compress-models.mjs",
     "compress-models:dry-run": "node scripts/compress-models.mjs --dry-run"
   },

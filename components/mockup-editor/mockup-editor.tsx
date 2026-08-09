@@ -41,125 +41,16 @@ import {
   slideUpVariants,
 } from "@/lib/motion"
 import { MODEL_OPTIONS } from "./models-catalog"
-
-type ManifestModel = {
-  category?: string
-  id?: string
-  name?: string
-  path: string
-}
+import {
+  type ManifestModel,
+  normalizeModelSearchText,
+  resolveModelPathFromModels,
+} from "@/lib/model-match"
 
 let manifestModelsPromise: Promise<ManifestModel[]> | null = null
 
 function getColorForModel(session: EditorSession, modelPath: string) {
   return session.productColorsByModel[modelPath] ?? null
-}
-
-const MODEL_COLOR_TOKENS = [
-  "black",
-  "white",
-  "clear",
-  "green",
-  "blue",
-  "red",
-  "pink",
-  "purple",
-  "gray",
-  "grey",
-  "gold",
-  "golden",
-  "amber",
-  "smoke",
-  "matte",
-] as const
-
-function normalizeModelSearchText(value: string | null | undefined) {
-  if (!value) return ""
-
-  return value
-    .toLowerCase()
-    .replace(/%20/g, " ")
-    .replace(/[_/]+/g, " ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-}
-
-function getKeywordBonus(searchText: string, modelText: string) {
-  let score = 0
-
-  const keywords = [
-    ["pop top", 24],
-    ["poptop", 24],
-    ["tube", 12],
-    ["pre roll", 12],
-    ["preroll", 12],
-    ["dram", 10],
-    ["jar", 10],
-    ["aviator", 10],
-    ["bottle", 10],
-    ["unicorn", 10],
-    ["spiral", 10],
-    ["sprial", 10],
-    ["container", 10],
-    ["cartridge", 10],
-    ["dome", 10],
-    ["pouch", 10],
-    ["mylar", 10],
-    ["grinder", 10],
-  ] as const
-
-  for (const [keyword, value] of keywords) {
-    if (searchText.includes(keyword) && modelText.includes(keyword)) {
-      score += value
-    }
-  }
-
-  return score
-}
-
-function scoreModelMatch(searchText: string, model: ManifestModel) {
-  if (!searchText) return Number.NEGATIVE_INFINITY
-
-  const modelText = normalizeModelSearchText(`${model.name ?? ""} ${model.category ?? ""} ${model.path ?? ""}`)
-  if (!modelText) return Number.NEGATIVE_INFINITY
-
-  let score = 0
-  const queryTokens = searchText.split(" ").filter((token) => token.length > 1)
-
-  for (const token of queryTokens) {
-    if (modelText.includes(token)) {
-      score += token.length > 4 ? 4 : 3
-    }
-  }
-
-  const mmQuery = searchText.match(/\b(\d{2,4})\s*mm\b/)
-  if (mmQuery?.[1]) {
-    const size = mmQuery[1]
-    if (new RegExp(`\\b${size}\\s*mm\\b`).test(modelText)) score += 80
-    else if (new RegExp(`\\b${size}\\b`).test(modelText)) score += 30
-  }
-
-  const dramQuery = searchText.match(/\b(\d{1,3})\s*dram\b/)
-  if (dramQuery?.[1]) {
-    const dramSize = dramQuery[1]
-    if (new RegExp(`\\b${dramSize}\\s*dram\\b`).test(modelText)) score += 70
-  }
-
-  const colorToken = MODEL_COLOR_TOKENS.find((token) => searchText.includes(token))
-  if (colorToken) {
-    if (colorToken === "gold" && modelText.includes("golden")) {
-      score += 30
-    } else if (colorToken === "grey" && modelText.includes("gray")) {
-      score += 30
-    } else if (modelText.includes(colorToken)) {
-      score += 30
-    }
-  }
-
-  score += getKeywordBonus(searchText, modelText)
-
-  return score
 }
 
 async function getManifestModels() {
@@ -201,23 +92,6 @@ function getModelSearchTextFromUrlParams() {
     .filter(Boolean)
 
   return normalizeModelSearchText(queryParts.join(" "))
-}
-
-function resolveModelPathFromModels(searchText: string, models: ManifestModel[]) {
-  if (!searchText || !models.length) return null
-
-  let bestPath: string | null = null
-  let bestScore = Number.NEGATIVE_INFINITY
-
-  for (const model of models) {
-    const score = scoreModelMatch(searchText, model)
-    if (score > bestScore) {
-      bestScore = score
-      bestPath = model.path
-    }
-  }
-
-  return bestScore > 0 ? bestPath : null
 }
 
 function resolveModelPathFromCatalog() {

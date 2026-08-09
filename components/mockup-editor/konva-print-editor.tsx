@@ -75,25 +75,28 @@ function useLoadedImages(layers: Layer[]) {
   useEffect(() => {
     let cancelled = false
     const imageLayers = layers.filter((layer) => layer.type === "image" && layer.preview)
-    const missing = imageLayers.filter((layer) => layer.preview && !images[layer.preview]).map((layer) => layer.preview!)
+    const missing = imageLayers
+      .filter((layer) => layer.preview && !images[layer.preview])
+      .map((layer) => layer.preview!)
 
     if (missing.length === 0) return
 
-    void Promise.all(
+    void Promise.allSettled(
       missing.map(async (src) => ({
         image: await loadImageElement(src),
         src,
       }))
-    ).then((entries) => {
+    ).then((results) => {
       if (cancelled) return
       setImages((current) => {
         const next = { ...current }
-        entries.forEach(({ image, src }) => {
-          next[src] = image
+        results.forEach((result) => {
+          if (result.status !== "fulfilled") return
+          next[result.value.src] = result.value.image
         })
         return next
       })
-    }).catch(() => {})
+    })
 
     return () => {
       cancelled = true
@@ -661,6 +664,11 @@ export function KonvaPrintEditor({
                       width={rect.width}
                     />
                   )
+                }
+
+                if (layer.type === "image") {
+                  // Image selected but still loading (or failed) — skip text fallthrough.
+                  return null
                 }
 
                 return (

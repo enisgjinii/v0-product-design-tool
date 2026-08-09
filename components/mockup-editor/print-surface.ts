@@ -138,7 +138,8 @@ function getPreRollPetJarAssignedPrintMeshName(modelPath?: string) {
     }
   })()
 
-  // 75 MM models -> Cylinder004
+  // Prefer node names used by the current GLB exports (Cylinder.003 / Cylinder.004).
+  // Fallbacks cover older mesh-definition naming if loaders expose those instead.
   if (
     lower.includes("pre-roll pet jar-75 mm black with black lid.glb") ||
     lower.includes("pre-roll pet jar-75 mm clear with black lid.glb") ||
@@ -147,7 +148,6 @@ function getPreRollPetJarAssignedPrintMeshName(modelPath?: string) {
     return "cylinder004"
   }
 
-  // 90 MM models -> Cylinder003
   if (
     lower.includes("pre-roll pet jar-90 mm black with black lid.glb") ||
     lower.includes("pre-roll pet jar-90 mm clear with black lid.glb") ||
@@ -156,7 +156,6 @@ function getPreRollPetJarAssignedPrintMeshName(modelPath?: string) {
     return "cylinder003"
   }
 
-  // 120 MM models -> Cylinder003
   if (
     lower.includes("pre-roll pet jar-120 mm black with black lid.glb") ||
     lower.includes("pre-roll pet jar-120 mm clear with black lid.glb") ||
@@ -166,6 +165,74 @@ function getPreRollPetJarAssignedPrintMeshName(modelPath?: string) {
   }
 
   return null
+}
+
+function isCylindricalPrintMesh(mesh: THREE.Mesh) {
+  const normalized = normalizeMeshName(mesh.name)
+  return normalized.includes("cylinder")
+}
+
+function findMeshByNormalizedNames(meshes: THREE.Mesh[], preferredNames: string[]) {
+  for (const preferredName of preferredNames) {
+    const match = meshes.find((mesh) => normalizeMeshName(mesh.name) === preferredName)
+    if (match) return match
+  }
+  return null
+}
+
+function findLargestUvMesh(meshes: THREE.Mesh[], predicate?: (mesh: THREE.Mesh) => boolean) {
+  let bestMesh: THREE.Mesh | null = null
+  let bestArea = Number.NEGATIVE_INFINITY
+
+  meshes.forEach((mesh) => {
+    if (predicate && !predicate(mesh)) return
+    const area = getPrimaryUvAreaForMesh(mesh)
+    if (area <= bestArea) return
+    bestArea = area
+    bestMesh = mesh
+  })
+
+  return bestMesh
+}
+
+function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
+  const preRollAssignedMeshName = getPreRollPetJarAssignedPrintMeshName(modelPath)
+  if (preRollAssignedMeshName) {
+    const assignedMesh = findMeshByNormalizedNames(meshes, [
+      preRollAssignedMeshName,
+      // Common fallbacks when assigned node name is missing on a variant export.
+      "cylinder003",
+      "cylinder004",
+      "cylinder002",
+      "cylinder001",
+      "mesh001",
+      "mesh",
+    ])
+    if (assignedMesh) return [assignedMesh]
+
+    const largestCylinder = findLargestUvMesh(meshes, isCylindricalPrintMesh)
+    if (largestCylinder) return [largestCylinder]
+
+    const largestAny = findLargestUvMesh(meshes)
+    return largestAny ? [largestAny] : null
+  }
+
+  if (!modelPath?.toLowerCase().includes("/models/pet-jars/")) return null
+
+  const preferred = findMeshByNormalizedNames(meshes, [
+    "cylinder003",
+    "cylinder002",
+    "cylinder001",
+    "mesh001",
+    "mesh",
+  ])
+  if (preferred) return [preferred]
+
+  const largestCylinder = findLargestUvMesh(meshes, isCylindricalPrintMesh)
+  if (largestCylinder) return [largestCylinder]
+
+  const largestAny = findLargestUvMesh(meshes)
+  return largestAny ? [largestAny] : null
 }
 
 function isDomeJarModelPath(modelPath?: string) {
@@ -717,19 +784,6 @@ function findPreferredCorkedGlassTubePrintMesh(meshes: THREE.Mesh[], modelPath?:
   return cylinder003 ? [cylinder003] : null
 }
 
-function findPreferredPetJarPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
-  const preRollAssignedMeshName = getPreRollPetJarAssignedPrintMeshName(modelPath)
-  if (preRollAssignedMeshName) {
-    const assignedMesh = meshes.find((mesh) => normalizeMeshName(mesh.name) === preRollAssignedMeshName)
-    return assignedMesh ? [assignedMesh] : null
-  }
-
-  if (!modelPath?.toLowerCase().includes("/models/pet-jars/")) return null
-
-  const cylinder003 = meshes.find((mesh) => normalizeMeshName(mesh.name) === "cylinder003")
-  return cylinder003 ? [cylinder003] : null
-}
-
 function findPreferredTopTube98mmPrintMesh(meshes: THREE.Mesh[], modelPath?: string) {
   if (!isTopTube98mmModelPath(modelPath)) return null
 
@@ -917,13 +971,25 @@ export function findPrimaryPrintAreaMeshes(root: THREE.Object3D, modelPath?: str
     return ordered.length > 0 ? ordered : meshes
   }
 
+  // PET / pre-roll jars: resolve preferred wrap mesh before generic largest-UV fallback.
+  const preferredPetJarMeshes = findPreferredPetJarPrintMesh(
+    meshes.length > 0
+      ? meshes
+      : (() => {
+          const allMeshes: THREE.Mesh[] = []
+          root.traverse((child: THREE.Object3D) => {
+            if (child instanceof THREE.Mesh) allMeshes.push(child)
+          })
+          return allMeshes
+        })(),
+    modelPath
+  )
+  if (preferredPetJarMeshes?.length) return preferredPetJarMeshes
+
   if (meshes.length <= 1) return meshes
 
   const preferredCorkedGlassTubeMeshes = findPreferredCorkedGlassTubePrintMesh(meshes, modelPath)
   if (preferredCorkedGlassTubeMeshes) return preferredCorkedGlassTubeMeshes
-
-  const preferredPetJarMeshes = findPreferredPetJarPrintMesh(meshes, modelPath)
-  if (preferredPetJarMeshes) return preferredPetJarMeshes
 
   const preferredTopTube98mmMeshes = findPreferredTopTube98mmPrintMesh(meshes, modelPath)
   if (preferredTopTube98mmMeshes) return preferredTopTube98mmMeshes
@@ -1203,10 +1269,11 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
       labelMaterial.map = printTexture
       printTexture.needsUpdate = true
       labelMaterial.color.set("#FFFFFF")
-      labelMaterial.side = THREE.FrontSide
+      // Planar dome labels need DoubleSide; cylinders can stay FrontSide.
+      labelMaterial.side = isCylindricalPrintMesh(mesh) ? THREE.FrontSide : THREE.DoubleSide
       labelMaterial.transparent = true
       labelMaterial.opacity = 1
-      labelMaterial.alphaTest = 0.05
+      labelMaterial.alphaTest = isCylindricalPrintMesh(mesh) ? 0.05 : 0.01
       labelMaterial.depthTest = true
       labelMaterial.depthWrite = true
       labelMaterial.polygonOffset = true
@@ -1223,9 +1290,9 @@ function applyDomeJarPrintVisibility(meshes: THREE.Mesh[], modelPath?: string) {
     materials.forEach((material: THREE.Material) => {
       if (!("map" in material)) return
 
-      material.side = THREE.FrontSide
+      material.side = isCylindricalPrintMesh(mesh) ? THREE.FrontSide : THREE.DoubleSide
       material.transparent = true
-      material.alphaTest = 0.05
+      material.alphaTest = isCylindricalPrintMesh(mesh) ? 0.05 : 0.01
       material.depthTest = true
       material.depthWrite = true
       material.polygonOffset = true
@@ -2089,19 +2156,47 @@ export function applyPrintTexture(root: THREE.Object3D, canvas: HTMLCanvasElemen
   const isDomeJar = isDomeJarModelPath(modelPath)
   const isTopTube98mm = isTopTube98mmModelPath(modelPath)
   const isPreRollPetJar = isPreRollPetJarModelPath(modelPath)
+  const isPetJar = isPetJarModelPath(modelPath)
   const isUnicornBottle = isUnicornBottleModelPath(modelPath)
   const isUnicornBottleReducer = isUnicornBottleReducerModelPath(modelPath)
   const selectedMeshSet = new Set(meshes)
   clearUnicornBottleReducerPrintSleeves(root, modelPath)
-  applyCanvasTextureToMeshes(meshes, canvas, {
-    forceNewTexture: isDomeJar,
-    isApprovedMesh: isDomeJar || isTopTube98mm || isPreRollPetJar || isUnicornBottle || isUnicornBottleReducer
-      ? (mesh) => selectedMeshSet.has(mesh)
-      : (mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath),
-    ensureUsableUv: isTopTube98mm,
-    applyDomeWrapShift: isDomeJar,
-    disableMipmaps: isTopTube98mm,
-  })
+
+  const approvedMeshFilter =
+    isDomeJar || isTopTube98mm || isPreRollPetJar || isPetJar || isUnicornBottle || isUnicornBottleReducer
+      ? (mesh: THREE.Mesh) => selectedMeshSet.has(mesh)
+      : (mesh: THREE.Mesh) => isApprovedMainPrintAreaMesh(mesh, modelPath)
+
+  if (isDomeJar) {
+    const cylindricalMeshes = meshes.filter(isCylindricalPrintMesh)
+    const planarMeshes = meshes.filter((mesh) => !isCylindricalPrintMesh(mesh))
+
+    // Wrap shift is only valid for cylindrical UVs. Applying offset.x = 0.5 on Plane
+    // labels shifts artwork halfway off the dieline face.
+    applyCanvasTextureToMeshes(cylindricalMeshes, canvas, {
+      forceNewTexture: true,
+      isApprovedMesh: approvedMeshFilter,
+      applyDomeWrapShift: true,
+    })
+    applyCanvasTextureToMeshes(planarMeshes, canvas, {
+      forceNewTexture: true,
+      isApprovedMesh: approvedMeshFilter,
+      applyDomeWrapShift: false,
+      ensureFrontPlanarUv: planarMeshes.some((mesh) => {
+        const uv = mesh.geometry.getAttribute("uv") as THREE.BufferAttribute | undefined
+        return !uv || uv.count === 0
+      }),
+    })
+  } else {
+    applyCanvasTextureToMeshes(meshes, canvas, {
+      forceNewTexture: false,
+      isApprovedMesh: approvedMeshFilter,
+      ensureUsableUv: isTopTube98mm,
+      applyDomeWrapShift: false,
+      disableMipmaps: isTopTube98mm,
+    })
+  }
+
   clearTopTube98mmNonPrimaryPrintMeshes(root, selectedMeshSet, modelPath)
   clearPreRollPetJarNonPrimaryPrintMeshes(root, selectedMeshSet, modelPath)
   applyDomeJarPrintVisibility(meshes, modelPath)
