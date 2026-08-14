@@ -424,7 +424,7 @@ export function MockupEditor() {
       const height = 0.72
       const newLayer: Layer = {
         height,
-        id: `layer-${Date.now()}`,
+        id: `layer-${crypto.randomUUID()}`,
         type: "image",
         name: file.name,
         preview: result,
@@ -799,11 +799,16 @@ export function MockupEditor() {
             extraFinishes={extraFinishes}
             stickerMaterials={stickerMaterials}
             onLayersChange={(nextLayers) =>
-              updateSession((prev) => ({
-                ...prev,
-                labelImage: nextLayers.find((layer) => layer.type === "image" && layer.preview)?.preview ?? null,
-                layers: nextLayers,
-              }))
+              updateSession((prev) => {
+                const resolvedLayers =
+                  typeof nextLayers === "function" ? nextLayers(prev.layers) : nextLayers
+                return {
+                  ...prev,
+                  labelImage:
+                    resolvedLayers.find((layer) => layer.type === "image" && layer.preview)?.preview ?? null,
+                  layers: resolvedLayers,
+                }
+              })
             }
           />
 

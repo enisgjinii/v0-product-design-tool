@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
+import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { compressImageFile } from "@/lib/compress-image"
 import {
@@ -57,7 +57,7 @@ interface UploadDesignSheetProps {
   printTextureVersion: string | null
   capPrintTextureCanvas: HTMLCanvasElement | null
   capPrintTextureVersion: string | null
-  onLayersChange: (layers: Layer[]) => void
+  onLayersChange: (layers: Layer[] | ((currentLayers: Layer[]) => Layer[])) => void
 }
 
 type PipPreviewLayout = {
@@ -493,7 +493,6 @@ export function UploadDesignSheet({
   onLayersChange,
 }: UploadDesignSheetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const artboardRef = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
   const [activeTab, setActiveTab] = useState<UploadDesignTab>("uploads")
   const [activeSurface, setActiveSurface] = useState<LayerSurface>("main")
@@ -613,21 +612,6 @@ export function UploadDesignSheet({
     }))
   }, [layers])
 
-  useLayoutEffect(() => {
-    const el = artboardRef.current
-    if (!el) return
-    const vars = {
-      ...faceAreaLayout.frame,
-      ...faceAreaLayout.horizontalGuide,
-      ...faceAreaLayout.verticalGuide,
-      ...faceAreaLayout.widthLabel,
-      ...faceAreaLayout.heightLabel,
-    }
-    for (const [key, value] of Object.entries(vars)) {
-      el.style.setProperty(key, value as string)
-    }
-  }, [faceAreaLayout])
-
   const mergeSurfaceLayers = (surface: LayerSurface, nextSurfaceLayers: Layer[]) => {
     const preservedLayers = layers.filter((layer) => (layer.surface ?? "main") !== surface)
     onLayersChange([...preservedLayers, ...nextSurfaceLayers])
@@ -674,7 +658,7 @@ export function UploadDesignSheet({
       const height = surface === "cap" ? 0.54 : 0.72
       const nextLayer: Layer = {
         height,
-        id: `layer-${Date.now()}`,
+        id: `layer-${crypto.randomUUID()}`,
         name: file.name,
         preview: result,
         surface,
@@ -683,7 +667,9 @@ export function UploadDesignSheet({
         x: (1 - width) / 2,
         y: (1 - height) / 2,
       }
-      onLayersChange([...layers, nextLayer])
+      // Compression is asynchronous. Use the latest layer list when the
+      // result is ready so a second upload cannot overwrite an earlier one.
+      onLayersChange((currentLayers) => [...currentLayers, nextLayer])
       setSelectedLayerIds((current) => ({
         ...current,
         [surface]: nextLayer.id,
@@ -1129,7 +1115,13 @@ export function UploadDesignSheet({
                       ) : null}
 
                       <div
-                        ref={artboardRef}
+                        style={{
+                          ...faceAreaLayout.frame,
+                          ...faceAreaLayout.horizontalGuide,
+                          ...faceAreaLayout.verticalGuide,
+                          ...faceAreaLayout.widthLabel,
+                          ...faceAreaLayout.heightLabel,
+                        }}
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={handleSheetArtboardDrop}
                         onClick={() => setActiveSurface("main")}

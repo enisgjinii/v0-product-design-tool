@@ -101,7 +101,10 @@ function useLoadedImages(layers: Layer[]) {
     return () => {
       cancelled = true
     }
-  }, [images, layers])
+  // `images` is intentionally not a dependency. Adding a loaded image should
+  // not restart/cancel the load of another surface's image.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layers])
 
   return images
 }
